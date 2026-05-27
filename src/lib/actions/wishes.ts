@@ -83,7 +83,7 @@ export async function moderateWish(id: string, status: "APPROVED" | "REJECTED" |
       data: { status },
     });
 
-    revalidateTag("wishes");
+    revalidateTag("wishes", {});
     revalidatePath("/admin/wishes");
     revalidatePath("/invitation/[slug]");
     return { success: true };
@@ -104,7 +104,7 @@ export async function deleteWish(id: string) {
       where: { id },
     });
 
-    revalidateTag("wishes");
+    revalidateTag("wishes", {});
     revalidatePath("/admin/wishes");
     revalidatePath("/invitation/[slug]");
     return { success: true };

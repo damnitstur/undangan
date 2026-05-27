@@ -88,8 +88,9 @@ export default function GuestsPage() {
         await loadData();
       } else {
         // Handle slug error or validation error
-        if (res.error?.slug?._errors) {
-          toast.error(res.error.slug._errors[0]);
+        const err = res.error as any;
+        if (err?.slug?._errors) {
+          toast.error(err.slug._errors[0]);
         } else {
           toast.error("Gagal menyimpan data tamu");
         }

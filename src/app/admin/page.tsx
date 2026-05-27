@@ -122,7 +122,7 @@ export default async function AdminDashboard() {
                 </thead>
                 <tbody className="divide-y divide-slate-50 text-sm text-slate-600">
                   {data.recentLogs.length > 0 ? (
-                    data.recentLogs.map((log) => (
+                    data.recentLogs.map((log: any) => (
                       <tr key={log.id} className="hover:bg-slate-50/50 transition-colors">
                         <td className="py-3 font-medium text-slate-800">{log.guestName}</td>
                         <td className="py-3">
@@ -168,7 +168,7 @@ export default async function AdminDashboard() {
         <CardContent>
           <div className="space-y-4">
             {data.auditLogs.length > 0 ? (
-              data.auditLogs.map((log) => (
+              data.auditLogs.map((log: any) => (
                 <div key={log.id} className="flex justify-between items-start text-sm border-b border-slate-50 pb-3 last:border-0 last:pb-0">
                   <div className="space-y-1">
                     <span className="font-semibold text-slate-700 block">{log.action}</span>

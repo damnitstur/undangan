@@ -19,7 +19,7 @@ export default async function AnalyticsPage() {
   let desktopCount = 0;
   let otherCount = 0;
 
-  data.recentLogs.forEach((log) => {
+  data.recentLogs.forEach((log: any) => {
     const ua = log.userAgent.toLowerCase();
     if (ua.includes("mobi") || ua.includes("iphone") || ua.includes("android")) {
       mobileCount++;
@@ -136,7 +136,7 @@ export default async function AnalyticsPage() {
           <CardContent>
             <div className="space-y-4">
               {data.recentLogs.length > 0 ? (
-                data.recentLogs.map((log) => (
+                data.recentLogs.map((log: any) => (
                   <div key={log.id} className="flex justify-between items-start text-xs border-b border-slate-50 pb-3.5 last:border-0 last:pb-0">
                     <div className="space-y-1">
                       <span className="font-semibold text-slate-700 block">{log.guestName}</span>

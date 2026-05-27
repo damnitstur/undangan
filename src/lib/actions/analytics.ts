@@ -56,7 +56,7 @@ export async function getAnalytics() {
     let rsvpTidakHadir = 0;
     let rsvpPending = 0;
 
-    rsvps.forEach((r) => {
+    rsvps.forEach((r: { status: string; guestsCount: number }) => {
       if (r.status === "HADIR") rsvpHadir += r.guestsCount;
       else if (r.status === "TIDAK_HADIR") rsvpTidakHadir += 1;
       else rsvpPending += 1;
@@ -83,7 +83,7 @@ export async function getAnalytics() {
       rsvpHadir,
       rsvpTidakHadir,
       rsvpPending,
-      recentLogs: recentLogs.map((log) => ({
+      recentLogs: recentLogs.map((log: any) => ({
         id: log.id,
         guestName: log.guest.name,
         guestCategory: log.guest.category,
@@ -91,7 +91,7 @@ export async function getAnalytics() {
         ipAddress: log.ipAddress || "Unknown",
         visitedAt: log.visitedAt,
       })),
-      auditLogs: auditLogs.map((log) => ({
+      auditLogs: auditLogs.map((log: any) => ({
         id: log.id,
         action: log.action,
         description: log.description,
