@@ -171,7 +171,7 @@ export default function SchedulePage() {
             <Card className="lg:col-span-2">
               <CardHeader><CardTitle className="text-base">Jadwal Terdaftar</CardTitle></CardHeader>
               <CardContent className="space-y-3">
-                {data?.events?.length > 0 ? (
+                {data?.events && data.events.length > 0 ? (
                   data.events.map((evt: any) => (
                     <div key={evt.id} className="p-4 border border-border rounded-xl bg-muted/30 flex justify-between items-start gap-4 hover:bg-muted/50 transition-colors">
                       <div className="space-y-1">
@@ -245,7 +245,7 @@ export default function SchedulePage() {
             <Card className="lg:col-span-2">
               <CardHeader><CardTitle className="text-base">Lokasi Terdaftar</CardTitle></CardHeader>
               <CardContent className="space-y-3">
-                {data?.venues?.length > 0 ? (
+                {data?.venues && data.venues.length > 0 ? (
                   data.venues.map((ven: any) => (
                     <div key={ven.id} className="p-4 border border-border rounded-xl bg-muted/30 flex justify-between items-start gap-4 hover:bg-muted/50 transition-colors">
                       <div className="space-y-1.5">
