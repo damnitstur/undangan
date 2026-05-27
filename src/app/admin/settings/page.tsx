@@ -32,8 +32,24 @@ export default function MempelaiSettings() {
     async function loadData() {
       const res = await getWeddingSettings();
       setData(res);
-      if (res.groom) setGroom(res.groom);
-      if (res.bride) setBride(res.bride);
+      if (res.groom) {
+        setGroom({
+          name: res.groom.name,
+          nickname: res.groom.nickname,
+          fatherName: res.groom.fatherName,
+          motherName: res.groom.motherName,
+          photoUrl: res.groom.photoUrl || "",
+        });
+      }
+      if (res.bride) {
+        setBride({
+          name: res.bride.name,
+          nickname: res.bride.nickname,
+          fatherName: res.bride.fatherName,
+          motherName: res.bride.motherName,
+          photoUrl: res.bride.photoUrl || "",
+        });
+      }
     }
     loadData();
   }, []);

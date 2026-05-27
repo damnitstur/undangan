@@ -46,6 +46,9 @@ export async function getWeddingSettings() {
         },
         venues: true,
         music: true,
+        galleries: {
+          orderBy: { order: "asc" },
+        },
       },
     });
 
@@ -354,6 +357,14 @@ function getMockSettings() {
         autoplay: true,
         loop: true,
       },
+    ],
+    galleries: [
+      {
+        id: "mock-gallery-1",
+        imageUrl: "https://images.unsplash.com/photo-1519741497674-611481863552?w=800",
+        title: "Gallery Photo 1",
+        order: 0,
+      }
     ],
   };
 }

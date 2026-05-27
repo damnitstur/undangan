@@ -45,7 +45,7 @@ export async function generateMetadata(
       openGraph: {
         title,
         description: `Undangan Digital Pernikahan ${settings.groom?.name} & ${settings.bride?.name}`,
-        images: settings.gallery?.[0]?.imageUrl ? [settings.gallery[0].imageUrl] : [],
+        images: (settings as any).galleries?.[0]?.imageUrl ? [(settings as any).galleries[0].imageUrl] : [],
       },
     };
   } catch (error) {
@@ -64,7 +64,7 @@ export async function generateStaticParams() {
       select: { slug: true },
     });
 
-    return guests.map((g) => ({
+    return guests.map((g: { slug: string }) => ({
       slug: g.slug,
     }));
   } catch (error) {
