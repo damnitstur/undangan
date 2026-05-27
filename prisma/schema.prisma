@@ -1,0 +1,313 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum UserRole {
+  ADMIN
+  USER
+}
+
+enum GuestCategory {
+  KELUARGA
+  TEMAN
+  REKAN_KERJA
+  VIP
+}
+
+enum MusicSourceType {
+  FILE
+  URL
+}
+
+enum GiftType {
+  BANK
+  EWALLET
+  QRIS
+}
+
+enum RSVPStatus {
+  HADIR
+  TIDAK_HADIR
+  PENDING
+}
+
+enum WishStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum EventType {
+  AKAD
+  RESEPSI
+  NGUNDUH_MANTU
+  OTHER
+}
+
+model User {
+  id            String     @id @default(cuid())
+  name          String?
+  email         String     @unique
+  password      String
+  role          UserRole   @default(ADMIN)
+  emailVerified DateTime?
+  image         String?
+  accounts      Account[]
+  sessions      Session[]
+  auditLogs     AuditLog[]
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+}
+
+model Account {
+  id                String   @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([identifier, token])
+}
+
+model Invitation {
+  id        String     @id @default(cuid())
+  title     String     @unique
+  slug      String     @unique
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  groom     Groom?
+  bride     Bride?
+  events    Event[]
+  venues    Venue[]
+  galleries Gallery[]
+  music     Music[]
+  stories   Story[]
+  guests    Guest[]
+  rsvps     RSVP[]
+  wishes    Wish[]
+  gifts     Gift[]
+  visitLogs VisitLog[]
+}
+
+model Groom {
+  id           String     @id @default(cuid())
+  invitationId String     @unique
+  name         String
+  nickname     String
+  fatherName   String
+  motherName   String
+  photoUrl     String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  invitation   Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+}
+
+model Bride {
+  id           String     @id @default(cuid())
+  invitationId String     @unique
+  name         String
+  nickname     String
+  fatherName   String
+  motherName   String
+  photoUrl     String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  invitation   Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+}
+
+model Event {
+  id           String     @id @default(cuid())
+  invitationId String
+  type         EventType
+  title        String
+  date         DateTime
+  startTime    String
+  endTime      String?
+  timezone     String     @default("Asia/Jakarta")
+  description  String?
+  venueId      String?
+  order        Int        @default(0)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  invitation   Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  venue        Venue?     @relation(fields: [venueId], references: [id], onDelete: SetNull)
+}
+
+model Venue {
+  id           String     @id @default(cuid())
+  invitationId String
+  name         String
+  address      String
+  mapsUrl      String
+  latitude     Float?
+  longitude    Float?
+  embedUrl     String?
+  navigationUrl String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  invitation   Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  events       Event[]
+}
+
+model Gallery {
+  id           String     @id @default(cuid())
+  invitationId String
+  title        String?
+  description  String?
+  imageUrl     String
+  alt          String     @default("Wedding photo")
+  width        Int        @default(800)
+  height       Int        @default(600)
+  blurDataUrl  String?
+  order        Int        @default(0)
+  isCover      Boolean    @default(false)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  invitation   Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+
+  @@index([invitationId, order])
+}
+
+model Music {
+  id           String          @id @default(cuid())
+  invitationId String
+  sourceType   MusicSourceType @default(URL)
+  fileUrl      String
+  autoplay     Boolean         @default(true)
+  loop         Boolean         @default(true)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  invitation   Invitation      @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+}
+
+model Story {
+  id           String     @id @default(cuid())
+  invitationId String
+  title        String
+  description  String
+  date         DateTime
+  imageUrl     String?
+  order        Int        @default(0)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  invitation   Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+
+  @@index([invitationId, order])
+}
+
+model Guest {
+  id             String        @id @default(cuid())
+  invitationId   String
+  name           String
+  slug           String        @unique
+  whatsappNumber String?
+  category       GuestCategory @default(TEMAN)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  invitation     Invitation    @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  rsvp           RSVP?
+  visitLogs      VisitLog[]
+
+  @@unique([invitationId, slug])
+  @@index([invitationId])
+  @@index([category])
+}
+
+model RSVP {
+  id           String     @id @default(cuid())
+  invitationId String
+  guestId      String     @unique
+  name         String
+  status       RSVPStatus @default(PENDING)
+  guestsCount  Int        @default(1)
+  notes        String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  invitation   Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  guest        Guest      @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  @@index([invitationId, status])
+}
+
+model Wish {
+  id           String     @id @default(cuid())
+  invitationId String
+  name         String
+  message      String
+  status       WishStatus @default(PENDING)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  invitation   Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+
+  @@index([invitationId, status, createdAt])
+}
+
+model Gift {
+  id            String     @id @default(cuid())
+  invitationId  String
+  bankName      String
+  accountNumber String
+  accountHolder String
+  qrCodeUrl     String?
+  type          GiftType   @default(BANK)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  invitation    Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+}
+
+model VisitLog {
+  id           String     @id @default(cuid())
+  invitationId String
+  guestId      String
+  ipAddress    String?
+  userAgent    String?
+  visitedAt    DateTime   @default(now())
+  invitation   Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  guest        Guest      @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  @@index([invitationId, visitedAt])
+  @@index([guestId, visitedAt])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  action      String
+  description String
+  userId      String
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
