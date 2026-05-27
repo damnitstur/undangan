@@ -1,73 +1,107 @@
-# React + TypeScript + Vite
+# Digital Wedding Invitation System (Next.js App Router)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A modern, high-performance, and feature-rich Digital Wedding Invitation system built using Next.js 16 (App Router), Prisma 7, PostgreSQL, NextAuth.js, Tailwind CSS v4, and Shadcn/UI.
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## 🚀 Key Features
 
-## React Compiler
+- **Public Personalized Invitations (`/invitation/[slug]`)**:
+  - Uses **Incremental Static Generation (ISG)** via `generateStaticParams` for blazing-fast loading speeds.
+  - Interactive cover sheet with custom guest name and category.
+  - Floating ambient background music player.
+  - Countdown timer, responsive wedding galleries, and RSVP forms.
+  - **Incremental Static Revalidation (ISR)** for real-time guestbook wishes with tag-based invalidation (`revalidateTag("wishes")`).
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Interactive Admin Dashboard (`/admin`)**:
+  - Completely secure and protected by NextAuth credentials provider.
+  - 14 modules including Settings, Schedule/Venues, Love Story, Gallery, Guest List, RSVP Logs, Wish Moderation, and Digital Gift management.
+  - Visitor counter, analytics graphs, and security audit log table.
+  - WhatsApp link generator for guests with pre-filled invitations.
 
-## Expanding the ESLint configuration
+---
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## 🛠️ Technology Stack
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+- **Core Framework**: Next.js 16.2.6 (Turbopack, App Router)
+- **Database / ORM**: PostgreSQL & Prisma 7
+- **Authentication**: NextAuth.js (Auth.js) credentials-based
+- **Validation**: Zod (Type-safe request validation)
+- **Styling**: Tailwind CSS v4 & Shadcn/UI
+- **Runtime & Pkg Manager**: Bun
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+---
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## 📁 Directory Structure
+
+```text
+├── prisma/
+│   └── schema.prisma        # Database models & relationships
+├── src/
+│   ├── app/                 # App Router (layouts, API routes, admin, public)
+│   │   ├── admin/           # Secured Admin routes
+│   │   ├── api/auth/        # NextAuth handlers
+│   │   ├── invitation/      # ISG public guest invitation pages
+│   │   ├── login/           # Admin sign-in screen
+│   │   └── page.tsx         # Main landing page
+│   ├── components/          # Shared components (Shadcn/UI & invitation client)
+│   ├── lib/
+│   │   ├── actions/         # Next.js Server Actions (settings, wishes, rsvp, etc.)
+│   │   ├── auth.ts          # NextAuth configuration
+│   │   ├── prisma.ts        # Prisma client singleton helper
+│   │   ├── utils.ts         # Tailwind merger helper
+│   │   └── validations/     # Zod data validation schemas
+│   └── index.css            # Global CSS styles (Tailwind v4 imports)
+└── next.config.ts           # Remote image domains & strict-mode configuration
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+---
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## ⚙️ Getting Started (Local Development)
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+### 1. Install Dependencies
+Make sure you have [Bun](https://bun.sh) installed:
+```bash
+bun install
+```
+
+### 2. Configure Environment Variables
+Create a `.env` file at the project root based on `.env.example`:
+```ini
+DATABASE_URL="postgresql://user:password@localhost:5432/wedding_db?schema=public"
+NEXTAUTH_SECRET="your-32-character-random-secret"
+NEXTAUTH_URL="http://localhost:3000"
+```
+
+### 3. Generate Database Client & Sync Schema
+```bash
+bun x prisma db push
+```
+
+### 4. Run Development Server
+```bash
+bun run dev
+```
+Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+---
+
+## 🧪 Demo Mode (Database Fallback)
+
+If the PostgreSQL database is offline or not configured yet, the app **automatically falls back to Demo Mode** so you can view all pages and test the admin dashboard interface seamlessly:
+
+- **Admin Login Credentials**:
+  - Email: `admin@wedding.com`
+  - Password: `admin123`
+- **Sample Guest Invitation**:
+  - Route: `/invitation/budi-santoso`
+
+---
+
+## 📦 Production Build
+
+To build and compile optimized outputs for deployment:
+```bash
+bun run build
+bun run start
 ```
