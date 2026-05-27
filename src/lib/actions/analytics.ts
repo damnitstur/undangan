@@ -105,6 +105,31 @@ export async function getAnalytics() {
   }
 }
 
+export async function getAuditLogs() {
+  try {
+    const invitation = await getDefaultInvitation();
+    if (invitation.id === "mock-invitation-id") {
+      return getMockAnalytics().auditLogs;
+    }
+
+    const auditLogs = await prisma.auditLog.findMany({
+      orderBy: { createdAt: "desc" },
+      include: { user: true },
+    });
+
+    return auditLogs.map((log: any) => ({
+      id: log.id,
+      action: log.action,
+      description: log.description,
+      userName: log.user.name || log.user.email,
+      createdAt: log.createdAt,
+    }));
+  } catch (error) {
+    console.error("Failed to fetch audit logs:", error);
+    return getMockAnalytics().auditLogs;
+  }
+}
+
 export async function writeAuditLog(action: string, description: string, userId: string) {
   try {
     const invitation = await getDefaultInvitation();

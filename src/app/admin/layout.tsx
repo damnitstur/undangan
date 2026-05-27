@@ -21,23 +21,21 @@ export default async function AdminLayout({
   return (
     <TooltipProvider>
       <SidebarProvider>
-        <div className="flex min-h-screen w-full bg-muted">
-          {/* Responsive Navigation Side/Header */}
+        <div className="flex min-h-screen w-full bg-muted/40">
           <AdminNav user={session.user || {}} />
 
-          {/* Main Content Area */}
           <SidebarInset className="flex-1 flex flex-col min-w-0 min-h-screen">
             {/* Header */}
-            <header className="flex h-16 border-b border-slate-200/50 bg-white items-center justify-between px-4 sm:px-6 md:px-8 shadow-sm shrink-0">
+            <header className="flex h-16 border-b border-border bg-background items-center justify-between px-4 sm:px-6 md:px-8 shadow-sm shrink-0">
               <div className="flex items-center gap-3">
-                <SidebarTrigger className="text-slate-500 hover:bg-slate-100 rounded-xl" />
-                <h2 className="text-sm font-semibold text-slate-800">Wedding Invitation Panel</h2>
+                <SidebarTrigger className="text-muted-foreground hover:bg-muted rounded-lg" />
+                <h2 className="text-sm font-semibold text-foreground">Wedding Invitation Panel</h2>
               </div>
 
-              <div className="flex items-center gap-3 text-xs text-slate-400">
+              <div className="flex items-center gap-3 text-xs text-muted-foreground">
                 <span className="hidden sm:inline">Status:</span>
-                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 font-medium border border-emerald-100">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-ping" />
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-green-50 text-green-700 font-medium border border-green-100">
+                  <span className="h-1.5 w-1.5 rounded-full bg-green-500 animate-ping" />
                   Sistem Aktif
                 </span>
               </div>

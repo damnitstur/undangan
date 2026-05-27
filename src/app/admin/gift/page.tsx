@@ -1,20 +1,18 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState } from "react";
 import { getGifts, saveGift, deleteGift } from "@/lib/actions/gifts";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { Gift, Plus, Trash, Loader2, Save, QrCode } from "lucide-react";
+import { Gift, Trash, Loader2, Save, QrCode } from "lucide-react";
 
 export default function GiftAdminPage() {
-  const [isPending, startTransition] = useTransition();
-  const [gifts, setGifts] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  // Form states
+  const queryClient = useQueryClient();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [form, setForm] = useState({
     bankName: "",
@@ -24,83 +22,72 @@ export default function GiftAdminPage() {
     type: "BANK" as any,
   });
 
-  const loadData = async () => {
-    setLoading(true);
-    const res = await getGifts();
-    setGifts(res);
-    setLoading(false);
-  };
+  const { data: gifts = [], isLoading } = useQuery({
+    queryKey: ["admin-gifts"],
+    queryFn: getGifts,
+  });
 
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    startTransition(async () => {
-      const res = await saveGift(selectedId, form);
+  const saveMutation = useMutation({
+    mutationFn: (data: any) => saveGift(selectedId, data),
+    onSuccess: (res) => {
       if (res.success) {
         toast.success("Rekening kado berhasil disimpan!");
         setForm({ bankName: "", accountNumber: "", accountHolder: "", qrCodeUrl: "", type: "BANK" });
         setSelectedId(null);
-        await loadData();
+        queryClient.invalidateQueries({ queryKey: ["admin-gifts"] });
       } else {
         toast.error("Gagal menyimpan rekening");
       }
-    });
-  };
+    },
+    onError: (err: any) => toast.error(`Kesalahan sistem: ${err.message}`),
+  });
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("Apakah Anda yakin ingin menghapus rekening kado ini?")) return;
-    startTransition(async () => {
-      const res = await deleteGift(id);
+  const deleteMutation = useMutation({
+    mutationFn: deleteGift,
+    onSuccess: (res) => {
       if (res.success) {
         toast.success("Rekening berhasil dihapus!");
-        await loadData();
+        queryClient.invalidateQueries({ queryKey: ["admin-gifts"] });
       } else {
         toast.error("Gagal menghapus rekening");
       }
-    });
-  };
+    },
+    onError: (err: any) => toast.error(`Kesalahan sistem: ${err.message}`),
+  });
 
-  if (loading && gifts.length === 0) {
+  const isPending = saveMutation.isPending || deleteMutation.isPending;
+
+  if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[300px]">
-        <Loader2 className="h-8 w-8 animate-spin text-indigo-650" />
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-8 animate-fade-in">
+    <div className="space-y-8">
       <div>
-        <h2 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-          <Gift className="h-5 w-5 text-indigo-600" />
+        <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
+          <Gift className="h-5 w-5 text-primary" />
           <span>Kado Pernikahan (Wedding Gift)</span>
         </h2>
-        <p className="text-xs text-slate-500 mt-1">Kelola nomor rekening bank, e-wallet, atau tautan gambar QRIS untuk penerimaan kado amplop digital</p>
+        <p className="text-xs text-muted-foreground mt-1">Kelola nomor rekening bank, e-wallet, atau QRIS untuk penerimaan kado amplop digital</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Form Card */}
-        <Card className="lg:col-span-1 border-slate-200/80 shadow-sm h-fit">
-          <CardHeader className="bg-slate-50/50 border-b border-slate-100">
-            <CardTitle className="text-slate-800 text-sm">
-              {selectedId ? "Edit Rekening" : "Tambah Rekening Baru"}
-            </CardTitle>
+        <Card className="lg:col-span-1 h-fit">
+          <CardHeader className="border-b">
+            <CardTitle className="text-sm">{selectedId ? "Edit Rekening" : "Tambah Rekening Baru"}</CardTitle>
             <CardDescription>Masukkan detail rekening/e-wallet untuk amplop digital</CardDescription>
           </CardHeader>
-          <form onSubmit={handleSave}>
+          <form onSubmit={(e) => { e.preventDefault(); saveMutation.mutate(form); }}>
             <CardContent className="p-6 space-y-4">
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-500">Tipe Rekening</label>
-                <Select
-                  value={form.type}
-                  onValueChange={(val) => setForm({ ...form, type: val })}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Pilih tipe" />
-                  </SelectTrigger>
+                <label className="text-xs font-semibold text-muted-foreground">Tipe Rekening</label>
+                <Select value={form.type} onValueChange={(val) => setForm({ ...form, type: val })}>
+                  <SelectTrigger className='w-full'><SelectValue placeholder="Pilih tipe" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="BANK">Bank Transfer</SelectItem>
                     <SelectItem value="EWALLET">E-Wallet (OVO/DANA/Gopay)</SelectItem>
@@ -108,62 +95,29 @@ export default function GiftAdminPage() {
                   </SelectContent>
                 </Select>
               </div>
-
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-500">Nama Bank / E-Wallet</label>
-                <Input
-                  value={form.bankName}
-                  onChange={(e) => setForm({ ...form, bankName: e.target.value })}
-                  placeholder="e.g. BCA / Bank Mandiri"
-                  required
-                />
+                <label className="text-xs font-semibold text-muted-foreground">Nama Bank / E-Wallet</label>
+                <Input value={form.bankName} onChange={(e) => setForm({ ...form, bankName: e.target.value })} placeholder="e.g. BCA / Bank Mandiri" required />
               </div>
-
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-500">Nomor Rekening / HP</label>
-                <Input
-                  value={form.accountNumber}
-                  onChange={(e) => setForm({ ...form, accountNumber: e.target.value })}
-                  placeholder="e.g. 1234567890"
-                  required
-                />
+                <label className="text-xs font-semibold text-muted-foreground">Nomor Rekening / HP</label>
+                <Input value={form.accountNumber} onChange={(e) => setForm({ ...form, accountNumber: e.target.value })} placeholder="e.g. 1234567890" required />
               </div>
-
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-500">Nama Pemilik Rekening</label>
-                <Input
-                  value={form.accountHolder}
-                  onChange={(e) => setForm({ ...form, accountHolder: e.target.value })}
-                  placeholder="e.g. Rian Hidayat"
-                  required
-                />
+                <label className="text-xs font-semibold text-muted-foreground">Nama Pemilik Rekening</label>
+                <Input value={form.accountHolder} onChange={(e) => setForm({ ...form, accountHolder: e.target.value })} placeholder="e.g. Rian Hidayat" required />
               </div>
-
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-500">URL Gambar QRIS / Barcode (Opsional)</label>
-                <Input
-                  value={form.qrCodeUrl}
-                  onChange={(e) => setForm({ ...form, qrCodeUrl: e.target.value })}
-                  placeholder="https://example.com/qris.jpg"
-                />
+                <label className="text-xs font-semibold text-muted-foreground">URL Gambar QRIS / Barcode (Opsional)</label>
+                <Input value={form.qrCodeUrl} onChange={(e) => setForm({ ...form, qrCodeUrl: e.target.value })} placeholder="https://example.com/qris.jpg" />
               </div>
-
               <div className="flex gap-2 pt-2">
-                <Button type="submit" disabled={isPending} className="flex-1 bg-indigo-900 text-white">
+                <Button type="submit" disabled={isPending} className="flex-1">
                   {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                   <span>{selectedId ? "Update" : "Simpan"} Rekening</span>
                 </Button>
                 {selectedId && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => {
-                      setSelectedId(null);
-                      setForm({ bankName: "", accountNumber: "", accountHolder: "", qrCodeUrl: "", type: "BANK" });
-                    }}
-                  >
-                    Batal
-                  </Button>
+                  <Button type="button" variant="ghost" onClick={() => { setSelectedId(null); setForm({ bankName: "", accountNumber: "", accountHolder: "", qrCodeUrl: "", type: "BANK" }); }}>Batal</Button>
                 )}
               </div>
             </CardContent>
@@ -171,63 +125,38 @@ export default function GiftAdminPage() {
         </Card>
 
         {/* List Card */}
-        <Card className="lg:col-span-2 border-slate-200/80 shadow-sm">
+        <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle className="text-slate-800 text-base">Rekening Kado Terdaftar ({gifts.length})</CardTitle>
+            <CardTitle className="text-base">Rekening Kado Terdaftar ({gifts.length})</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-3">
             {gifts.length > 0 ? (
-              gifts.map((gift) => (
-                <div
-                  key={gift.id}
-                  className="p-4 border border-slate-100 rounded-2xl bg-slate-50/50 flex justify-between items-start gap-4 hover:border-slate-200 transition-colors"
-                >
+              gifts.map((gift: any) => (
+                <div key={gift.id} className="p-4 border border-border rounded-xl bg-muted/30 flex justify-between items-start gap-4 hover:bg-muted/50 transition-colors">
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold text-slate-850 block">{gift.bankName}</span>
-                      <span className="text-[9px] uppercase font-bold tracking-wider px-2 py-0.5 bg-slate-200 text-slate-700 rounded-full">
-                        {gift.type}
-                      </span>
+                      <span className="font-semibold text-foreground">{gift.bankName}</span>
+                      <Badge variant="secondary" className="text-[9px]">{gift.type}</Badge>
                     </div>
-                    <p className="text-sm font-semibold font-mono text-indigo-700 select-all">{gift.accountNumber}</p>
-                    <p className="text-xs text-slate-500 font-medium">a.n. {gift.accountHolder}</p>
+                    <p className="text-sm font-semibold font-mono text-primary select-all">{gift.accountNumber}</p>
+                    <p className="text-xs text-muted-foreground font-medium">a.n. {gift.accountHolder}</p>
                     {gift.qrCodeUrl && (
-                      <div className="flex items-center gap-1.5 text-xs text-slate-400 font-medium mt-2">
-                        <QrCode className="h-4 w-4 shrink-0 text-slate-500" />
+                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium mt-2">
+                        <QrCode className="h-4 w-4 shrink-0" />
                         <span>Barcode Gambar QRIS tersemat</span>
                       </div>
                     )}
                   </div>
                   <div className="flex items-center gap-1">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        setSelectedId(gift.id);
-                        setForm({
-                          bankName: gift.bankName,
-                          accountNumber: gift.accountNumber,
-                          accountHolder: gift.accountHolder,
-                          qrCodeUrl: gift.qrCodeUrl || "",
-                          type: gift.type,
-                        });
-                      }}
-                    >
-                      Edit
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-rose-600 hover:text-rose-700 hover:bg-rose-50"
-                      onClick={() => handleDelete(gift.id)}
-                    >
+                    <Button variant="ghost" size="sm" onClick={() => { setSelectedId(gift.id); setForm({ bankName: gift.bankName, accountNumber: gift.accountNumber, accountHolder: gift.accountHolder, qrCodeUrl: gift.qrCodeUrl || "", type: gift.type }); }}>Edit</Button>
+                    <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => { if (confirm("Hapus rekening kado ini?")) deleteMutation.mutate(gift.id); }}>
                       <Trash className="h-4 w-4" />
                     </Button>
                   </div>
                 </div>
               ))
             ) : (
-              <p className="text-sm text-slate-400 text-center py-8">Belum ada rekening kado terdaftar.</p>
+              <p className="text-sm text-muted-foreground text-center py-8">Belum ada rekening kado terdaftar.</p>
             )}
           </CardContent>
         </Card>
