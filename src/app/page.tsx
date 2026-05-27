@@ -4,7 +4,7 @@ import { Heart, Shield, Sparkles, UserCheck } from "lucide-react";
 export default function HomePage() {
   return (
     <div className="relative min-h-screen flex flex-col justify-between overflow-hidden bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-violet-100 via-slate-50 to-indigo-100">
-      
+
       {/* Decorative Blur Orbs */}
       <div className="absolute top-0 right-0 -z-10 h-[400px] w-[400px] rounded-full bg-purple-300/20 blur-3xl" />
       <div className="absolute bottom-10 left-10 -z-10 h-[300px] w-[300px] rounded-full bg-blue-300/20 blur-3xl" />
@@ -15,8 +15,8 @@ export default function HomePage() {
           <Heart className="h-6 w-6 text-pink-500 fill-pink-500 animate-pulse" />
           <span>Vows & Hearts</span>
         </div>
-        <Link 
-          href="/login" 
+        <Link
+          href="/login"
           className="inline-flex items-center gap-2 bg-indigo-900 hover:bg-indigo-800 text-white text-sm font-medium px-5 py-2.5 rounded-full shadow-lg shadow-indigo-900/10 hover:shadow-indigo-900/20 transition-all duration-300 scale-100 hover:scale-[1.03]"
         >
           <UserCheck className="h-4 w-4" />
@@ -30,11 +30,11 @@ export default function HomePage() {
           <Sparkles className="h-3 w-3 animate-spin" style={{ animationDuration: '4s' }} />
           <span>Platform Undangan Pernikahan Digital Premium</span>
         </div>
-        
+
         <h1 className="text-4xl sm:text-6xl font-bold text-slate-900 tracking-tight leading-none mb-6">
           Bagikan Kebahagiaan Anda secara <span className="bg-gradient-to-r from-violet-600 to-indigo-600 bg-clip-text text-transparent">Elegan & Modern</span>
         </h1>
-        
+
         <p className="text-lg text-slate-600 max-w-2xl mb-10 leading-relaxed">
           Platform pembuatan undangan digital premium dengan manajemen tamu yang mudah, konfirmasi RSVP real-time, buku tamu interaktif, galeri foto, cerita cinta, dan panel kontrol admin terlindungi.
         </p>
@@ -63,7 +63,7 @@ export default function HomePage() {
             <h3 className="font-semibold text-slate-900 mb-2">Incremental Static Generation</h3>
             <p className="text-sm text-slate-500">Undangan dimuat instan bagi tamu undangan menggunakan dynamic caching & SSG.</p>
           </div>
-          
+
           <div className="p-6 bg-white/70 backdrop-blur-md rounded-2xl border border-slate-100 text-left shadow-sm">
             <div className="h-10 w-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-4">
               <Heart className="h-5 w-5" />
