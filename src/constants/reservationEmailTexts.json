@@ -1,0 +1,117 @@
+{
+    "brand": {
+        "name": "Vilarian",
+        "tagline": "Villa & Resort Management"
+    },
+    "contacts": {
+        "whatsapp": "https://wa.me/6281372785202",
+        "email": "info@vilarian.com",
+        "website": "https://vilarian.com"
+    },
+    "social": {
+        "instagram": {
+            "url": "https://instagram.com/vilarian_",
+            "handle": "@vilarian_",
+            "icon": "https://resend.com/static/email/social-instagram.png"
+        },
+        "tiktok": {
+            "url": "https://tiktok.com/@vilarian_",
+            "handle": "@vilarian_",
+            "icon": "https://resend.com/static/email/social-tiktok.png"
+        },
+        "website": {
+            "url": "https://vilarian.com",
+            "icon": "https://img.icons8.com/ios/28/000000/globe--v1.png"
+        }
+    },
+    "help": {
+        "title": "Butuh Bantuan?",
+        "message": "Silakan hubungi kami melalui"
+    },
+    "footer": {
+        "copyright": "Vilarian. Semua hak dilindungi."
+    },
+    "reservationConfirmation": {
+        "header": "BOOKING CONFIRMED",
+        "greeting": "Halo",
+        "defaultMessage": "Terima kasih atas reservasi Anda. Pemesanan Anda telah dikonfirmasi.",
+        "sections": {
+            "reservation": "Detail Reservasi",
+            "payment": "Ringkasan Pembayaran",
+            "schedule": "Jadwal Pembayaran",
+            "policies": "Kebijakan"
+        },
+        "fields": {
+            "bookingCode": "Kode Booking",
+            "villa": "Properti",
+            "checkin": "Check-in",
+            "checkout": "Check-out",
+            "guest": "Tamu",
+            "pax": "Jumlah Tamu",
+            "nights": "malam"
+        },
+        "payment": {
+            "totalBooking": "Total Booking",
+            "amountReceived": "Diterima",
+            "remainingBalance": "Sisa Pembayaran",
+            "finalDueDate": "Batas Pelunasan"
+        },
+        "badge": {
+            "partiallyPaid": "SEBAGIAN TERBAYAR",
+            "fullyPaid": "LUNAS"
+        },
+        "schedule": {
+            "nextPayment": "Pembayaran berikutnya diharapkan sebelum tanggal check-in.",
+            "paymentInstruction": "Silakan lakukan transfer ke rekening berikut:"
+        },
+        "policies": {
+            "cancellation": "Pembatalan harus dilakukan minimal 7 hari sebelum tanggal check-in. DP tidak dapat dikembalikan.",
+            "checkinTime": "Waktu check-in mulai pukul 14:00 WIB.",
+            "checkoutTime": "Waktu check-out maksimal pukul 12:00 WIB."
+        }
+    },
+    "billingInvoice": {
+        "greeting": "Berikut adalah tagihan untuk reservasi Anda. Mohon selesaikan pembayaran sebelum tanggal jatuh tempo.",
+        "sections": {
+            "reservationDetail": "Detail Reservasi",
+            "transferInstruction": "Instruksi Transfer",
+            "help": "Butuh Bantuan?"
+        },
+        "fields": {
+            "bookingCode": "Kode Booking",
+            "billingType": "Jenis Tagihan",
+            "villa": "Villa",
+            "checkin": "Check-in",
+            "checkout": "Check-out",
+            "checkinTime": "pukul 14:00",
+            "checkoutTime": "pukul 12:00"
+        },
+        "amount": {
+            "label": "Total Tagihan",
+            "duePrefix": "Jatuh Tempo:"
+        },
+        "bank": {
+            "title": "Transfer Bank",
+            "fieldBank": "Bank",
+            "fieldName": "Atas Nama",
+            "fieldNumber": "Nomor Rekening",
+            "fieldAmount": "Jumlah Transfer"
+        },
+        "cta": {
+            "payNow": "Bayar Sekarang →"
+        },
+        "contact": {
+            "quickResponse": "Untuk tanggapan cepat",
+            "quickResponseAction": "Chat WhatsApp",
+            "urgent": "Untuk hal mendesak"
+        },
+        "footer": {
+            "note": "Email ini dikirim karena Anda memiliki reservasi aktif di Vilarian."
+        }
+    },
+    "bankDetails": {
+        "name": "Bank BCA",
+        "accountName": "PT Vilarian Indonesia",
+        "accountNumber": "1234567890"
+    }
+}
