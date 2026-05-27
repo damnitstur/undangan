@@ -1,7 +1,22 @@
 import type { NextConfig } from "next";
 
+// Extract hostname from R2_PUBLIC_URL to dynamically whitelist it for Next.js Image Optimization
+const getR2Hostname = () => {
+  const url = process.env.R2_PUBLIC_URL;
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    return parsed.hostname;
+  } catch (error) {
+    console.warn("Invalid R2_PUBLIC_URL configured:", url);
+    return null;
+  }
+};
+
+const r2Hostname = getR2Hostname();
+
 const nextConfig: NextConfig = {
-  // Allow remote images from popular image hosting services
+  // Allow remote images from popular image hosting services and custom R2 storage
   images: {
     remotePatterns: [
       {
@@ -16,6 +31,14 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "**.googleusercontent.com",
       },
+      ...(r2Hostname
+        ? [
+            {
+              protocol: "https" as const,
+              hostname: r2Hostname,
+            },
+          ]
+        : []),
     ],
   },
   // Suppress warnings about missing React import in JSX (handled by tsconfig)

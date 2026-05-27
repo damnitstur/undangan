@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { getGalleryItems, saveGalleryItem, deleteGalleryItem } from "@/lib/actions/gallery";
+import { convertToWebP } from "@/lib/image-utils";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +14,7 @@ export default function GalleryPage() {
   const [isPending, startTransition] = useTransition();
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isUploading, setIsUploading] = useState(false);
 
   // Form states
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -23,6 +25,43 @@ export default function GalleryPage() {
     order: 0,
     isCover: false,
   });
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    try {
+      // Konversi gambar ke format WebP di browser sebelum diunggah
+      const webpBlob = await convertToWebP(file);
+      const webpFile = new File(
+        [webpBlob],
+        `${file.name.substring(0, file.name.lastIndexOf(".")) || file.name}.webp`,
+        { type: "image/webp" }
+      );
+
+      const formData = new FormData();
+      formData.append("file", webpFile);
+
+      const response = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      const result = await response.json();
+      if (result.success) {
+        setForm((prev) => ({ ...prev, imageUrl: result.url }));
+        toast.success("Foto berhasil dikonversi ke WebP & diunggah ke R2!");
+      } else {
+        toast.error(result.error || "Gagal mengunggah foto");
+      }
+    } catch (err: any) {
+      console.error(err);
+      toast.error("Gagal melakukan pemrosesan gambar atau mengunggah");
+    } finally {
+      setIsUploading(false);
+    }
+  };
 
   const loadData = async () => {
     setLoading(true);
@@ -99,6 +138,24 @@ export default function GalleryPage() {
                   onChange={(e) => setForm({ ...form, title: e.target.value })}
                   placeholder="e.g. Sesi Outdoor Pantai"
                 />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-500">Unggah Gambar (R2)</label>
+                <div className="flex gap-2">
+                  <Input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageUpload}
+                    disabled={isUploading}
+                    className="cursor-pointer file:text-indigo-900 file:font-semibold"
+                  />
+                  {isUploading && (
+                    <div className="flex items-center justify-center shrink-0 w-10">
+                      <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div className="space-y-1">

@@ -12,12 +12,42 @@ import { Music, Loader2, Save, Play, Pause } from "lucide-react";
 export default function MusicPage() {
   const [isPending, startTransition] = useTransition();
   const [data, setData] = useState<any>(null);
+  const [isUploading, setIsUploading] = useState(false);
   
   const [form, setForm] = useState({
     fileUrl: "",
     autoplay: true,
     loop: true,
   });
+
+  const handleAudioUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+      const response = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      const result = await response.json();
+      if (result.success) {
+        setForm((prev) => ({ ...prev, fileUrl: result.url }));
+        toast.success("Audio berhasil diunggah ke R2!");
+      } else {
+        toast.error(result.error || "Gagal mengunggah audio");
+      }
+    } catch (err: any) {
+      console.error(err);
+      toast.error("Gagal menghubungi server untuk mengunggah");
+    } finally {
+      setIsUploading(false);
+    }
+  };
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [audio, setAudio] = useState<HTMLAudioElement | null>(null);
@@ -116,6 +146,24 @@ export default function MusicPage() {
           </CardHeader>
           <form onSubmit={handleSave}>
             <CardContent className="p-6 space-y-5">
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-500">Unggah Musik (R2)</label>
+                <div className="flex gap-2">
+                  <Input
+                    type="file"
+                    accept="audio/*"
+                    onChange={handleAudioUpload}
+                    disabled={isUploading}
+                    className="cursor-pointer file:text-indigo-900 file:font-semibold"
+                  />
+                  {isUploading && (
+                    <div className="flex items-center justify-center shrink-0 w-10">
+                      <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />
+                    </div>
+                  )}
+                </div>
+              </div>
+
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-slate-500">Tautan Berkas Audio (Direct Link MP3 / URL)</label>
                 <Input
