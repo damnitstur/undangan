@@ -49,6 +49,10 @@ export async function getWeddingSettings() {
         galleries: {
           orderBy: { order: "asc" },
         },
+        gifts: true,
+        stories: {
+          orderBy: { order: "asc" },
+        },
       },
     });
 
@@ -365,6 +369,58 @@ function getMockSettings() {
         title: "Gallery Photo 1",
         order: 0,
       }
+    ],
+    gifts: [
+      {
+        id: "mock-gift-1",
+        bankName: "Bank Central Asia (BCA)",
+        accountNumber: "1234567890",
+        accountHolder: "Rian Hidayat",
+        qrCodeUrl: null,
+        type: "BANK",
+      },
+      {
+        id: "mock-gift-2",
+        bankName: "Mandiri",
+        accountNumber: "0987654321",
+        accountHolder: "Siti Rahmawati",
+        qrCodeUrl: null,
+        type: "BANK",
+      },
+      {
+        id: "mock-gift-3",
+        bankName: "GoPay / QRIS",
+        accountNumber: "081234567890",
+        accountHolder: "Rian Hidayat",
+        qrCodeUrl: "https://upload.wikimedia.org/wikipedia/commons/d/d0/QR_code_for_mobile_English_Wikipedia.svg",
+        type: "QRIS",
+      },
+    ],
+    stories: [
+      {
+        id: "mock-story-1",
+        title: "Pertama Bertemu",
+        description: "Kami pertama kali bertemu di sebuah cafe saat kuliah bersama teman-teman.",
+        date: new Date("2021-05-15"),
+        imageUrl: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=400&auto=format&fit=crop&q=80",
+        order: 0,
+      },
+      {
+        id: "mock-story-2",
+        title: "Menjalin Hubungan",
+        description: "Setelah saling mengenal, kami memutuskan untuk berkomitmen menjalin hubungan serius.",
+        date: new Date("2022-06-20"),
+        imageUrl: "https://images.unsplash.com/photo-1522673607200-164d1b6ce486?w=400&auto=format&fit=crop&q=80",
+        order: 1,
+      },
+      {
+        id: "mock-story-3",
+        title: "Lamaran",
+        description: "Pertemuan keluarga besar dan lamaran resmi sebagai tanda keseriusan kami.",
+        date: new Date("2025-10-10"),
+        imageUrl: "https://images.unsplash.com/photo-1515934751635-c81c6bc9a2d8?w=400&auto=format&fit=crop&q=80",
+        order: 2,
+      },
     ],
   };
 }

@@ -1,0 +1,88 @@
+{
+  "home": {
+    "title": "TUR Logic IV",
+    "login": "Login",
+    "badgeText": "Platform Undangan Pernikahan Digital Premium",
+    "headingMain": "Bagikan Kebahagiaan Anda secara",
+    "headingAccent": "Elegan & Modern",
+    "subtitle": "Platform pembuatan undangan digital premium dengan manajemen tamu yang mudah, konfirmasi RSVP real-time, buku tamu interaktif, galeri foto, cerita cinta, dan panel kontrol admin terlindungi.",
+    "adminLoginBtn": "Login Admin",
+    "features": [
+      {
+        "title": "Incremental Static Generation",
+        "desc": "Undangan dimuat instan bagi tamu undangan menggunakan dynamic caching & SSG."
+      },
+      {
+        "title": "Konfirmasi RSVP & Wishes",
+        "desc": "Konfirmasi kehadiran real-time dan buku ucapan tamu terintegrasi langsung."
+      },
+      {
+        "title": "Protected Admin Control",
+        "desc": "Kelola 14+ modul pengaturan pernikahan Anda secara aman dengan hak akses admin."
+      }
+    ],
+    "footer": "TurLogicIV. All rights reserved."
+  },
+  "invitation": {
+    "cover": {
+      "title": "The Wedding of",
+      "specialInvite": "Spesial Mengundang",
+      "openButton": "Buka Undangan",
+      "footer": "Created with Vows & Hearts"
+    },
+    "hero": {
+      "subtitle": "Walimatul Ursy",
+      "countdown": {
+        "days": "Hari",
+        "hours": "Jam",
+        "minutes": "Menit",
+        "seconds": "Detik"
+      }
+    },
+    "mempelai": {
+      "title": "Mempelai Pernikahan",
+      "intro": "Maha suci Allah SWT yang telah menciptakan makhluk-Nya berpasang-pasangan. Dengan memohon rahmat dan rida-Mu, kami bermaksud menyelenggarakan pernikahan kami:",
+      "groomParentLabel": "Putra tercinta dari:",
+      "brideParentLabel": "Putri tercinta dari:"
+    },
+    "timeline": {
+      "title": "Kisah Cinta Kami",
+      "subtitle": "Perjalanan cinta kami dari awal bertemu hingga menuju hari bahagia ini"
+    },
+    "events": {
+      "title": "Waktu & Lokasi Acara",
+      "viewMaps": "Lihat Google Maps"
+    },
+    "gallery": {
+      "title": "Galeri Kebahagiaan"
+    },
+    "gifts": {
+      "title": "Kado Pernikahan (Amplop Digital)",
+      "intro": "Bagi bapak/ibu/rekan sekalian yang ingin mengirimkan kado amplop digital secara online dapat menggunakan opsi berikut:",
+      "copyButton": "Salin Rekening",
+      "copiedButton": "Tersalin!"
+    },
+    "rsvp": {
+      "title": "Konfirmasi RSVP",
+      "intro": "Konfirmasi kehadiran Anda demi kenyamanan hidangan acara:",
+      "nameLabel": "Nama Lengkap Anda",
+      "statusLabel": "Konfirmasi Kehadiran",
+      "statusHadir": "Saya Hadir",
+      "statusTidakHadir": "Berhalangan",
+      "paxLabel": "Jumlah Pax / Tamu Dibawa",
+      "notesLabel": "Catatan Khusus (Opsional)",
+      "notesPlaceholder": "Tulis ucapan terimakasih / catatan diet / jam kedatangan...",
+      "submitButton": "Kirim RSVP"
+    },
+    "wishes": {
+      "title": "Doa Restu Tamu Undangan",
+      "intro": "Kirimkan ucapan selamat dan doa tulus bagi kedua mempelai:",
+      "nameLabel": "Nama Pengirim",
+      "namePlaceholder": "e.g. Nama Anda / Keluarga",
+      "messageLabel": "Pesan Ucapan & Doa",
+      "messagePlaceholder": "Selamat menempuh hidup baru ya...",
+      "submitButton": "Kirim Ucapan",
+      "emptyState": "Belum ada ucapan doa restu tersemat."
+    }
+  }
+}

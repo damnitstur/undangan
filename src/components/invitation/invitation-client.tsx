@@ -29,6 +29,7 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
+import staticText from "@/data/static-content.json";
 
 export function InvitationClient({
   guest,
@@ -39,6 +40,7 @@ export function InvitationClient({
   settings: any;
   initialWishes: any[];
 }) {
+  const { invitation } = staticText;
   const [isOpen, setIsOpen] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -180,18 +182,18 @@ export function InvitationClient({
       <div 
         className="fixed inset-0 z-50 flex flex-col items-center justify-between text-center p-6 bg-cover bg-center text-white"
         style={{
-          backgroundImage: `linear-gradient(to bottom, rgba(15, 23, 42, 0.45), rgba(15, 23, 42, 0.85)), url(${settings.gallery?.[0]?.imageUrl || "https://images.unsplash.com/photo-1519741497674-611481863552?w=1600"})`
+          backgroundImage: `linear-gradient(to bottom, rgba(15, 23, 42, 0.45), rgba(15, 23, 42, 0.85)), url(${settings.galleries?.[0]?.imageUrl || "https://images.unsplash.com/photo-1519741497674-611481863552?w=1600"})`
         }}
       >
         <div className="pt-16 space-y-2">
-          <span className="text-sm font-semibold tracking-widest text-pink-300 uppercase block">The Wedding of</span>
+          <span className="text-sm font-semibold tracking-widest text-pink-300 uppercase block">{invitation.cover.title}</span>
           <h1 className="text-4xl sm:text-5xl font-serif font-bold text-white mt-1">
             {settings.groom?.nickname || "Groom"} &amp; {settings.bride?.nickname || "Bride"}
           </h1>
         </div>
 
         <div className="bg-white/10 backdrop-blur-md rounded-3xl p-8 border border-white/15 max-w-sm w-full space-y-4 shadow-2xl">
-          <span className="text-xs text-pink-200 uppercase font-bold tracking-wider block">Spesial Mengundang</span>
+          <span className="text-xs text-pink-200 uppercase font-bold tracking-wider block">{invitation.cover.specialInvite}</span>
           <div className="text-slate-100 font-semibold text-lg">{guest?.name || "Tamu Undangan"}</div>
           {guest?.category && (
             <span className="inline-flex px-2 py-0.5 bg-pink-500/25 text-pink-200 text-[10px] uppercase tracking-wider font-bold rounded-full border border-pink-500/30">
@@ -204,12 +206,12 @@ export function InvitationClient({
             className="w-full mt-4 bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white font-bold py-3.5 px-6 rounded-2xl shadow-lg transition-transform hover:scale-[1.03] flex items-center justify-center gap-2"
           >
             <Heart className="h-5 w-5 fill-white animate-pulse" />
-            <span>Buka Undangan</span>
+            <span>{invitation.cover.openButton}</span>
           </button>
         </div>
 
         <div className="pb-10 text-xs text-white/50">
-          Created with Vows &amp; Hearts &bull; {new Date().getFullYear()}
+          {invitation.cover.footer} &bull; {new Date().getFullYear()}
         </div>
       </div>
     );
@@ -234,10 +236,10 @@ export function InvitationClient({
       {/* Hero Header */}
       <section className="min-h-screen flex flex-col items-center justify-center text-center p-6 bg-cover bg-center relative"
         style={{
-          backgroundImage: `linear-gradient(to bottom, rgba(255,255,255,0.7), rgba(253,244,245,0.95)), url(${settings.gallery?.[0]?.imageUrl || "https://images.unsplash.com/photo-1519741497674-611481863552?w=1600"})`
+          backgroundImage: `linear-gradient(to bottom, rgba(255,255,255,0.7), rgba(253,244,245,0.95)), url(${settings.galleries?.[0]?.imageUrl || "https://images.unsplash.com/photo-1519741497674-611481863552?w=1600"})`
         }}
       >
-        <span className="text-xs uppercase font-bold tracking-widest text-rose-500 mb-2">Walimatul Ursy</span>
+        <span className="text-xs uppercase font-bold tracking-widest text-rose-500 mb-2">{invitation.hero.subtitle}</span>
         <h2 className="text-5xl sm:text-6xl font-serif text-rose-950 font-bold mb-4">
           {settings.groom?.nickname || "Groom"} &amp; {settings.bride?.nickname || "Bride"}
         </h2>
@@ -245,10 +247,10 @@ export function InvitationClient({
         {/* Countdown display */}
         <div className="grid grid-cols-4 gap-3 sm:gap-6 mt-8 max-w-sm sm:max-w-md w-full">
           {[
-            { label: "Hari", value: timeLeft.days },
-            { label: "Jam", value: timeLeft.hours },
-            { label: "Menit", value: timeLeft.minutes },
-            { label: "Detik", value: timeLeft.seconds },
+            { label: invitation.hero.countdown.days, value: timeLeft.days },
+            { label: invitation.hero.countdown.hours, value: timeLeft.hours },
+            { label: invitation.hero.countdown.minutes, value: timeLeft.minutes },
+            { label: invitation.hero.countdown.seconds, value: timeLeft.seconds },
           ].map((item) => (
             <div key={item.label} className="bg-white/80 border border-pink-100 rounded-2xl p-3 shadow-sm backdrop-blur-sm">
               <span className="text-xl sm:text-2xl font-bold font-mono text-rose-900 block">{item.value}</span>
@@ -262,9 +264,9 @@ export function InvitationClient({
       <section className="max-w-4xl mx-auto px-6 py-20 text-center space-y-16">
         <div className="space-y-4">
           <Heart className="h-8 w-8 text-rose-500 fill-rose-500 mx-auto" />
-          <h3 className="text-2xl font-bold text-rose-950">Mempelai Pernikahan</h3>
+          <h3 className="text-2xl font-bold text-rose-950">{invitation.mempelai.title}</h3>
           <p className="text-slate-500 text-sm max-w-md mx-auto leading-relaxed">
-            Maha suci Allah SWT yang telah menciptakan makhluk-Nya berpasang-pasangan. Dengan memohon rahmat dan rida-Mu, kami bermaksud menyelenggarakan pernikahan kami:
+            {invitation.mempelai.intro}
           </p>
         </div>
 
@@ -278,7 +280,7 @@ export function InvitationClient({
             />
             <h4 className="text-xl font-bold text-slate-900">{settings.groom?.name}</h4>
             <div className="text-xs text-slate-500">
-              Putra tercinta dari: <br />
+              {invitation.mempelai.groomParentLabel} <br />
               <span className="font-semibold text-slate-750 block mt-1">{settings.groom?.fatherName} &amp; {settings.groom?.motherName}</span>
             </div>
           </div>
@@ -292,19 +294,69 @@ export function InvitationClient({
             />
             <h4 className="text-xl font-bold text-slate-900">{settings.bride?.name}</h4>
             <div className="text-xs text-slate-500">
-              Putri tercinta dari: <br />
+              {invitation.mempelai.brideParentLabel} <br />
               <span className="font-semibold text-slate-750 block mt-1">{settings.bride?.fatherName} &amp; {settings.bride?.motherName}</span>
             </div>
           </div>
         </div>
       </section>
 
+      {/* Perjalanan Cinta (Timeline Story) */}
+      {settings.stories && settings.stories.length > 0 && (
+        <section className="max-w-3xl mx-auto px-6 py-20 space-y-12">
+          <div className="text-center space-y-2">
+            <Heart className="h-8 w-8 text-rose-500 mx-auto" />
+            <h3 className="text-2xl font-bold text-rose-950">{invitation.timeline.title}</h3>
+            <p className="text-slate-500 text-xs max-w-sm mx-auto">
+              {invitation.timeline.subtitle}
+            </p>
+          </div>
+
+          <div className="relative border-l-2 border-pink-200 ml-4 md:ml-40 space-y-12 py-2">
+            {settings.stories.map((story: any) => (
+              <div key={story.id} className="relative pl-6 md:pl-10">
+                {/* Timeline node */}
+                <span className="absolute -left-2.5 top-1.5 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-white border-2 border-rose-500 shadow-sm">
+                  <span className="h-1.5 w-1.5 rounded-full bg-rose-500 animate-pulse" />
+                </span>
+
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+                  {/* Date/Year tag */}
+                  <div className="md:col-span-3 text-xs font-bold text-rose-800 md:-ml-48 md:text-right md:pr-6 pt-1">
+                    {new Date(story.date).toLocaleDateString("id-ID", {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric"
+                    })}
+                  </div>
+
+                  {/* Card Content */}
+                  <div className="md:col-span-9 bg-white border border-pink-100/50 rounded-3xl p-5 shadow-sm space-y-3 hover:shadow-md transition-shadow">
+                    <h4 className="font-bold text-slate-800 text-sm">{story.title}</h4>
+                    {story.imageUrl && (
+                      <div className="relative aspect-video w-full rounded-2xl overflow-hidden shadow-inner border border-slate-100 bg-slate-50">
+                        <img
+                          src={story.imageUrl}
+                          alt={story.title}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                    )}
+                    <p className="text-xs text-slate-600 leading-relaxed font-light">{story.description}</p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Events & Venues Details */}
       <section className="bg-gradient-to-b from-rose-100/30 to-pink-50/20 py-20 px-6">
         <div className="max-w-4xl mx-auto space-y-12">
           <div className="text-center space-y-2">
             <Calendar className="h-8 w-8 text-rose-500 mx-auto" />
-            <h3 className="text-2xl font-bold text-rose-950">Waktu &amp; Lokasi Acara</h3>
+            <h3 className="text-2xl font-bold text-rose-950">{invitation.events.title}</h3>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -339,7 +391,7 @@ export function InvitationClient({
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-sm transition-transform active:scale-95"
                     >
-                      <span>Lihat Google Maps</span>
+                      <span>{invitation.events.viewMaps}</span>
                       <MapPin className="h-3.5 w-3.5 fill-white" />
                     </a>
                   </div>
@@ -355,7 +407,7 @@ export function InvitationClient({
         <section className="max-w-4xl mx-auto px-6 py-20 space-y-12">
           <div className="text-center space-y-2">
             <Heart className="h-8 w-8 text-rose-500 fill-rose-500 mx-auto" />
-            <h3 className="text-2xl font-bold text-rose-950">Galeri Kebahagiaan</h3>
+            <h3 className="text-2xl font-bold text-rose-950">{invitation.gallery.title}</h3>
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
@@ -378,9 +430,9 @@ export function InvitationClient({
           <div className="max-w-3xl mx-auto space-y-12 text-center">
             <div className="space-y-2">
               <Gift className="h-8 w-8 text-rose-500 mx-auto" />
-              <h3 className="text-2xl font-bold text-rose-950">Kado Pernikahan (Amplop Digital)</h3>
+              <h3 className="text-2xl font-bold text-rose-950">{invitation.gifts.title}</h3>
               <p className="text-slate-500 text-xs max-w-sm mx-auto">
-                Bagi bapak/ibu/rekan sekalian yang ingin mengirimkan kado amplop digital secara online dapat menggunakan opsi berikut:
+                {invitation.gifts.intro}
               </p>
             </div>
 
@@ -409,7 +461,7 @@ export function InvitationClient({
                     className="w-full bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold py-2.5 px-4 rounded-xl flex items-center justify-center gap-1.5 transition-colors"
                   >
                     {copiedId === item.id ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4 text-slate-500" />}
-                    <span>{copiedId === item.id ? "Tersalin!" : "Salin Rekening"}</span>
+                    <span>{copiedId === item.id ? invitation.gifts.copiedButton : invitation.gifts.copyButton}</span>
                   </button>
                 </div>
               ))}
@@ -423,9 +475,9 @@ export function InvitationClient({
         <section className="max-w-xl mx-auto px-6 py-20 space-y-8">
           <div className="text-center space-y-2">
             <Heart className="h-8 w-8 text-rose-500 fill-rose-500 mx-auto" />
-            <h3 className="text-2xl font-bold text-rose-950">Konfirmasi RSVP</h3>
+            <h3 className="text-2xl font-bold text-rose-950">{invitation.rsvp.title}</h3>
             <p className="text-slate-500 text-xs">
-              Konfirmasi kehadiran Anda demi kenyamanan hidangan acara:
+              {invitation.rsvp.intro}
             </p>
           </div>
 
@@ -433,12 +485,12 @@ export function InvitationClient({
             <form onSubmit={handleRSVPSubmit}>
               <CardContent className="p-6 space-y-4">
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-500">Nama Lengkap Anda</label>
+                  <label className="text-xs font-semibold text-slate-500">{invitation.rsvp.nameLabel}</label>
                   <Input value={guest.name} disabled className="bg-slate-50" />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-500">Konfirmasi Kehadiran</label>
+                  <label className="text-xs font-semibold text-slate-500">{invitation.rsvp.statusLabel}</label>
                   <div className="grid grid-cols-2 gap-4">
                     <button
                       type="button"
@@ -449,7 +501,7 @@ export function InvitationClient({
                           : "bg-white text-slate-700 border-slate-200 hover:bg-slate-55"
                       }`}
                     >
-                      Saya Hadir
+                      {invitation.rsvp.statusHadir}
                     </button>
                     <button
                       type="button"
@@ -460,14 +512,14 @@ export function InvitationClient({
                           : "bg-white text-slate-700 border-slate-200 hover:bg-slate-55"
                       }`}
                     >
-                      Berhalangan
+                      {invitation.rsvp.statusTidakHadir}
                     </button>
                   </div>
                 </div>
 
                 {rsvpStatus === "HADIR" && (
                   <div className="space-y-1">
-                    <label className="text-xs font-semibold text-slate-500">Jumlah Pax / Tamu Dibawa</label>
+                    <label className="text-xs font-semibold text-slate-500">{invitation.rsvp.paxLabel}</label>
                     <Select
                       value={rsvpCount.toString()}
                       onValueChange={(val) => setRsvpCount(parseInt(val))}
@@ -486,11 +538,11 @@ export function InvitationClient({
                 )}
 
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-500">Catatan Khusus (Opsional)</label>
+                  <label className="text-xs font-semibold text-slate-500">{invitation.rsvp.notesLabel}</label>
                   <textarea
                     value={rsvpNotes}
                     onChange={(e) => setRsvpNotes(e.target.value)}
-                    placeholder="Tulis ucapan terimakasih / catatan diet / jam kedatangan..."
+                    placeholder={invitation.rsvp.notesPlaceholder}
                     className="w-full text-slate-800 placeholder:text-slate-400 bg-white border border-slate-200 rounded-2xl p-3.5 text-sm min-h-[90px] focus:outline-none focus:ring-1 focus:ring-rose-400"
                   />
                 </div>
@@ -498,7 +550,7 @@ export function InvitationClient({
               <CardFooter className="p-4 bg-rose-50/50 border-t border-rose-100 rounded-b-3xl justify-end">
                 <Button type="submit" disabled={isPending} className="bg-rose-600 hover:bg-rose-700 text-white rounded-xl py-2 px-5 text-sm font-semibold">
                   {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="mr-1.5 h-4 w-4" />}
-                  <span>Kirim RSVP</span>
+                  <span>{invitation.rsvp.submitButton}</span>
                 </Button>
               </CardFooter>
             </form>
@@ -510,9 +562,9 @@ export function InvitationClient({
       <section className="max-w-2xl mx-auto px-6 py-12 space-y-8">
         <div className="text-center space-y-2">
           <MessageSquare className="h-8 w-8 text-rose-500 mx-auto" />
-          <h3 className="text-2xl font-bold text-rose-950">Doa Restu Tamu Undangan</h3>
+          <h3 className="text-2xl font-bold text-rose-950">{invitation.wishes.title}</h3>
           <p className="text-slate-500 text-xs">
-            Kirimkan ucapan selamat dan doa tulus bagi kedua mempelai:
+            {invitation.wishes.intro}
           </p>
         </div>
 
@@ -521,20 +573,20 @@ export function InvitationClient({
           <form onSubmit={handleWishSubmit}>
             <CardContent className="p-6 space-y-4">
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-500">Nama Pengirim</label>
+                <label className="text-xs font-semibold text-slate-500">{invitation.wishes.nameLabel}</label>
                 <Input
                   value={wishName}
                   onChange={(e) => setWishName(e.target.value)}
-                  placeholder="e.g. Nama Anda / Keluarga"
+                  placeholder={invitation.wishes.namePlaceholder}
                   required
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-500">Pesan Ucapan &amp; Doa</label>
+                <label className="text-xs font-semibold text-slate-500">{invitation.wishes.messageLabel}</label>
                 <textarea
                   value={wishMessage}
                   onChange={(e) => setWishMessage(e.target.value)}
-                  placeholder="Selamat menempuh hidup baru ya..."
+                  placeholder={invitation.wishes.messagePlaceholder}
                   className="w-full text-slate-800 placeholder:text-slate-400 bg-white border border-slate-200 rounded-2xl p-3.5 text-sm min-h-[90px] focus:outline-none focus:ring-1 focus:ring-rose-400"
                   required
                 />
@@ -543,7 +595,7 @@ export function InvitationClient({
             <CardFooter className="p-4 bg-rose-50/50 border-t border-rose-100 rounded-b-3xl justify-end">
               <Button type="submit" disabled={isPending} className="bg-rose-600 hover:bg-rose-700 text-white rounded-xl py-2 px-5 text-sm font-semibold">
                 {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="mr-1.5 h-4 w-4" />}
-                <span>Kirim Ucapan</span>
+                <span>{invitation.wishes.submitButton}</span>
               </Button>
             </CardFooter>
           </form>
@@ -570,7 +622,7 @@ export function InvitationClient({
               </div>
             ))
           ) : (
-            <p className="text-xs text-slate-400 text-center py-6">Belum ada ucapan doa restu tersemat.</p>
+            <p className="text-xs text-slate-400 text-center py-6">{invitation.wishes.emptyState}</p>
           )}
         </div>
       </section>
