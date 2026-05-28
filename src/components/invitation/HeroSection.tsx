@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import { Bell, Check, Calendar } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { Card } from "@/components/ui/card";
 
 interface HeroSectionProps {
   settings: any;
@@ -43,7 +45,7 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
 
   const handleRememberMe = () => {
     toast.success("Pengingat berhasil diaktifkan! Anda akan menerima notifikasi calendar.", {
-      icon: <Bell className="h-4 w-4 text-rose-500 fill-rose-500" />,
+      icon: <Bell className="h-4 w-4 text-primary fill-primary" />,
       description: `Acara: ${activeEvent.title} - ${eventMonthYear}`
     });
   };
@@ -53,48 +55,54 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
       id="hero"
       className="min-h-screen relative flex flex-col items-center justify-between text-center px-4 py-12 text-primary-foreground overflow-hidden"
     >
-      {/* High-contrast grayscale background image with linear dark overlays */}
-      <div
-        className="absolute inset-0 bg-cover bg-center brightness-[0.4] -z-10"
-        style={{
-          backgroundImage: `linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0)), url(${bgImage})`
-        }}
-      />
+      {/* Optimized high-contrast background image using Next.js Image component */}
+      <div className="absolute inset-0 -z-10 select-none overflow-hidden">
+        <Image
+          src={bgImage}
+          alt="Wedding Background"
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover"
+        />
+        {/* Soft linear dark overlays for enhanced typography readability */}
+        <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/80" />
+      </div>
 
       {/* Top Wedding Couple Nicknames Header */}
       <div className="pt-8 space-y-1.5">
-        <span className="font-serif text-xs tracking-wider text-primary-foreground block">
+        <span className="font-serif text-sm tracking-wider text-primary-foreground/80 block">
           The wedding of
         </span>
-        <h2 className="font-serif text-3xl tracking-[0.25em] uppercase text-primary-foreground drop-shadow-md">
+        <h2 className="font-serif text-3xl font-bold tracking-[0.25em] uppercase text-primary-foreground drop-shadow-md">
           {settings.groom?.nickname || "Pria"} &amp; {settings.bride?.nickname || "Nita"}
         </h2>
       </div>
 
       {/* Large Creative Typography Section (Left Aligned on Mobile) */}
       <div className="w-full max-w-xs text-left my-6 space-y-0.5">
-        <h1 className="text-6xl font-bold tracking-tighter text-primary-foreground leading-none">
+        <h1 className="text-6xl font-blod tracking-tighter text-primary-foreground leading-8">
           A NEW
         </h1>
-        <h1 className="text-6xl font-bold tracking-tighter text-primary leading-none">
+        <h1 className="text-6xl font-blod tracking-tighter text-primary leading-none">
           CHAPTER
         </h1>
-        <h1 className="text-6xl font-bold tracking-tighter text-primary-foreground leading-none">
+        <h1 className="text-6xl font-blod tracking-tighter text-primary-foreground leading-8">
           BEGINS
         </h1>
-        <p className="text-primary-foreground text-xs sm:text-sm font-bold tracking-wide pt-2">
+        <p className="text-primary-foreground/75 text-xs sm:text-sm font-medium tracking-wide pt-2">
           a story years in the making
         </p>
       </div>
 
-      {/* Pill Toggle Tab Component (Akad / Resepsi) */}
-      <div className="inline-flex items-center bg-foreground/45 border rounded-full p-1 backdrop-blur-md">
+      {/* Pill Toggle Tab Component (Akad / Resepsi) using native colors */}
+      <div className="inline-flex items-center bg-black/45 border border-primary-foreground/10 rounded-full p-1 backdrop-blur-md">
         <button
           onClick={() => setActiveTab(0)}
           className={cn(
             "px-6 py-2 text-xs font-semibold rounded-full transition-all duration-300 cursor-pointer",
             activeTab === 0
-              ? "bg-white text-stone-900 shadow-md font-bold"
+              ? "bg-primary-foreground text-foreground shadow-md font-bold"
               : "text-primary-foreground/60 hover:text-primary-foreground"
           )}
         >
@@ -105,7 +113,7 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
           className={cn(
             "px-6 py-2 text-xs font-semibold rounded-full transition-all duration-300 cursor-pointer",
             activeTab === 1
-              ? "bg-white text-stone-900 shadow-md font-bold"
+              ? "bg-primary-foreground text-foreground shadow-md font-bold"
               : "text-primary-foreground/60 hover:text-primary-foreground"
           )}
         >
@@ -116,7 +124,7 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
       {/* Interactive Alarm & Calendar Card Layout */}
       <div className="w-full max-w-xs text-left mt-6 space-y-4">
         {/* Month and Year Header */}
-        <h3 className="text-sm uppercase font-extrabold tracking-widest text-primay-foreground block">
+        <h3 className="text-xs uppercase font-extrabold tracking-widest text-primary block">
           {eventMonthYear}
         </h3>
 
@@ -125,10 +133,11 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
 
           {/* Column 1: Stacked Alarm Cards (Start & End Time) */}
           <div className="space-y-4 flex flex-col justify-between">
+
             {/* Card 1: Start Time */}
-            <div className="bg-white/10 border border-white/10 backdrop-blur-md rounded-3xl p-4 flex flex-col justify-between min-h-[85px] transition-all hover:bg-white/15">
+            <Card className="bg-primary-foreground/10 border-primary-foreground/10 backdrop-blur-md rounded-3xl p-4 flex flex-col justify-between min-h-[85px] transition-all hover:bg-primary-foreground/15 ring-0 py-4 text-primary-foreground shadow-md select-none border">
               <div className="flex justify-between items-start">
-                <span className="text-3xl font-bold font-sans tracking-tight text-primary-foreground">
+                <span className="text-2xl font-bold font-sans tracking-tight text-primary-foreground">
                   {activeEvent.startTime || "08:00"}
                 </span>
                 {/* Custom Toggle Switch 1 */}
@@ -137,26 +146,26 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
                   onClick={() => setAlarm1Active(!alarm1Active)}
                   className={cn(
                     "w-8 h-4.5 rounded-full p-0.5 transition-colors cursor-pointer flex items-center shadow-inner",
-                    alarm1Active ? "bg-white" : "bg-white/20"
+                    alarm1Active ? "bg-primary-foreground" : "bg-primary-foreground/20"
                   )}
                 >
                   <span
                     className={cn(
                       "w-3.5 h-3.5 rounded-full shadow transition-transform",
-                      alarm1Active ? "translate-x-3.5 bg-stone-900" : "translate-x-0 bg-white"
+                      alarm1Active ? "translate-x-3.5 bg-foreground" : "translate-x-0 bg-primary-foreground"
                     )}
                   />
                 </button>
               </div>
-              <span className="text-[10px] text-stone-400 font-semibold tracking-wide mt-2 block">
+              <span className="text-[10px] text-primary-foreground/60 font-semibold tracking-wide mt-2 block">
                 {activeTab === 0 ? "Akad Alert" : "Resepsi Alert"}
               </span>
-            </div>
+            </Card>
 
             {/* Card 2: End Time */}
-            <div className="bg-white/10 border border-white/10 backdrop-blur-md rounded-3xl p-4 flex flex-col justify-between min-h-[85px] transition-all hover:bg-white/15">
+            <Card className="bg-primary-foreground/10 border-primary-foreground/10 backdrop-blur-md rounded-3xl p-4 flex flex-col justify-between min-h-[85px] transition-all hover:bg-primary-foreground/15 ring-0 py-4 text-primary-foreground shadow-md select-none border">
               <div className="flex justify-between items-start">
-                <span className="text-3xl font-bold font-sans tracking-tight text-primary-foreground">
+                <span className="text-2xl font-bold font-sans tracking-tight text-primary-foreground">
                   {activeEvent.endTime || "09:00"}
                 </span>
                 {/* Custom Toggle Switch 2 */}
@@ -165,47 +174,47 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
                   onClick={() => setAlarm2Active(!alarm2Active)}
                   className={cn(
                     "w-8 h-4.5 rounded-full p-0.5 transition-colors cursor-pointer flex items-center shadow-inner",
-                    alarm2Active ? "bg-white" : "bg-white/20"
+                    alarm2Active ? "bg-primary-foreground" : "bg-primary-foreground/20"
                   )}
                 >
                   <span
                     className={cn(
                       "w-3.5 h-3.5 rounded-full shadow transition-transform",
-                      alarm2Active ? "translate-x-3.5 bg-stone-900" : "translate-x-0 bg-white"
+                      alarm2Active ? "translate-x-3.5 bg-foreground" : "translate-x-0 bg-primary-foreground"
                     )}
                   />
                 </button>
               </div>
-              <span className="text-[10px] text-stone-400 font-semibold tracking-wide mt-2 block">
+              <span className="text-[10px] text-primary-foreground/60 font-semibold tracking-wide mt-2 block">
                 {activeTab === 0 ? "Akad Alert" : "Resepsi Alert"}
               </span>
-            </div>
+            </Card>
           </div>
 
           {/* Column 2: Day Wheel Selection Card */}
-          <div className="bg-white/10 border border-white/10 backdrop-blur-md rounded-3xl p-4 flex flex-col justify-between min-h-[186px] transition-all hover:bg-white/15">
+          <Card className="bg-primary-foreground/10 border-primary-foreground/10 backdrop-blur-md rounded-3xl p-4 flex flex-col justify-between min-h-[186px] transition-all hover:bg-primary-foreground/15 ring-0 py-4 text-primary-foreground shadow-md select-none border">
             <div className="flex justify-between items-start mb-2">
-              <Calendar className="h-4.5 w-4.5 text-stone-300" />
+              <Calendar className="h-4.5 w-4.5 text-primary-foreground/80" />
               {/* Custom Toggle Switch 3 */}
               <button
                 type="button"
                 onClick={() => setCalendarActive(!calendarActive)}
                 className={cn(
                   "w-8 h-4.5 rounded-full p-0.5 transition-colors cursor-pointer flex items-center shadow-inner",
-                  calendarActive ? "bg-white" : "bg-white/20"
+                  calendarActive ? "bg-primary-foreground" : "bg-primary-foreground/20"
                 )}
               >
                 <span
                   className={cn(
                     "w-3.5 h-3.5 rounded-full shadow transition-transform",
-                    calendarActive ? "translate-x-3.5 bg-stone-900" : "translate-x-0 bg-white"
+                    calendarActive ? "translate-x-3.5 bg-foreground" : "translate-x-0 bg-primary-foreground"
                   )}
                 />
               </button>
             </div>
 
             {/* Scrolling Day List wheel layout */}
-            <div className="flex flex-col space-y-0.5 text-xs text-stone-400/60 font-semibold select-none">
+            <div className="flex flex-col space-y-0.5 text-xs text-primary-foreground/40 font-semibold select-none">
               {dayWheel.map((day, idx) => {
                 // If it is index 3 ("Min"), highlight it to match the screenshot Sunday wedding
                 const isSelected = idx === 3;
@@ -214,7 +223,7 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
                   return (
                     <div
                       key={idx}
-                      className="bg-[#8b7355] text-primary-foreground flex justify-between items-center px-2 py-0.5 rounded-lg text-xs font-bold shadow-sm"
+                      className="bg-primary text-primary-foreground flex justify-between items-center px-2 py-0.5 rounded-lg text-xs font-bold shadow-sm"
                     >
                       <span>{day}</span>
                       <Check className="h-3 w-3 stroke-[3]" />
@@ -229,7 +238,7 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
                 );
               })}
             </div>
-          </div>
+          </Card>
         </div>
       </div>
 
@@ -237,9 +246,9 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
       <div className="w-full flex justify-center mt-6">
         <button
           onClick={handleRememberMe}
-          className="bg-[#8b7355] hover:bg-[#725e46] text-primary-foreground font-bold py-3 px-8 rounded-full shadow-lg transition-all duration-300 hover:scale-[1.03] active:scale-97 flex items-center justify-center gap-2 text-xs sm:text-sm tracking-wider cursor-pointer"
+          className="bg-primary hover:bg-primary/95 text-primary-foreground font-bold py-3 px-8 rounded-full shadow-lg transition-all duration-300 hover:scale-[1.03] active:scale-97 flex items-center justify-center gap-2 text-xs sm:text-sm tracking-wider cursor-pointer"
         >
-          <Bell className="h-4 w-4" />
+          <Bell className="h-4 w-4 animate-bounce" style={{ animationDuration: "3s" }} />
           <span>REMEMBER ME</span>
         </button>
       </div>
