@@ -6,6 +6,7 @@ import { Bell, Check, Calendar } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 
 interface HeroSectionProps {
   settings: any;
@@ -55,7 +56,6 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
       id="hero"
       className="min-h-screen relative flex flex-col items-center justify-between text-center px-4 py-12 text-primary-foreground overflow-hidden"
     >
-      {/* Optimized high-contrast background image using Next.js Image component */}
       <div className="absolute inset-0 -z-10 select-none overflow-hidden">
         <Image
           src={bgImage}
@@ -65,11 +65,9 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
           sizes="100vw"
           className="object-cover"
         />
-        {/* Soft linear dark overlays for enhanced typography readability */}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/80" />
+        <div className="absolute inset-0 bg-black/50" />
       </div>
 
-      {/* Top Wedding Couple Nicknames Header */}
       <div className="pt-8 space-y-1.5">
         <span className="font-serif text-sm tracking-wider text-primary-foreground/80 block">
           The wedding of
@@ -81,13 +79,13 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
 
       {/* Large Creative Typography Section (Left Aligned on Mobile) */}
       <div className="w-full max-w-xs text-left my-6 space-y-0.5">
-        <h1 className="text-6xl font-blod tracking-tighter text-primary-foreground leading-8">
+        <h1 className="text-6xl font-bold tracking-tighter text-primary-foreground leading-8">
           A NEW
         </h1>
-        <h1 className="text-6xl font-blod tracking-tighter text-primary leading-none">
+        <h1 className="text-6xl font-bold tracking-tighter text-primary leading-none">
           CHAPTER
         </h1>
-        <h1 className="text-6xl font-blod tracking-tighter text-primary-foreground leading-8">
+        <h1 className="text-6xl font-bold tracking-tighter text-primary-foreground leading-8">
           BEGINS
         </h1>
         <p className="text-primary-foreground/75 text-xs sm:text-sm font-medium tracking-wide pt-2">
@@ -96,7 +94,7 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
       </div>
 
       {/* Pill Toggle Tab Component (Akad / Resepsi) using native colors */}
-      <div className="inline-flex items-center bg-black/45 border border-primary-foreground/10 rounded-full p-1 backdrop-blur-md">
+      <div className="inline-flex items-center bg-foreground border border-primary-foreground/10 rounded-full p-1 backdrop-blur-md">
         <button
           onClick={() => setActiveTab(0)}
           className={cn(
@@ -244,13 +242,13 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
 
       {/* Floating Pill Button "REMEMBER ME" */}
       <div className="w-full flex justify-center mt-6">
-        <button
+        <Button
           onClick={handleRememberMe}
-          className="bg-primary hover:bg-primary/95 text-primary-foreground font-bold py-3 px-8 rounded-full shadow-lg transition-all duration-300 hover:scale-[1.03] active:scale-97 flex items-center justify-center gap-2 text-xs sm:text-sm tracking-wider cursor-pointer"
+          className="bg-primary hover:bg-primary/95 text-primary-foreground font-bold py-3.5 px-8 rounded-full shadow-lg transition-all duration-300 hover:scale-[1.03] active:scale-97 flex items-center justify-center gap-2 text-xs sm:text-sm tracking-wider cursor-pointer h-auto"
         >
           <Bell className="h-4 w-4 animate-bounce" style={{ animationDuration: "3s" }} />
           <span>REMEMBER ME</span>
-        </button>
+        </Button>
       </div>
     </section>
   );

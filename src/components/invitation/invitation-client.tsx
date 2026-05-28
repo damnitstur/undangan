@@ -106,7 +106,7 @@ export function InvitationClient({
 
   // PUBLIC WEDDING INVITATION DISPLAY
   return (
-    <div className="min-h-screen bg-rose-50/40 text-slate-800 font-sans relative overflow-x-hidden pb-24">
+    <div className="min-h-screen font-sans relative overflow-x-hidden pb-24">
       {/* Background Floating Elements */}
       <div className="absolute top-10 right-0 h-64 w-64 bg-pink-100/30 rounded-full blur-3xl -z-10 animate-pulse" style={{ animationDuration: '8s' }} />
       <div className="absolute bottom-20 left-0 h-80 w-80 bg-rose-100/40 rounded-full blur-3xl -z-10 animate-pulse" style={{ animationDuration: '10s' }} />
