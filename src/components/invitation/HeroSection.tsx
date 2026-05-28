@@ -31,20 +31,14 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
     date: new Date()
   };
 
-  const bgImage = settings.galleries?.[0]?.imageUrl || "https://images.unsplash.com/photo-1519741497674-611481863552?w=1600";
-
-  // Format month and year for display (e.g. JUNI 2026)
+  const bgImage = settings.galleries?.[0]?.imageUrl || "https://uleman.villapuncak.store/images/sample/fdbf49cbf3214553286e0d106d7740d6.jpg";
   const eventDateObj = new Date(activeEvent.date);
   const eventMonthYear = eventDateObj.toLocaleDateString("id-ID", {
     month: "long",
     year: "numeric"
   }).toUpperCase();
-
-  // Highlighted day name abbreviation
   const indonesianDays = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
   const eventDayName = indonesianDays[eventDateObj.getDay()];
-
-  // Surrounding days list (mimicking the screenshot wheel)
   const dayWheel = ["Kam", "Jum", "Sab", "Min", "Kam", "Jum", "Sab"];
 
   const handleRememberMe = () => {
@@ -57,7 +51,7 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
   return (
     <section
       id="hero"
-      className="min-h-screen relative flex flex-col items-center justify-between text-center px-4 py-12 text-white overflow-hidden"
+      className="min-h-screen relative flex flex-col items-center justify-between text-center px-4 py-12 text-primary-foreground overflow-hidden"
     >
       {/* High-contrast grayscale background image with linear dark overlays */}
       <div
@@ -69,39 +63,39 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
 
       {/* Top Wedding Couple Nicknames Header */}
       <div className="pt-8 space-y-1.5">
-        <span className="font-serif text-sm tracking-wider text-stone-300 block">
+        <span className="font-serif text-xs tracking-wider text-primary-foreground block">
           The wedding of
         </span>
-        <h2 className="font-serif text-3xl font-bold tracking-[0.25em] uppercase text-white drop-shadow-md">
+        <h2 className="font-serif text-3xl tracking-[0.25em] uppercase text-primary-foreground drop-shadow-md">
           {settings.groom?.nickname || "Pria"} &amp; {settings.bride?.nickname || "Nita"}
         </h2>
       </div>
 
       {/* Large Creative Typography Section (Left Aligned on Mobile) */}
       <div className="w-full max-w-xs text-left my-6 space-y-0.5">
-        <h1 className="text-4xl sm:text-5xl font-black tracking-tighter text-white leading-none">
+        <h1 className="text-6xl font-bold tracking-tighter text-primary-foreground leading-none">
           A NEW
         </h1>
-        <h1 className="text-4xl sm:text-5xl font-black tracking-tighter text-[#8b7355] leading-none">
+        <h1 className="text-6xl font-bold tracking-tighter text-primary leading-none">
           CHAPTER
         </h1>
-        <h1 className="text-4xl sm:text-5xl font-black tracking-tighter text-white leading-none">
+        <h1 className="text-6xl font-bold tracking-tighter text-primary-foreground leading-none">
           BEGINS
         </h1>
-        <p className="text-stone-300 text-xs sm:text-sm font-medium tracking-wide pt-2">
+        <p className="text-primary-foreground text-xs sm:text-sm font-bold tracking-wide pt-2">
           a story years in the making
         </p>
       </div>
 
       {/* Pill Toggle Tab Component (Akad / Resepsi) */}
-      <div className="inline-flex items-center bg-black/45 border border-white/10 rounded-full p-1 backdrop-blur-md">
+      <div className="inline-flex items-center bg-foreground/45 border rounded-full p-1 backdrop-blur-md">
         <button
           onClick={() => setActiveTab(0)}
           className={cn(
             "px-6 py-2 text-xs font-semibold rounded-full transition-all duration-300 cursor-pointer",
             activeTab === 0
               ? "bg-white text-stone-900 shadow-md font-bold"
-              : "text-white/60 hover:text-white"
+              : "text-primary-foreground/60 hover:text-primary-foreground"
           )}
         >
           Akad
@@ -112,7 +106,7 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
             "px-6 py-2 text-xs font-semibold rounded-full transition-all duration-300 cursor-pointer",
             activeTab === 1
               ? "bg-white text-stone-900 shadow-md font-bold"
-              : "text-white/60 hover:text-white"
+              : "text-primary-foreground/60 hover:text-primary-foreground"
           )}
         >
           Resepsi
@@ -122,7 +116,7 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
       {/* Interactive Alarm & Calendar Card Layout */}
       <div className="w-full max-w-xs text-left mt-6 space-y-4">
         {/* Month and Year Header */}
-        <h3 className="text-xs uppercase font-extrabold tracking-widest text-[#8b7355] block">
+        <h3 className="text-sm uppercase font-extrabold tracking-widest text-primay-foreground block">
           {eventMonthYear}
         </h3>
 
@@ -134,7 +128,7 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
             {/* Card 1: Start Time */}
             <div className="bg-white/10 border border-white/10 backdrop-blur-md rounded-3xl p-4 flex flex-col justify-between min-h-[85px] transition-all hover:bg-white/15">
               <div className="flex justify-between items-start">
-                <span className="text-2xl font-bold font-sans tracking-tight text-white">
+                <span className="text-3xl font-bold font-sans tracking-tight text-primary-foreground">
                   {activeEvent.startTime || "08:00"}
                 </span>
                 {/* Custom Toggle Switch 1 */}
@@ -162,7 +156,7 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
             {/* Card 2: End Time */}
             <div className="bg-white/10 border border-white/10 backdrop-blur-md rounded-3xl p-4 flex flex-col justify-between min-h-[85px] transition-all hover:bg-white/15">
               <div className="flex justify-between items-start">
-                <span className="text-2xl font-bold font-sans tracking-tight text-white">
+                <span className="text-3xl font-bold font-sans tracking-tight text-primary-foreground">
                   {activeEvent.endTime || "09:00"}
                 </span>
                 {/* Custom Toggle Switch 2 */}
@@ -220,7 +214,7 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
                   return (
                     <div
                       key={idx}
-                      className="bg-[#8b7355] text-white flex justify-between items-center px-2 py-0.5 rounded-lg text-xs font-bold shadow-sm"
+                      className="bg-[#8b7355] text-primary-foreground flex justify-between items-center px-2 py-0.5 rounded-lg text-xs font-bold shadow-sm"
                     >
                       <span>{day}</span>
                       <Check className="h-3 w-3 stroke-[3]" />
@@ -243,7 +237,7 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
       <div className="w-full flex justify-center mt-6">
         <button
           onClick={handleRememberMe}
-          className="bg-[#8b7355] hover:bg-[#725e46] text-white font-bold py-3 px-8 rounded-full shadow-lg transition-all duration-300 hover:scale-[1.03] active:scale-97 flex items-center justify-center gap-2 text-xs sm:text-sm tracking-wider cursor-pointer"
+          className="bg-[#8b7355] hover:bg-[#725e46] text-primary-foreground font-bold py-3 px-8 rounded-full shadow-lg transition-all duration-300 hover:scale-[1.03] active:scale-97 flex items-center justify-center gap-2 text-xs sm:text-sm tracking-wider cursor-pointer"
         >
           <Bell className="h-4 w-4" />
           <span>REMEMBER ME</span>
