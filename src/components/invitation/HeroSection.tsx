@@ -55,9 +55,9 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
     >
       {/* High-contrast grayscale background image with linear dark overlays */}
       <div
-        className="absolute inset-0 bg-cover bg-center grayscale contrast-125 brightness-[0.4] -z-10"
+        className="absolute inset-0 bg-cover bg-center brightness-[0.4] -z-10"
         style={{
-          backgroundImage: `linear-gradient(to bottom, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.85)), url(${bgImage})`
+          backgroundImage: `linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0)), url(${bgImage})`
         }}
       />
 
