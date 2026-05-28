@@ -111,60 +111,24 @@ function PhotoUploader({
   );
 }
 
-export default function MempelaiSettings() {
-  const blank: PersonState = { name: "", nickname: "", fatherName: "", motherName: "", photoUrl: "" };
-  const [groom, setGroom] = useState<PersonState>({ ...blank });
-  const [bride, setBride] = useState<PersonState>({ ...blank });
-
-  const { data, isLoading } = useQuery({
-    queryKey: ["admin-settings"],
-    queryFn: getWeddingSettings,
-  });
-
-  useEffect(() => {
-    if (data?.groom) {
-      setGroom({ name: data.groom.name, nickname: data.groom.nickname, fatherName: data.groom.fatherName, motherName: data.groom.motherName, photoUrl: data.groom.photoUrl || "" });
-    }
-    if (data?.bride) {
-      setBride({ name: data.bride.name, nickname: data.bride.nickname, fatherName: data.bride.fatherName, motherName: data.bride.motherName, photoUrl: data.bride.photoUrl || "" });
-    }
-  }, [data]);
-
-  const groomMutation = useMutation({
-    mutationFn: updateGroom,
-    onSuccess: (res) => {
-      if (res.success) toast.success(res.message || "Data mempelai pria berhasil diperbarui!");
-      else toast.error("Gagal memperbarui data mempelai pria");
-    },
-    onError: (err: any) => toast.error(`Kesalahan sistem: ${err.message}`),
-  });
-
-  const brideMutation = useMutation({
-    mutationFn: updateBride,
-    onSuccess: (res) => {
-      if (res.success) toast.success(res.message || "Data mempelai wanita berhasil diperbarui!");
-      else toast.error("Gagal memperbarui data mempelai wanita");
-    },
-    onError: (err: any) => toast.error(`Kesalahan sistem: ${err.message}`),
-  });
-
-  const PersonForm = ({
-    state,
-    setState,
-    gender,
-    mutation,
-    title,
-    description,
-    submitLabel,
-  }: {
-    state: PersonState;
-    setState: React.Dispatch<React.SetStateAction<PersonState>>;
-    gender: "pria" | "wanita";
-    mutation: typeof groomMutation;
-    title: string;
-    description: string;
-    submitLabel: string;
-  }) => (
+function PersonForm({
+  state,
+  setState,
+  gender,
+  mutation,
+  title,
+  description,
+  submitLabel,
+}: {
+  state: PersonState;
+  setState: React.Dispatch<React.SetStateAction<PersonState>>;
+  gender: "pria" | "wanita";
+  mutation: any;
+  title: string;
+  description: string;
+  submitLabel: string;
+}) {
+  return (
     <Card>
       <CardHeader className="border-b">
         <CardTitle className="text-base">{title}</CardTitle>
@@ -207,6 +171,44 @@ export default function MempelaiSettings() {
       </form>
     </Card>
   );
+}
+
+export default function MempelaiSettings() {
+  const blank: PersonState = { name: "", nickname: "", fatherName: "", motherName: "", photoUrl: "" };
+  const [groom, setGroom] = useState<PersonState>({ ...blank });
+  const [bride, setBride] = useState<PersonState>({ ...blank });
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["admin-settings"],
+    queryFn: getWeddingSettings,
+  });
+
+  useEffect(() => {
+    if (data?.groom) {
+      setGroom({ name: data.groom.name, nickname: data.groom.nickname, fatherName: data.groom.fatherName, motherName: data.groom.motherName, photoUrl: data.groom.photoUrl || "" });
+    }
+    if (data?.bride) {
+      setBride({ name: data.bride.name, nickname: data.bride.nickname, fatherName: data.bride.fatherName, motherName: data.bride.motherName, photoUrl: data.bride.photoUrl || "" });
+    }
+  }, [data]);
+
+  const groomMutation = useMutation({
+    mutationFn: updateGroom,
+    onSuccess: (res) => {
+      if (res.success) toast.success(res.message || "Data mempelai pria berhasil diperbarui!");
+      else toast.error("Gagal memperbarui data mempelai pria");
+    },
+    onError: (err: any) => toast.error(`Kesalahan sistem: ${err.message}`),
+  });
+
+  const brideMutation = useMutation({
+    mutationFn: updateBride,
+    onSuccess: (res) => {
+      if (res.success) toast.success(res.message || "Data mempelai wanita berhasil diperbarui!");
+      else toast.error("Gagal memperbarui data mempelai wanita");
+    },
+    onError: (err: any) => toast.error(`Kesalahan sistem: ${err.message}`),
+  });
 
   if (isLoading) {
     return (
