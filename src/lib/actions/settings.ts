@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { GroomSchema, BrideSchema, EventSchema, VenueSchema } from "@/lib/validations/schemas";
 import { revalidatePath } from "next/cache";
+import mockWeddingData from "@/data/mock-wedding-data.json";
 
 // Helper to get or create default invitation
 export async function getDefaultInvitation() {
@@ -29,6 +30,10 @@ export async function getDefaultInvitation() {
 }
 
 export async function getWeddingSettings() {
+  if (process.env.BYPASS_DB === "true") {
+    return mockWeddingData.settings;
+  }
+
   try {
     const invitation = await getDefaultInvitation();
     if (invitation.id === "mock-invitation-id") {

@@ -5,6 +5,7 @@ import { getApprovedWishes } from "@/lib/actions/wishes";
 import { InvitationClient } from "@/components/invitation/invitation-client";
 import { unstable_cache } from "next/cache";
 import type { Metadata, ResolvingMetadata } from "next";
+import mockWeddingData from "@/data/mock-wedding-data.json";
 
 export const revalidate = 3600; // Cache for 1 hour
 export const dynamicParams = true; // Support dynamic on-demand rendering of new guests
@@ -29,6 +30,16 @@ export async function generateMetadata(
   const { slug } = await params;
   
   try {
+    if (process.env.BYPASS_DB === "true") {
+      const guest = mockWeddingData.guests.find((g) => g.slug === slug) || mockWeddingData.guests[0];
+      const settings = mockWeddingData.settings;
+      const title = `Undangan Pernikahan Untuk ${guest.name} | ${settings.groom?.nickname || "Groom"} & ${settings.bride?.nickname || "Bride"}`;
+      return {
+        title,
+        description: `Undangan Digital Pernikahan ${settings.groom?.name} & ${settings.bride?.name}`,
+      };
+    }
+
     const guest = await prisma.guest.findUnique({
       where: { slug },
     });
@@ -60,6 +71,10 @@ export async function generateMetadata(
 // SSG Static Paths
 export async function generateStaticParams() {
   try {
+    if (process.env.BYPASS_DB === "true") {
+      return mockWeddingData.guests.map((g) => ({ slug: g.slug }));
+    }
+
     const guests = await prisma.guest.findMany({
       select: { slug: true },
     });
@@ -83,6 +98,20 @@ export default async function InvitationPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+
+  if (process.env.BYPASS_DB === "true") {
+    const guest = mockWeddingData.guests.find((g) => g.slug === slug) || mockWeddingData.guests[0];
+    const settings = mockWeddingData.settings;
+    const wishes = mockWeddingData.wishes;
+
+    return (
+      <InvitationClient
+        guest={guest}
+        settings={settings}
+        initialWishes={wishes}
+      />
+    );
+  }
 
   let guest: any = null;
   try {

@@ -1,0 +1,183 @@
+{
+  "settings": {
+    "id": "dev-invitation-id",
+    "title": "The Wedding of Pria & Nita",
+    "slug": "pria-nita",
+    "groom": {
+      "id": "dev-groom",
+      "name": "Pria Ganteng",
+      "nickname": "Pria",
+      "fatherName": "pria solo itu",
+      "motherName": "ibu puan",
+      "photoUrl": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=500&auto=format&fit=crop&q=80"
+    },
+    "bride": {
+      "id": "dev-bride",
+      "name": "Tipu daya wanita",
+      "nickname": "Nita",
+      "fatherName": "bpk pramono",
+      "motherName": "ibu wati",
+      "photoUrl": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=500&auto=format&fit=crop&q=80"
+    },
+    "events": [
+      {
+        "id": "dev-event-1",
+        "type": "AKAD",
+        "title": "Akad Nikah",
+        "date": "2026-06-14T08:00:00.000Z",
+        "startTime": "08:00",
+        "endTime": "09:00",
+        "timezone": "Asia/Jakarta",
+        "description": "Prosesi ijab qobul pernikahan",
+        "venue": {
+          "id": "dev-venue-1",
+          "name": "Masjid Raya Bogor",
+          "address": "Cijujung, Sukaraja, Bogor Regency, West Java, Indonesia",
+          "mapsUrl": "https://maps.app.goo.gl/xyz"
+        }
+      },
+      {
+        "id": "dev-event-2",
+        "type": "RESEPSI",
+        "title": "Resepsi Pernikahan",
+        "date": "2026-06-14T11:00:00.000Z",
+        "startTime": "11:00",
+        "endTime": "14:00",
+        "timezone": "Asia/Jakarta",
+        "description": "Syukuran pernikahan dan ramah tamah",
+        "venue": {
+          "id": "dev-venue-2",
+          "name": "Gedung Serbaguna Bogor",
+          "address": "Sukaraja, Bogor Regency, West Java, Indonesia",
+          "mapsUrl": "https://maps.app.goo.gl/abc"
+        }
+      }
+    ],
+    "galleries": [
+      {
+        "id": "dev-gallery-1",
+        "imageUrl": "https://images.unsplash.com/photo-1519741497674-611481863552?w=800",
+        "title": "Our Happy Day",
+        "order": 0
+      },
+      {
+        "id": "dev-gallery-2",
+        "imageUrl": "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?w=800",
+        "title": "A Walk in the Park",
+        "order": 1
+      },
+      {
+        "id": "dev-gallery-3",
+        "imageUrl": "https://images.unsplash.com/photo-1519225495810-7517c2479e3e?w=800",
+        "title": "Beautiful Moments",
+        "order": 2
+      },
+      {
+        "id": "dev-gallery-4",
+        "imageUrl": "https://images.unsplash.com/photo-1532712938310-34cb3982ef74?w=800",
+        "title": "Holding Hands",
+        "order": 3
+      },
+      {
+        "id": "dev-gallery-5",
+        "imageUrl": "https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?w=800",
+        "title": "Forever Together",
+        "order": 4
+      }
+    ],
+    "gifts": [
+      {
+        "id": "dev-gift-1",
+        "bankName": "Mandiri",
+        "accountNumber": "123456789",
+        "accountHolder": "Pria solo itu",
+        "type": "BANK"
+      },
+      {
+        "id": "dev-gift-2",
+        "bankName": "Mandiri",
+        "accountNumber": "123456789",
+        "accountHolder": "Pria solo itu",
+        "type": "BANK"
+      }
+    ],
+    "music": [
+      {
+        "id": "dev-music",
+        "fileUrl": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+        "autoplay": true,
+        "loop": true
+      }
+    ],
+    "venues": [
+      {
+        "id": "dev-venue-1",
+        "name": "Masjid Raya Bogor",
+        "address": "Cijujung, Sukaraja, Bogor Regency, West Java, Indonesia",
+        "mapsUrl": "https://maps.app.goo.gl/xyz"
+      },
+      {
+        "id": "dev-venue-2",
+        "name": "Gedung Serbaguna Bogor",
+        "address": "Sukaraja, Bogor Regency, West Java, Indonesia",
+        "mapsUrl": "https://maps.app.goo.gl/abc"
+      }
+    ],
+    "stories": [
+      {
+        "id": "dev-story-1",
+        "title": "Pertama Bertemu",
+        "description": "Kami pertama kali bertemu di sebuah cafe saat kuliah bersama teman-teman.",
+        "date": "2021-05-15",
+        "imageUrl": "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=400",
+        "order": 0
+      }
+    ]
+  },
+  "guests": [
+    {
+      "id": "dev-guest-1",
+      "name": "Budi Santoso",
+      "slug": "budi-santoso",
+      "category": "KELUARGA"
+    },
+    {
+      "id": "dev-guest-2",
+      "name": "Siti Rahma",
+      "slug": "siti-rahma",
+      "category": "TEMAN"
+    },
+    {
+      "id": "dev-guest-3",
+      "name": "John Doe",
+      "slug": "john-doe",
+      "category": "REKAN_KERJA"
+    }
+  ],
+  "wishes": [
+    {
+      "id": "dev-wish-1",
+      "name": "it's tur",
+      "message": "duda semakin didepan duda semakin didepan duda semakin didepan duda semakin didepan",
+      "createdAt": "2026-05-28T00:00:00.000Z",
+      "likes": 99,
+      "isLiked": false,
+      "replies": [
+        {
+          "name": "Admin",
+          "message": "Aamiin YRA, terima kasih banyak atas doa restu dan kehadirannya ya!",
+          "createdAt": "2026-05-28T00:30:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "dev-wish-2",
+      "name": "Keluarga Cemara",
+      "message": "Selamat menempuh hidup baru Pria dan Nita! Semoga menjadi keluarga yang sakinah, mawaddah, warahmah.",
+      "createdAt": "2026-05-27T08:00:00.000Z",
+      "likes": 24,
+      "isLiked": true,
+      "replies": []
+    }
+  ]
+}
