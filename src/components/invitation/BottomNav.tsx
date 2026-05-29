@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Home, Calendar, MapPin, Image, Mail } from "lucide-react";
+import { Home, MapPin, Image, Mail } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
@@ -13,9 +13,8 @@ export function BottomNav() {
 
   const navItems: NavItem[] = [
     { href: "#hero", icon: Home, targetId: "hero" },
-    { href: "#mempelai", icon: Calendar, targetId: "mempelai" },
     { href: "#acara", icon: MapPin, targetId: "acara" },
-    { href: "#gallery", icon: Image, targetId: "gallery" },
+    { href: "#mempelai", icon: Image, targetId: "mempelai" },
     { href: "#rsvp", icon: Mail, targetId: "rsvp" },
   ];
 
@@ -53,7 +52,7 @@ export function BottomNav() {
   };
 
   return (
-    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 max-w-sm w-[90%] bg-[#1a1512]/60 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl p-1.5 flex justify-between items-center transition-all duration-300">
+    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 max-w-sm w-[90%] bg-foreground/60 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl p-1.5 flex justify-between items-center transition-all duration-300">
       {navItems.map((item, idx) => {
         const isActive = activeSection === item.targetId;
         const Icon = item.icon;

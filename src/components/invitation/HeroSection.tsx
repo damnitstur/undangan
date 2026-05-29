@@ -25,6 +25,55 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
   const [alarm2Active, setAlarm2Active] = useState(false);
   const [calendarActive, setCalendarActive] = useState(true);
 
+  // Day list scrolling and snapping logic
+  const scrollContainerRef = React.useRef<HTMLDivElement>(null);
+  const scrollTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
+
+  const scrollToSelected = (behavior: ScrollBehavior = "smooth") => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+
+    // The selected day is at index 3 in the dayWheel array
+    const selectedElement = container.children[3] as HTMLElement;
+    if (!selectedElement) return;
+
+    const targetScrollTop =
+      selectedElement.offsetTop +
+      selectedElement.offsetHeight / 2 -
+      container.offsetHeight / 2;
+
+    container.scrollTo({
+      top: targetScrollTop,
+      behavior
+    });
+  };
+
+  const handleScroll = () => {
+    if (scrollTimeoutRef.current) {
+      clearTimeout(scrollTimeoutRef.current);
+    }
+
+    scrollTimeoutRef.current = setTimeout(() => {
+      scrollToSelected("smooth");
+    }, 600); // Snap back 600ms after scroll stops
+  };
+
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      scrollToSelected("instant" as ScrollBehavior);
+    }, 150);
+    return () => {
+      clearTimeout(timer);
+      if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
+    };
+  }, [activeTab]);
+
+  React.useEffect(() => {
+    const handleResize = () => scrollToSelected("instant" as ScrollBehavior);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
   // Get active event from settings
   const events = settings.events || [];
   const activeEvent = events[activeTab] || events[0] || {
@@ -42,7 +91,14 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
   }).toUpperCase();
   const indonesianDays = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
   const eventDayName = indonesianDays[eventDateObj.getDay()];
-  const dayWheel = ["Kam", "Jum", "Sab", "Min", "Kam", "Jum", "Sab"];
+  
+  // Generate the day wheel dynamically centered around the actual event date!
+  const dayWheel = Array.from({ length: 7 }, (_, i) => {
+    const offset = i - 3;
+    const targetDate = new Date(eventDateObj);
+    targetDate.setDate(eventDateObj.getDate() + offset);
+    return indonesianDays[targetDate.getDay()];
+  });
 
   const handleRememberMe = () => {
     toast.success("Pengingat berhasil diaktifkan! Anda akan menerima notifikasi calendar.", {
@@ -52,10 +108,7 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
   };
 
   return (
-    <section
-      id="hero"
-      className="min-h-screen relative flex flex-col items-center justify-between text-center px-4 py-12 text-primary-foreground overflow-hidden"
-    >
+    <section id="hero" className="min-h-screen relative flex flex-col items-center justify-between text-center px-4 py-6 text-primary-foreground overflow-hidden">
       <div className="absolute inset-0 -z-10 select-none overflow-hidden">
         <Image
           src={bgImage}
@@ -68,33 +121,31 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
         <div className="absolute inset-0 bg-black/50" />
       </div>
 
-      <div className="pt-8 space-y-1.5">
-        <span className="font-serif text-sm tracking-wider text-primary-foreground/80 block">
-          The wedding of
+      <div className="space-y-1.5">
+        <span className="font-mono text-sm tracking-wider text-primary-foreground/80 block">
+          THE WEDDING OF
         </span>
-        <h2 className="font-serif text-3xl font-bold tracking-[0.25em] uppercase text-primary-foreground drop-shadow-md">
+        <h2 className="font-serif text-3xl tracking-[0.25em] uppercase text-primary-foreground drop-shadow-md">
           {settings.groom?.nickname || "Pria"} &amp; {settings.bride?.nickname || "Nita"}
         </h2>
       </div>
 
-      {/* Large Creative Typography Section (Left Aligned on Mobile) */}
-      <div className="w-full max-w-xs text-left my-6 space-y-0.5">
+      <div className="w-full bold text-left my-12 max-w-md space-y-0.5">
         <h1 className="text-6xl font-bold tracking-tighter text-primary-foreground leading-8">
           A NEW
         </h1>
-        <h1 className="text-6xl font-bold tracking-tighter text-primary leading-none">
+        <h1 className="text-6xl font-bold tracking-tighter text-primary text-[oklch(0.58 0.03 75)] leading-none">
           CHAPTER
         </h1>
         <h1 className="text-6xl font-bold tracking-tighter text-primary-foreground leading-8">
           BEGINS
         </h1>
-        <p className="text-primary-foreground/75 text-xs sm:text-sm font-medium tracking-wide pt-2">
+        <p className="text-primary-foreground/75 pl-1 text-xs sm:text-sm font-medium tracking-wide pt-2">
           a story years in the making
         </p>
       </div>
 
-      {/* Pill Toggle Tab Component (Akad / Resepsi) using native colors */}
-      <div className="inline-flex items-center bg-foreground border border-primary-foreground/10 rounded-full p-1 backdrop-blur-md">
+      <div className="inline-flex items-center mt-2.5 bg-primary-foreground/20 backdrop-blur-sm rounded-full p-1">
         <button
           onClick={() => setActiveTab(0)}
           className={cn(
@@ -119,10 +170,9 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
         </button>
       </div>
 
-      {/* Interactive Alarm & Calendar Card Layout */}
-      <div className="w-full max-w-xs text-left mt-6 space-y-4">
+      <div className="w-full bold text-left mt-6 max-w-md space-y-4">
         {/* Month and Year Header */}
-        <h3 className="text-xs uppercase font-extrabold tracking-widest text-primary block">
+        <h3 className="text-lg uppercase font-extrabold tracking-widest text-primary-foreground block">
           {eventMonthYear}
         </h3>
 
@@ -130,15 +180,12 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
         <div className="grid grid-cols-2 gap-4">
 
           {/* Column 1: Stacked Alarm Cards (Start & End Time) */}
-          <div className="space-y-4 flex flex-col justify-between">
+          <div className="flex flex-col gap-4">
 
             {/* Card 1: Start Time */}
-            <Card className="bg-primary-foreground/10 border-primary-foreground/10 backdrop-blur-md rounded-3xl p-4 flex flex-col justify-between min-h-[85px] transition-all hover:bg-primary-foreground/15 ring-0 py-4 text-primary-foreground shadow-md select-none border">
-              <div className="flex justify-between items-start">
-                <span className="text-2xl font-bold font-sans tracking-tight text-primary-foreground">
-                  {activeEvent.startTime || "08:00"}
-                </span>
-                {/* Custom Toggle Switch 1 */}
+            <Card className="bg-primary-foreground/10 border-primary-foreground/10 backdrop-blur-md rounded-3xl p-4 justify-between min-h-[110px] transition-all hover:bg-primary-foreground/15 ring-0 py-4 text-primary-foreground shadow-md select-none border">
+              {/* Row 1: Switch on top-right */}
+              <div className="flex justify-end w-full">
                 <button
                   type="button"
                   onClick={() => setAlarm1Active(!alarm1Active)}
@@ -155,18 +202,22 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
                   />
                 </button>
               </div>
-              <span className="text-[10px] text-primary-foreground/60 font-semibold tracking-wide mt-2 block">
-                {activeTab === 0 ? "Akad Alert" : "Resepsi Alert"}
-              </span>
+
+              {/* Row 2 & 3: Time and Label stacked below */}
+              <div className="mt-1 text-left">
+                <span className="text-2xl font-bold font-sans tracking-tight text-primary-foreground block">
+                  {activeEvent.startTime || "08:00"}
+                </span>
+                <span className="text-xs text-primary-foreground/60 font-semibold tracking-wide mt-1 block">
+                  {activeTab === 0 ? "Akad Alert" : "Resepsi Alert"}
+                </span>
+              </div>
             </Card>
 
             {/* Card 2: End Time */}
-            <Card className="bg-primary-foreground/10 border-primary-foreground/10 backdrop-blur-md rounded-3xl p-4 flex flex-col justify-between min-h-[85px] transition-all hover:bg-primary-foreground/15 ring-0 py-4 text-primary-foreground shadow-md select-none border">
-              <div className="flex justify-between items-start">
-                <span className="text-2xl font-bold font-sans tracking-tight text-primary-foreground">
-                  {activeEvent.endTime || "09:00"}
-                </span>
-                {/* Custom Toggle Switch 2 */}
+            <Card className="bg-primary-foreground/10 border-primary-foreground/10 backdrop-blur-md rounded-3xl p-4 justify-between min-h-[110px] transition-all hover:bg-primary-foreground/15 ring-0 py-4 text-primary-foreground shadow-md select-none border">
+              {/* Row 1: Switch on top-right */}
+              <div className="flex justify-end w-full">
                 <button
                   type="button"
                   onClick={() => setAlarm2Active(!alarm2Active)}
@@ -183,15 +234,22 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
                   />
                 </button>
               </div>
-              <span className="text-[10px] text-primary-foreground/60 font-semibold tracking-wide mt-2 block">
-                {activeTab === 0 ? "Akad Alert" : "Resepsi Alert"}
-              </span>
+
+              {/* Row 2 & 3: Time and Label stacked below */}
+              <div className="mt-1 text-left">
+                <span className="text-2xl font-bold font-sans tracking-tight text-primary-foreground block">
+                  {activeEvent.endTime || "09:00"}
+                </span>
+                <span className="text-xs text-primary-foreground/60 font-semibold tracking-wide mt-1 block">
+                  {activeTab === 0 ? "Akad Alert" : "Resepsi Alert"}
+                </span>
+              </div>
             </Card>
           </div>
 
           {/* Column 2: Day Wheel Selection Card */}
-          <Card className="bg-primary-foreground/10 border-primary-foreground/10 backdrop-blur-md rounded-3xl p-4 flex flex-col justify-between min-h-[186px] transition-all hover:bg-primary-foreground/15 ring-0 py-4 text-primary-foreground shadow-md select-none border">
-            <div className="flex justify-between items-start mb-2">
+          <Card className="bg-primary-foreground/10 border-primary-foreground/10 backdrop-blur-md rounded-3xl p-4  min-h-[186px] transition-all hover:bg-primary-foreground/15 ring-0 text-primary-foreground shadow-md select-none border">
+            <div className="flex justify-between items-start">
               <Calendar className="h-4.5 w-4.5 text-primary-foreground/80" />
               {/* Custom Toggle Switch 3 */}
               <button
@@ -211,42 +269,55 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
               </button>
             </div>
 
-            {/* Scrolling Day List wheel layout */}
-            <div className="flex flex-col space-y-0.5 text-xs text-primary-foreground/40 font-semibold select-none">
-              {dayWheel.map((day, idx) => {
-                // If it is index 3 ("Min"), highlight it to match the screenshot Sunday wedding
-                const isSelected = idx === 3;
+            {/* Scrolling Day List wheel layout with fixed height wrapper */}
+            <div className="relative h-full max-h-[180px] min-h-[160px] overflow-hidden w-full">
+              {/* Subtle top/bottom fade overlay for premium native scroll look */}
+              <div className="absolute top-0 left-0 right-0 h-6 pointer-events-none z-10" />
+              <div className="absolute bottom-0 left-0 right-0 h-6 pointer-events-none z-10" />
 
-                if (isSelected) {
+              <div
+                ref={scrollContainerRef}
+                onScroll={handleScroll}
+                className="h-full overflow-y-auto snap-y snap-mandatory scrollbar-none flex flex-col space-y-2 text-xl text-primary-foreground/40 font-semibold select-none"
+                style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+              >
+                {dayWheel.map((day, idx) => {
+                  // If it is index 3 ("Min"), highlight it to match the screenshot Sunday wedding
+                  const isSelected = idx === 3;
+
+                  if (isSelected) {
+                    return (
+                      <div
+                        key={idx}
+                        className="bg-primary text-primary-foreground flex justify-between items-center px-3 py-1 rounded-xl font-bold shadow-md snap-center shrink-0 mx-1"
+                      >
+                        <span>{day}</span>
+                        <Check className="h-4 w-4 stroke-[3]" />
+                      </div>
+                    );
+                  }
+
                   return (
                     <div
                       key={idx}
-                      className="bg-primary text-primary-foreground flex justify-between items-center px-2 py-0.5 rounded-lg text-xs font-bold shadow-sm"
+                      className="px-3 py-1 snap-center shrink-0 flex items-center justify-start text-primary-foreground/40"
                     >
-                      <span>{day}</span>
-                      <Check className="h-3 w-3 stroke-[3]" />
+                      {day}
                     </div>
                   );
-                }
-
-                return (
-                  <span key={idx} className="px-2 py-0.5">
-                    {day}
-                  </span>
-                );
-              })}
+                })}
+              </div>
             </div>
           </Card>
         </div>
       </div>
 
-      {/* Floating Pill Button "REMEMBER ME" */}
       <div className="w-full flex justify-center mt-6">
         <Button
           onClick={handleRememberMe}
           className="bg-primary hover:bg-primary/95 text-primary-foreground font-bold py-3.5 px-8 rounded-full shadow-lg transition-all duration-300 hover:scale-[1.03] active:scale-97 flex items-center justify-center gap-2 text-xs sm:text-sm tracking-wider cursor-pointer h-auto"
         >
-          <Bell className="h-4 w-4 animate-bounce" style={{ animationDuration: "3s" }} />
+          <Bell className="h-4 w-4" />
           <span>REMEMBER ME</span>
         </Button>
       </div>
