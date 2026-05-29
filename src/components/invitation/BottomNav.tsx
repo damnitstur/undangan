@@ -90,12 +90,11 @@ export function BottomNav() {
           position: "absolute",
           top: "50%",
           left: "50%",
-          width: "100%",
-          height: "100%",
         }}
       >
         <div
-          className="flex items-center rounded-[32px] px-1.5 w-full h-full"
+          className="flex items-center rounded-[32px] px-1.5"
+          style={{ width: "min(90vw, 384px)", height: `${NAV_HEIGHT}px` }}
         >
           {navItems.map((item, idx) => {
             const isActive = activeSection === item.targetId;
