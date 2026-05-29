@@ -1,5 +1,8 @@
+"use client";
+
 import React from "react";
-import { Heart } from "lucide-react";
+import { ChevronUp } from "lucide-react";
+import { motion } from "motion/react";
 
 interface WelcomeScreenProps {
   guest: any;
@@ -9,49 +12,87 @@ interface WelcomeScreenProps {
 }
 
 export function WelcomeScreen({ guest, settings, invitation, onOpen }: WelcomeScreenProps) {
-  const bgImage = settings.galleries?.[0]?.imageUrl || "https://images.unsplash.com/photo-1519741497674-611481863552?w=1600";
+  // Stagger variants for the entrance animations
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.18,
+        delayChildren: 0.1
+      }
+    }
+  };
+
+  const itemVariants = {
+    hidden: { y: 24, opacity: 0 },
+    visible: {
+      y: 0,
+      opacity: 1,
+      transition: {
+        type: "spring" as const,
+        stiffness: 100,
+        damping: 15
+      }
+    }
+  };
 
   return (
-    <div 
-      className="fixed inset-0 z-50 flex flex-col items-center justify-between text-center p-6 bg-cover bg-center text-white"
-      style={{
-        backgroundImage: `linear-gradient(to bottom, rgba(15, 23, 42, 0.45), rgba(15, 23, 42, 0.85)), url(${bgImage})`
+    <motion.div
+      initial="hidden"
+      animate="visible"
+      exit={{ y: "-100vh" }}
+      transition={{
+        y: { duration: 0.85, ease: [0.76, 0, 0.24, 1] as const } // premium cubic-bezier exit wipe
       }}
+      variants={containerVariants}
+      className="fixed inset-0 z-50 flex flex-col justify-between p-10 bg-primary text-white text-left select-none"
     >
-      <div className="pt-16 space-y-2">
-        <span className="text-sm font-semibold tracking-widest text-primary uppercase block animate-fade-in">
-          {invitation.cover.title}
-        </span>
-        <h1 className="text-4xl sm:text-5xl font-serif font-bold text-white mt-1 tracking-wider drop-shadow-md">
-          {settings.groom?.nickname || "Groom"} &amp; {settings.bride?.nickname || "Bride"}
-        </h1>
-      </div>
-
-      <div className="bg-white/10 backdrop-blur-md rounded-3xl p-8 border border-white/15 max-w-sm w-full space-y-4 shadow-2xl transition-all duration-500 hover:bg-white/15">
-        <span className="text-xs text-primary-foreground/90 uppercase font-bold tracking-wider block">
-          {invitation.cover.specialInvite}
-        </span>
-        <div className="text-primary-foreground font-semibold text-lg drop-shadow-sm">
-          {guest?.name || "Tamu Undangan"}
-        </div>
-        {guest?.category && (
-          <span className="inline-flex px-3 py-1 bg-primary/25 text-primary-foreground text-[10px] uppercase tracking-wider font-bold rounded-full border border-primary/30 shadow-sm">
-            Kategori: {guest.category}
+      {/* Top spacing / blank area */}
+      <div className="flex-1 flex flex-col justify-center max-w-sm mt-16 space-y-4">
+        {/* Guest Greeting line */}
+        <motion.div variants={itemVariants}>
+          <span className="text-2xl sm:text-3xl font-sans tracking-wide text-primary-foreground font-semibold block leading-tight">
+            Welcome, {guest?.name || "Tur"}
           </span>
-        )}
-        
-        <button
-          onClick={onOpen}
-          className="w-full mt-4 bg-primary text-primary-foreground font-bold py-3.5 px-6 rounded-2xl shadow-lg transition-all hover:scale-[1.03] hover:bg-primary/90 active:scale-98 flex items-center justify-center gap-2 cursor-pointer"
-        >
-          <Heart className="h-5 w-5 fill-primary-foreground animate-pulse" />
-          <span>{invitation.cover.openButton}</span>
-        </button>
+        </motion.div>
+
+        {/* Large premium title stacked below */}
+        <motion.div variants={itemVariants}>
+          <h1 className="text-4xl sm:text-5xl font-sans font-bold tracking-tight text-white leading-tight">
+            A special day, thoughtfully shared.
+          </h1>
+        </motion.div>
       </div>
 
-      <div className="pb-10 text-xs text-white/50 tracking-wider">
-        {invitation.cover.footer} &bull; {new Date().getFullYear()}
-      </div>
-    </div>
+      {/* Centered circular Starts button at the bottom */}
+      <motion.div 
+        variants={itemVariants}
+        className="w-full flex justify-center pb-8"
+      >
+        <motion.button
+          onClick={onOpen}
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+          animate={{ y: [0, -6, 0] }}
+          transition={{
+            y: {
+              repeat: Infinity,
+              duration: 2.2,
+              ease: "easeInOut"
+            },
+            type: "spring",
+            stiffness: 200,
+            damping: 10
+          }}
+          className="w-24 h-24 rounded-full bg-foreground text-primary-foreground flex flex-col items-center justify-center gap-1.5 shadow-2xl transition-shadow cursor-pointer hover:shadow-black/25 active:scale-95 border-none outline-none z-10"
+        >
+          <ChevronUp className="h-6 w-6 text-primary-foreground stroke-[3.5]" />
+          <span className="text-xs uppercase font-extrabold tracking-wider font-sans leading-none">
+            Starts
+          </span>
+        </motion.button>
+      </motion.div>
+    </motion.div>
   );
 }

@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { trackVisit } from "@/lib/actions/analytics";
 import staticText from "@/data/static-content.json";
+import { AnimatePresence, motion } from "motion/react";
 
 import { WelcomeScreen } from "./WelcomeScreen";
 import { HeroSection } from "./HeroSection";
@@ -92,45 +93,51 @@ export function InvitationClient({
     }
   };
 
-  // COVER SCREEN (FULL SCREEN COVER LAYER)
-  if (!isOpen) {
-    return (
-      <WelcomeScreen
-        guest={guest}
-        settings={settings}
-        invitation={invitation}
-        onOpen={handleOpenInvitation}
-      />
-    );
-  }
-
-  // PUBLIC WEDDING INVITATION DISPLAY
+  // RENDER WITH PREMIUM TRANSITIONS
   return (
-    <div className="min-h-screen font-sans relative overflow-x-hidden pb-24">
-      {/* Background Floating Elements */}
-      <div className="absolute top-10 right-0 h-64 w-64 bg-pink-100/30 rounded-full blur-3xl -z-10 animate-pulse" style={{ animationDuration: '8s' }} />
-      <div className="absolute bottom-20 left-0 h-80 w-80 bg-rose-100/40 rounded-full blur-3xl -z-10 animate-pulse" style={{ animationDuration: '10s' }} />
+    <AnimatePresence mode="wait">
+      {!isOpen ? (
+        <WelcomeScreen
+          key="welcome"
+          guest={guest}
+          settings={settings}
+          invitation={invitation}
+          onOpen={handleOpenInvitation}
+        />
+      ) : (
+        <motion.div
+          key="main-invitation"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.6 }}
+          className="min-h-screen font-sans relative overflow-x-hidden pb-24"
+        >
+          {/* Background Floating Elements */}
+          <div className="absolute top-10 right-0 h-64 w-64 bg-pink-100/30 rounded-full blur-3xl -z-10 animate-pulse" style={{ animationDuration: '8s' }} />
+          <div className="absolute bottom-20 left-0 h-80 w-80 bg-rose-100/40 rounded-full blur-3xl -z-10 animate-pulse" style={{ animationDuration: '10s' }} />
 
-      {/* Floating Audio Controller */}
-      <MusicButton isPlaying={isPlaying} toggleMusic={toggleMusic} />
+          {/* Floating Audio Controller */}
+          <MusicButton isPlaying={isPlaying} toggleMusic={toggleMusic} />
 
-      {/* Hero Section */}
-      <HeroSection settings={settings} invitation={invitation} timeLeft={timeLeft} />
+          {/* Hero Section */}
+          <HeroSection settings={settings} invitation={invitation} timeLeft={timeLeft} />
 
-      {/* Location / Events Section */}
-      <LocationSection settings={settings} invitation={invitation} />
+          {/* Location / Events Section */}
+          <LocationSection settings={settings} invitation={invitation} />
 
-      {/* Moment Section (Mempelai + Timeline + Gallery) */}
-      <MomentSection settings={settings} invitation={invitation} />
+          {/* Moment Section (Mempelai + Timeline + Gallery) */}
+          <MomentSection settings={settings} invitation={invitation} />
 
-      {/* RSVP Section (Digital Gifts + RSVP) */}
-      <RSVPSection guest={guest} settings={settings} invitation={invitation} />
+          {/* RSVP Section (Digital Gifts + RSVP) */}
+          <RSVPSection guest={guest} settings={settings} invitation={invitation} />
 
-      {/* Guestbook Wishes Section */}
-      <WishesSection guest={guest} settings={settings} invitation={invitation} initialWishes={initialWishes} />
+          {/* Guestbook Wishes Section */}
+          <WishesSection guest={guest} settings={settings} invitation={invitation} initialWishes={initialWishes} />
 
-      {/* Interactive Bottom Nav */}
-      <BottomNav />
-    </div>
+          {/* Interactive Bottom Nav */}
+          <BottomNav />
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
