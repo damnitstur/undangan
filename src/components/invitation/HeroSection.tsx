@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { motion } from "motion/react";
+import { motion, useScroll, useTransform } from "framer-motion";
 
 interface HeroSectionProps {
   settings: any;
@@ -107,6 +107,22 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
     });
   };
 
+  // Scroll Parallax Logic
+  const sectionRef = React.useRef<HTMLElement>(null);
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start start", "end start"],
+  });
+
+  const imageY = useTransform(scrollYProgress, [0, 1], [0, 120]);
+  const imageScale = useTransform(scrollYProgress, [0, 1], [1.02, 1.12]);
+  const titleY = useTransform(scrollYProgress, [0, 1], [0, -80]);
+  const titleOpacity = useTransform(scrollYProgress, [0, 0.65], [1, 0]);
+  const cardsY = useTransform(scrollYProgress, [0, 1], [0, -35]);
+
+  const editorialEase = [0.16, 1, 0.3, 1] as const;
+
   // Stagger reveal animations for headers
   const textContainerVariants = {
     hidden: { opacity: 0 },
@@ -123,7 +139,7 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
     hidden: { y: "100%" },
     visible: {
       y: 0,
-      transition: { duration: 0.8, ease: [0.16, 1, 0.3, 1] as const } // smooth out-expo ease
+      transition: { duration: 0.8, ease: editorialEase }
     }
   };
 
@@ -133,8 +149,8 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
     visible: {
       opacity: 1,
       transition: {
-        staggerChildren: 0.1,
-        delayChildren: 0.35
+        staggerChildren: 0.08,
+        delayChildren: 0.3
       }
     }
   };
@@ -153,12 +169,17 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
   };
 
   return (
-    <section id="hero" className="min-h-screen relative flex flex-col items-center justify-between text-center px-4 py-6 text-primary-foreground overflow-hidden">
-      {/* Cinematic Ken Burns Zoom Backdrop */}
+    <section 
+      ref={sectionRef}
+      id="hero" 
+      className="min-h-screen relative flex flex-col items-center justify-between text-center px-4 py-6 text-primary-foreground overflow-hidden"
+    >
+      {/* Cinematic Ken Burns Zoom Backdrop with Scroll Parallax */}
       <motion.div 
-        initial={{ scale: 1.07 }}
-        animate={{ scale: 1 }}
-        transition={{ duration: 6, ease: "easeOut" }}
+        style={{ y: imageY, scale: imageScale }}
+        initial={{ scale: 1.08, y: 18 }}
+        animate={{ scale: 1.02, y: 0 }}
+        transition={{ duration: 9, ease: editorialEase }}
         className="absolute inset-0 -z-10 select-none overflow-hidden"
       >
         <Image
@@ -197,8 +218,9 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
         </div>
       </motion.div>
 
-      {/* 2. Bold Masked Typography Title Block */}
+      {/* 2. Bold Masked Typography Title Block with Scroll Parallax */}
       <motion.div 
+        style={{ y: titleY, opacity: titleOpacity }}
         initial="hidden"
         animate="visible"
         variants={textContainerVariants}
@@ -278,8 +300,9 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
         </button>
       </div>
 
-      {/* 4. Spring Stagger Card Grid */}
+      {/* 4. Spring Stagger Card Grid with Scroll Parallax */}
       <motion.div 
+        style={{ y: cardsY }}
         initial="hidden"
         animate="visible"
         variants={gridContainerVariants}
@@ -301,10 +324,13 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
           {/* Column 1: Stacked Alarm Cards (Start & End Time) */}
           <div className="flex flex-col gap-4">
 
-            {/* Card 1: Start Time */}
-            <motion.div variants={cardEntranceVariants}>
+            {/* Card 1: Start Time with Tap Tilt Feedback */}
+            <motion.div 
+              variants={cardEntranceVariants}
+              whileTap={{ scale: 0.97, rotate: -0.5 }}
+            >
               <Card className="bg-primary-foreground/10 border-primary-foreground/10 backdrop-blur-md rounded-3xl p-4 justify-between min-h-[110px] transition-all hover:bg-primary-foreground/15 ring-0 py-4 text-primary-foreground shadow-md select-none border">
-                {/* Row 1: Smooth Switch Toggle */}
+                {/* Row 1: Smooth Living Switch Toggle */}
                 <div className="flex justify-end w-full">
                   <button
                     type="button"
@@ -316,11 +342,14 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
                   >
                     <motion.span
                       layout
+                      animate={{
+                        scale: alarm1Active ? 1 : 0.92,
+                      }}
                       className={cn(
                         "w-3.5 h-3.5 rounded-full shadow",
                         alarm1Active ? "bg-foreground" : "bg-primary-foreground"
                       )}
-                      transition={{ type: "spring", stiffness: 350, damping: 25 }}
+                      transition={{ type: "spring" as const, stiffness: 500, damping: 30 }}
                     />
                   </button>
                 </div>
@@ -337,10 +366,13 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
               </Card>
             </motion.div>
 
-            {/* Card 2: End Time */}
-            <motion.div variants={cardEntranceVariants}>
+            {/* Card 2: End Time with Tap Tilt Feedback */}
+            <motion.div 
+              variants={cardEntranceVariants}
+              whileTap={{ scale: 0.97, rotate: -0.5 }}
+            >
               <Card className="bg-primary-foreground/10 border-primary-foreground/10 backdrop-blur-md rounded-3xl p-4 justify-between min-h-[110px] transition-all hover:bg-primary-foreground/15 ring-0 py-4 text-primary-foreground shadow-md select-none border">
-                {/* Row 1: Smooth Switch Toggle */}
+                {/* Row 1: Smooth Living Switch Toggle */}
                 <div className="flex justify-end w-full">
                   <button
                     type="button"
@@ -352,11 +384,14 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
                   >
                     <motion.span
                       layout
+                      animate={{
+                        scale: alarm2Active ? 1 : 0.92,
+                      }}
                       className={cn(
                         "w-3.5 h-3.5 rounded-full shadow",
                         alarm2Active ? "bg-foreground" : "bg-primary-foreground"
                       )}
-                      transition={{ type: "spring", stiffness: 350, damping: 25 }}
+                      transition={{ type: "spring" as const, stiffness: 500, damping: 30 }}
                     />
                   </button>
                 </div>
@@ -374,8 +409,12 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
             </motion.div>
           </div>
 
-          {/* Column 2: Day Wheel Selection Card */}
-          <motion.div variants={cardEntranceVariants} className="h-full">
+          {/* Column 2: Day Wheel Selection Card with Tap Tilt Feedback */}
+          <motion.div 
+            variants={cardEntranceVariants} 
+            whileTap={{ scale: 0.98 }}
+            className="h-full"
+          >
             <Card className="bg-primary-foreground/10 border-primary-foreground/10 backdrop-blur-md rounded-3xl p-4 min-h-[236px] transition-all hover:bg-primary-foreground/15 ring-0 text-primary-foreground shadow-md select-none border flex flex-col justify-between h-full">
               <div className="flex justify-between items-start">
                 <Calendar className="h-4.5 w-4.5 text-primary-foreground/80" />
@@ -390,11 +429,14 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
                 >
                   <motion.span
                     layout
+                    animate={{
+                      scale: calendarActive ? 1 : 0.92,
+                    }}
                     className={cn(
                       "w-3.5 h-3.5 rounded-full shadow",
                       calendarActive ? "bg-foreground" : "bg-primary-foreground"
                     )}
-                    transition={{ type: "spring", stiffness: 350, damping: 25 }}
+                    transition={{ type: "spring" as const, stiffness: 500, damping: 30 }}
                   />
                 </button>
               </div>
@@ -443,7 +485,7 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
         </div>
       </motion.div>
 
-      {/* 5. Animated "REMEMBER ME" Button */}
+      {/* 5. Animated "REMEMBER ME" Button with Premium Subtle Shimmer */}
       <motion.div 
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
@@ -452,8 +494,9 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
       >
         <Button
           onClick={handleRememberMe}
-          className="bg-primary hover:bg-primary/95 text-primary-foreground font-bold py-3.5 px-8 rounded-full shadow-lg transition-all duration-300 hover:scale-[1.03] active:scale-97 flex items-center justify-center gap-2 text-xs sm:text-sm tracking-wider cursor-pointer h-auto"
+          className="relative overflow-hidden bg-primary hover:bg-primary/95 text-primary-foreground font-bold py-3.5 px-8 rounded-full shadow-lg transition-all duration-300 hover:scale-[1.03] active:scale-97 flex items-center justify-center gap-2 text-xs sm:text-sm tracking-wider cursor-pointer h-auto"
         >
+          <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent animate-[shimmer_2.8s_infinite]" />
           <Bell className="h-4 w-4" />
           <span>REMEMBER ME</span>
         </Button>

@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { trackVisit } from "@/lib/actions/analytics";
 import staticText from "@/data/static-content.json";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion } from "framer-motion";
 
 import { WelcomeScreen } from "./WelcomeScreen";
 import { HeroSection } from "./HeroSection";

@@ -4,6 +4,7 @@ import React from "react";
 import { MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
+import { StableGoogleMap } from "./StableMap";
 
 interface LocationSectionProps {
   settings: any;
@@ -12,12 +13,15 @@ interface LocationSectionProps {
 
 export function LocationSection({ settings, invitation }: LocationSectionProps) {
   // Retrieve venue details from first event or fall back to mock data
-  const mainEvent = settings.events?.[0] || {};
-  const venue = mainEvent.venue || {
-    name: "Gedung Pernikahan",
-    address: "Cijujung, Sukaraja, Bogor Regency, West Java, Indonesia",
-    mapsUrl: "https://maps.google.com"
-  };
+  const mainEvent = settings.events?.[0];
+
+  const venue = React.useMemo(() => {
+    return mainEvent?.venue || {
+      name: "Gedung Pernikahan",
+      address: "Cijujung, Sukaraja, Bogor Regency, West Java, Indonesia",
+      mapsUrl: "https://maps.google.com",
+    };
+  }, [mainEvent?.venue]);
 
   const bgImage = settings.galleries?.[0]?.imageUrl || "https://images.unsplash.com/photo-1519741497674-611481863552?w=1600";
 
@@ -35,19 +39,11 @@ export function LocationSection({ settings, invitation }: LocationSectionProps) 
             </h3>
           </div>
 
-          {/* Static Free Google Maps iframe Container */}
-          <div className="relative aspect-[1.6] w-full bg-primary rounded overflow-hidden border border-border shadow-xl">
-            <iframe
-              src={`https://maps.google.com/maps?q=${encodeURIComponent(venue.address || "Cijujung, Sukaraja, Bogor Regency")}&t=&z=15&output=embed`}
-              width="100%"
-              height="100%"
-              style={{ border: 0 }}
-              allowFullScreen
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              className="w-full h-full opacity-90 hover:opacity-100 transition-opacity duration-300"
-            />
-          </div>
+          {/* Stable Google Maps iframe Container via DOM creation */}
+          <StableGoogleMap
+            address={venue.address || "Cijujung, Sukaraja, Bogor Regency"}
+            className="relative aspect-[1.6] w-full overflow-hidden rounded-3xl border border-white/10 bg-black/10 shadow-xl"
+          />
 
           {/* Redirection Button */}
           <div className="flex justify-center pt-2">

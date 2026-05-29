@@ -2,7 +2,7 @@
 
 import React from "react";
 import { ChevronUp } from "lucide-react";
-import { motion } from "motion/react";
+import { motion } from "framer-motion";
 
 interface WelcomeScreenProps {
   guest: any;
@@ -14,7 +14,7 @@ interface WelcomeScreenProps {
 export function WelcomeScreen({ guest, settings, invitation, onOpen }: WelcomeScreenProps) {
   // Stagger variants for the entrance animations
   const containerVariants = {
-    hidden: { opacity: 0 },
+    hidden: { opacity: 1 },
     visible: {
       opacity: 1,
       transition: {
