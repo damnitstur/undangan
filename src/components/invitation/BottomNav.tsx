@@ -70,54 +70,66 @@ export function BottomNav() {
   };
 
   return (
-    <LiquidGlass
-      cornerRadius={32}
-      padding="2px"
-      mode="standard"
-      mouseContainer={containerRef}
+    <div
       style={{
         position: "fixed",
-        top: NAV_TOP,
+        bottom: `${NAV_BOTTOM}px`,
         left: "50%",
+        transform: "translateX(-50%)",
+        width: "min(90vw, 384px)",
+        height: `${NAV_HEIGHT}px`,
         zIndex: 40,
       }}
     >
-      <div
-        className="flex items-center rounded-[32px] px-1.5"
-        style={{ width: "min(90vw, 384px)", height: NAV_HEIGHT }}
+      <LiquidGlass
+        cornerRadius={32}
+        padding="2px"
+        mode="standard"
+        mouseContainer={containerRef}
+        style={{
+          position: "absolute",
+          top: "50%",
+          left: "50%",
+          width: "100%",
+          height: "100%",
+        }}
       >
-        {navItems.map((item, idx) => {
-          const isActive = activeSection === item.targetId;
-          const Icon = item.icon;
+        <div
+          className="flex items-center rounded-[32px] px-1.5 w-full h-full"
+        >
+          {navItems.map((item, idx) => {
+            const isActive = activeSection === item.targetId;
+            const Icon = item.icon;
 
-          return (
-            <a
-              key={item.href}
-              href={item.href}
-              onClick={(e) => handleNavClick(e, item.href, item.targetId)}
-              className={cn(
-                "flex flex-col items-center justify-center py-2.5 rounded-2xl transition-all duration-300 flex-1 text-center relative cursor-pointer",
-                idx < navItems.length - 1 && "border-r border-white/10"
-              )}
-            >
-              <div
+            return (
+              <a
+                key={item.href}
+                href={item.href}
+                onClick={(e) => handleNavClick(e, item.href, item.targetId)}
                 className={cn(
-                  "p-1 rounded-lg transition-all duration-300",
-                  isActive
-                    ? "text-white scale-110 drop-shadow-[0_0_8px_rgba(255,255,255,0.6)]"
-                    : "text-white/50 hover:text-white/80"
+                  "flex flex-col items-center justify-center py-2.5 rounded-2xl transition-all duration-300 flex-1 text-center relative cursor-pointer",
+                  idx < navItems.length - 1 && "border-r border-white/10"
                 )}
               >
-                <Icon className="h-5 w-5" />
-              </div>
+                <div
+                  className={cn(
+                    "p-1 rounded-lg transition-all duration-300",
+                    isActive
+                      ? "text-white scale-110 drop-shadow-[0_0_8px_rgba(255,255,255,0.6)]"
+                      : "text-white/50 hover:text-white/80"
+                  )}
+                >
+                  <Icon className="h-5 w-5" />
+                </div>
 
-              {isActive && (
-                <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 bg-white rounded-full shadow-md animate-pulse" />
-              )}
-            </a>
-          );
-        })}
-      </div>
-    </LiquidGlass>
+                {isActive && (
+                  <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 bg-white rounded-full shadow-md animate-pulse" />
+                )}
+              </a>
+            );
+          })}
+        </div>
+      </LiquidGlass>
+    </div>
   );
 }
