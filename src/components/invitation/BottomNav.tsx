@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useRef } from "react";
-import { Home, MapPin, Image, Mail } from "lucide-react";
+import { Home, Calendar, MapPin, Image, Mail } from "lucide-react";
 import { cn } from "@/lib/utils";
 import LiquidGlass from "liquid-glass-react";
 
@@ -13,6 +13,7 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { href: "#hero", icon: Home, targetId: "hero" },
+  { href: "#event", icon: Calendar, targetId: "event" },
   { href: "#acara", icon: MapPin, targetId: "acara" },
   { href: "#mempelai", icon: Image, targetId: "mempelai" },
   { href: "#rsvp", icon: Mail, targetId: "rsvp" },
@@ -67,6 +68,7 @@ export function BottomNav() {
       setActiveSection(targetId);
     }
   };
+
   return (
     <LiquidGlass
       cornerRadius={32}

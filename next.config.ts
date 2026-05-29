@@ -16,6 +16,7 @@ const getR2Hostname = () => {
 const r2Hostname = getR2Hostname();
 
 const nextConfig: NextConfig = {
+  output: "standalone",
   // Allow remote images from popular image hosting services and custom R2 storage
   images: {
     remotePatterns: [
