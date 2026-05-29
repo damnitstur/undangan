@@ -9,7 +9,7 @@
       "nickname": "Pria",
       "fatherName": "pria solo itu",
       "motherName": "ibu puan",
-      "photoUrl": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=500&auto=format&fit=crop&q=80"
+      "photoUrl": "https://uleman.villapuncak.store/images/sample/fdbf49cbf3214553286e0d106d7740d6.jpg"
     },
     "bride": {
       "id": "dev-bride",
@@ -17,7 +17,7 @@
       "nickname": "Nita",
       "fatherName": "bpk pramono",
       "motherName": "ibu wati",
-      "photoUrl": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=500&auto=format&fit=crop&q=80"
+      "photoUrl": "https://uleman.villapuncak.store/images/sample/fdbf49cbf3214553286e0d106d7740d6.jpg"
     },
     "events": [
       {
@@ -56,31 +56,31 @@
     "galleries": [
       {
         "id": "dev-gallery-1",
-        "imageUrl": "https://images.unsplash.com/photo-1519741497674-611481863552?w=800",
+        "imageUrl": "https://uleman.villapuncak.store/images/sample/fdbf49cbf3214553286e0d106d7740d6.jpg",
         "title": "Our Happy Day",
         "order": 0
       },
       {
         "id": "dev-gallery-2",
-        "imageUrl": "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?w=800",
+        "imageUrl": "https://uleman.villapuncak.store/images/sample/fdbf49cbf3214553286e0d106d7740d6.jpg",
         "title": "A Walk in the Park",
         "order": 1
       },
       {
         "id": "dev-gallery-3",
-        "imageUrl": "https://images.unsplash.com/photo-1519225495810-7517c2479e3e?w=800",
+        "imageUrl": "https://uleman.villapuncak.store/images/sample/fdbf49cbf3214553286e0d106d7740d6.jpg",
         "title": "Beautiful Moments",
         "order": 2
       },
       {
         "id": "dev-gallery-4",
-        "imageUrl": "https://images.unsplash.com/photo-1532712938310-34cb3982ef74?w=800",
+        "imageUrl": "https://uleman.villapuncak.store/images/sample/fdbf49cbf3214553286e0d106d7740d6.jpg",
         "title": "Holding Hands",
         "order": 3
       },
       {
         "id": "dev-gallery-5",
-        "imageUrl": "https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?w=800",
+        "imageUrl": "https://uleman.villapuncak.store/images/sample/fdbf49cbf3214553286e0d106d7740d6.jpg",
         "title": "Forever Together",
         "order": 4
       }
@@ -104,7 +104,7 @@
     "music": [
       {
         "id": "dev-music",
-        "fileUrl": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+        "fileUrl": "#",
         "autoplay": true,
         "loop": true
       }
@@ -129,7 +129,7 @@
         "title": "Pertama Bertemu",
         "description": "Kami pertama kali bertemu di sebuah cafe saat kuliah bersama teman-teman.",
         "date": "2021-05-15",
-        "imageUrl": "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=400",
+        "imageUrl": "https://uleman.villapuncak.store/images/sample/fdbf49cbf3214553286e0d106d7740d6.jpg",
         "order": 0
       }
     ]

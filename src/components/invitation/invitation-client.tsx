@@ -105,13 +105,14 @@ export function InvitationClient({
           onOpen={handleOpenInvitation}
         />
       ) : (
-        <motion.div
-          key="main-invitation"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.6 }}
-          className="min-h-screen font-sans relative overflow-x-hidden pb-24"
-        >
+        <>
+          <motion.div
+            key="main-invitation"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.6 }}
+            className="min-h-screen font-sans relative overflow-x-hidden pb-24"
+          >
           {/* Background Floating Elements */}
           <div className="absolute top-10 right-0 h-64 w-64 bg-pink-100/30 rounded-full blur-3xl -z-10 animate-pulse" style={{ animationDuration: '8s' }} />
           <div className="absolute bottom-20 left-0 h-80 w-80 bg-rose-100/40 rounded-full blur-3xl -z-10 animate-pulse" style={{ animationDuration: '10s' }} />
@@ -134,9 +135,11 @@ export function InvitationClient({
           {/* Guestbook Wishes Section */}
           <WishesSection guest={guest} settings={settings} invitation={invitation} initialWishes={initialWishes} />
 
+          </motion.div>
+
           {/* Interactive Bottom Nav */}
           <BottomNav />
-        </motion.div>
+        </>
       )}
     </AnimatePresence>
   );

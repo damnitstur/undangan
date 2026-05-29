@@ -7,12 +7,15 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion, AnimatePresence, useScroll, useTransform } from "framer-motion";
+import LiquidGlass from "liquid-glass-react";
 
 interface HeroSectionProps {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   settings: any;
-  invitation: any;
-  timeLeft: {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  invitation?: any;
+  timeLeft?: {
     days: number;
     hours: number;
     minutes: number;
@@ -20,7 +23,7 @@ interface HeroSectionProps {
   };
 }
 
-export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps) {
+export function HeroSection({ settings }: HeroSectionProps) {
   const [activeTab, setActiveTab] = useState(0); // 0: Akad, 1: Resepsi
   const [alarm1Active, setAlarm1Active] = useState(true);
   const [alarm2Active, setAlarm2Active] = useState(false);
@@ -91,7 +94,7 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
     year: "numeric"
   }).toUpperCase();
   const indonesianDays = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
-  
+
   // Generate the day wheel dynamically centered around the actual event date!
   const dayWheel = Array.from({ length: 7 }, (_, i) => {
     const offset = i - 3;
@@ -168,20 +171,24 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
     }
   };
 
+  const textSwitchVariants = {
+    initial: { opacity: 0, y: 8, filter: "blur(6px)" },
+    animate: { opacity: 1, y: 0, filter: "blur(0px)" },
+    exit: { opacity: 0, y: -8, filter: "blur(6px)" },
+  };
+
+  const textSwitchTransition = {
+    duration: 0.28,
+    ease: [0.16, 1, 0.3, 1] as const,
+  };
+
   return (
-    <section 
+    <section
       ref={sectionRef}
-      id="hero" 
+      id="hero"
       className="min-h-screen relative flex flex-col items-center justify-between text-center px-4 py-6 text-primary-foreground overflow-hidden"
     >
-      {/* Cinematic Ken Burns Zoom Backdrop with Scroll Parallax */}
-      <motion.div 
-        style={{ y: imageY, scale: imageScale }}
-        initial={{ scale: 1.08, y: 18 }}
-        animate={{ scale: 1.02, y: 0 }}
-        transition={{ duration: 9, ease: editorialEase }}
-        className="absolute inset-0 -z-10 select-none overflow-hidden"
-      >
+      <div className="absolute inset-0 -z-10 select-none overflow-hidden">
         <Image
           src={bgImage}
           alt="Wedding Background"
@@ -191,17 +198,15 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
           className="object-cover"
         />
         <div className="absolute inset-0 bg-black/50" />
-      </motion.div>
-
-      {/* 1. Header (The Wedding of Groom & Bride) */}
-      <motion.div 
+      </div>
+      <motion.div
         initial="hidden"
         animate="visible"
         variants={textContainerVariants}
         className="space-y-1.5"
       >
         <div className="overflow-hidden h-5">
-          <motion.span 
+          <motion.span
             variants={textMaskVariants}
             className="font-mono text-sm tracking-wider text-primary-foreground/80 block"
           >
@@ -209,7 +214,7 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
           </motion.span>
         </div>
         <div className="overflow-hidden">
-          <motion.h2 
+          <motion.h2
             variants={textMaskVariants}
             className="font-serif text-3xl tracking-[0.25em] uppercase text-primary-foreground drop-shadow-md"
           >
@@ -217,9 +222,7 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
           </motion.h2>
         </div>
       </motion.div>
-
-      {/* 2. Bold Masked Typography Title Block with Scroll Parallax */}
-      <motion.div 
+      <motion.div
         style={{ y: titleY, opacity: titleOpacity }}
         initial="hidden"
         animate="visible"
@@ -227,30 +230,30 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
         className="w-full bold text-left my-12 max-w-md space-y-0.5"
       >
         <div className="overflow-hidden h-14">
-          <motion.h1 
+          <motion.h1
             variants={textMaskVariants}
-            className="text-6xl font-bold tracking-tighter text-primary-foreground leading-[56px]"
+            className="text-6xl font-bold tracking-tighter text-primary-foreground leading-8"
           >
             A NEW
           </motion.h1>
         </div>
         <div className="overflow-hidden h-14">
-          <motion.h1 
+          <motion.h1
             variants={textMaskVariants}
-            className="text-6xl font-bold tracking-tighter text-primary leading-[56px]"
+            className="text-6xl font-bold tracking-tighter text-primary leading-none"
           >
             CHAPTER
           </motion.h1>
         </div>
         <div className="overflow-hidden h-14">
-          <motion.h1 
+          <motion.h1
             variants={textMaskVariants}
-            className="text-6xl font-bold tracking-tighter text-primary-foreground leading-[56px]"
+            className="text-6xl font-bold tracking-tighter text-primary-foreground leading-8"
           >
             BEGINS
           </motion.h1>
         </div>
-        <motion.p 
+        <motion.p
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.65, duration: 0.6 }}
@@ -259,8 +262,6 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
           a story years in the making
         </motion.p>
       </motion.div>
-
-      {/* 3. Interactive iOS Segmented Tab Capsule */}
       <div className="inline-flex items-center mt-2.5 bg-primary-foreground/20 backdrop-blur-sm rounded-full p-1 relative z-10">
         <button
           onClick={() => setActiveTab(0)}
@@ -299,194 +300,237 @@ export function HeroSection({ settings, invitation, timeLeft }: HeroSectionProps
           <span>Resepsi</span>
         </button>
       </div>
-
-      {/* 4. Spring Stagger Card Grid with Scroll Parallax */}
-      <motion.div 
-        style={{ y: cardsY }}
-        initial="hidden"
-        animate="visible"
-        variants={gridContainerVariants}
-        className="w-full bold text-left mt-6 max-w-md space-y-4"
-      >
-        {/* Month and Year Header */}
-        <motion.h3 
-          initial={{ opacity: 0, x: -10 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.3, duration: 0.5 }}
-          className="text-lg uppercase font-extrabold tracking-widest text-primary-foreground block"
-        >
+      <div className="w-full bold text-left mt-6 max-w-md space-y-4">
+        <h3 className="text-lg uppercase font-extrabold tracking-widest text-primary-foreground block">
           {eventMonthYear}
-        </motion.h3>
-
-        {/* 2-Column Grid */}
+        </h3>
         <div className="grid grid-cols-2 gap-4">
-
-          {/* Column 1: Stacked Alarm Cards (Start & End Time) */}
           <div className="flex flex-col gap-4">
-
-            {/* Card 1: Start Time with Tap Tilt Feedback */}
-            <motion.div 
-              variants={cardEntranceVariants}
-              whileTap={{ scale: 0.97, rotate: -0.5 }}
-            >
-              <Card className="bg-primary-foreground/10 border-primary-foreground/10 backdrop-blur-md rounded-3xl p-4 justify-between min-h-[110px] transition-all hover:bg-primary-foreground/15 ring-0 py-4 text-primary-foreground shadow-md select-none border">
-                {/* Row 1: Smooth Living Switch Toggle */}
-                <div className="flex justify-end w-full">
-                  <button
-                    type="button"
-                    onClick={() => setAlarm1Active(!alarm1Active)}
-                    className={cn(
-                      "w-8 h-4.5 rounded-full p-0.5 transition-colors cursor-pointer flex items-center shadow-inner",
-                      alarm1Active ? "bg-primary-foreground" : "bg-primary-foreground/20"
-                    )}
-                  >
-                    <motion.span
-                      layout
-                      animate={{
-                        scale: alarm1Active ? 1 : 0.92,
-                      }}
+            <div className="relative w-full h-[130px]">
+              <LiquidGlass
+                cornerRadius={24}
+                padding="0"
+                displacementScale={40}
+                blurAmount={0.1}
+                saturation={160}
+                aberrationIntensity={2}
+                elasticity={0.25}
+                style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%" }}
+                className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none cursor-pointer"
+              >
+                <div className="w-full h-full flex flex-col justify-between text-primary-foreground p-4">
+                  {/* Row 1: Toggle */}
+                  <div className="flex justify-end w-full">
+                    <button
+                      type="button"
+                      onClick={() => setAlarm1Active(!alarm1Active)}
                       className={cn(
-                        "w-3.5 h-3.5 rounded-full shadow",
-                        alarm1Active ? "bg-foreground" : "bg-primary-foreground"
+                        "w-8 h-4.5 rounded-full p-0.5 transition-colors duration-300 cursor-pointer flex items-center shadow-inner",
+                        alarm1Active ? "bg-primary-foreground" : "bg-primary-foreground/20"
                       )}
-                      transition={{ type: "spring" as const, stiffness: 500, damping: 30 }}
-                    />
-                  </button>
-                </div>
+                    >
+                      <span
+                        className={cn(
+                          "w-3.5 h-3.5 rounded-full shadow transform transition-all duration-300",
+                          alarm1Active
+                            ? "bg-foreground translate-x-3.5 scale-100"
+                            : "bg-primary-foreground translate-x-0 scale-90"
+                        )}
+                      />
+                    </button>
+                  </div>
 
-                {/* Row 2 & 3: Time and Label stacked below */}
-                <div className="mt-1 text-left">
-                  <span className="text-2xl font-bold font-sans tracking-tight text-primary-foreground block">
-                    {activeEvent.startTime || "08:00"}
-                  </span>
-                  <span className="text-xs text-primary-foreground/60 font-semibold tracking-wide mt-1 block">
-                    {activeTab === 0 ? "Akad Alert" : "Resepsi Alert"}
-                  </span>
+                  {/* Row 2 & 3: Time and Label */}
+                  <div className="mt-1 text-left space-y-1">
+                    <div className="h-8 flex items-center overflow-hidden">
+                      <AnimatePresence mode="wait">
+                        <motion.span
+                          key={activeTab}
+                          variants={textSwitchVariants}
+                          initial="initial"
+                          animate="animate"
+                          exit="exit"
+                          transition={textSwitchTransition}
+                          className="text-2xl font-bold font-sans tracking-tight text-primary-foreground block"
+                        >
+                          {activeEvent.startTime || "08:00"}
+                        </motion.span>
+                      </AnimatePresence>
+                    </div>
+                    <div className="h-5 flex items-center overflow-hidden">
+                      <AnimatePresence mode="wait">
+                        <motion.span
+                          key={activeTab}
+                          variants={textSwitchVariants}
+                          initial="initial"
+                          animate="animate"
+                          exit="exit"
+                          transition={textSwitchTransition}
+                          className="text-xs text-primary-foreground/60 font-semibold tracking-wide block"
+                        >
+                          {activeTab === 0 ? "Akad Alert" : "Resepsi Alert"}
+                        </motion.span>
+                      </AnimatePresence>
+                    </div>
+                  </div>
                 </div>
-              </Card>
-            </motion.div>
+              </LiquidGlass>
+            </div>
 
-            {/* Card 2: End Time with Tap Tilt Feedback */}
-            <motion.div 
-              variants={cardEntranceVariants}
-              whileTap={{ scale: 0.97, rotate: -0.5 }}
-            >
-              <Card className="bg-primary-foreground/10 border-primary-foreground/10 backdrop-blur-md rounded-3xl p-4 justify-between min-h-[110px] transition-all hover:bg-primary-foreground/15 ring-0 py-4 text-primary-foreground shadow-md select-none border">
-                {/* Row 1: Smooth Living Switch Toggle */}
-                <div className="flex justify-end w-full">
-                  <button
-                    type="button"
-                    onClick={() => setAlarm2Active(!alarm2Active)}
-                    className={cn(
-                      "w-8 h-4.5 rounded-full p-0.5 transition-colors cursor-pointer flex items-center shadow-inner",
-                      alarm2Active ? "bg-primary-foreground" : "bg-primary-foreground/20"
-                    )}
-                  >
-                    <motion.span
-                      layout
-                      animate={{
-                        scale: alarm2Active ? 1 : 0.92,
-                      }}
+            {/* Card 2 Wrapper */}
+            <div className="relative w-full h-[130px]">
+              <LiquidGlass
+                cornerRadius={24}
+                padding="0"
+                displacementScale={40}
+                blurAmount={0.1}
+                saturation={160}
+                aberrationIntensity={2}
+                elasticity={0.25}
+                style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%" }}
+                className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none cursor-pointer"
+              >
+                <div className="w-full h-full flex flex-col justify-between text-primary-foreground p-4">
+                  {/* Row 1: Toggle */}
+                  <div className="flex justify-end w-full">
+                    <button
+                      type="button"
+                      onClick={() => setAlarm2Active(!alarm2Active)}
                       className={cn(
-                        "w-3.5 h-3.5 rounded-full shadow",
-                        alarm2Active ? "bg-foreground" : "bg-primary-foreground"
+                        "w-8 h-4.5 rounded-full p-0.5 transition-colors duration-300 cursor-pointer flex items-center shadow-inner",
+                        alarm2Active ? "bg-primary-foreground" : "bg-primary-foreground/20"
                       )}
-                      transition={{ type: "spring" as const, stiffness: 500, damping: 30 }}
-                    />
-                  </button>
-                </div>
+                    >
+                      <span
+                        className={cn(
+                          "w-3.5 h-3.5 rounded-full shadow transform transition-all duration-300",
+                          alarm2Active
+                            ? "bg-foreground translate-x-3.5 scale-100"
+                            : "bg-primary-foreground translate-x-0 scale-90"
+                        )}
+                      />
+                    </button>
+                  </div>
 
-                {/* Row 2 & 3: Time and Label stacked below */}
-                <div className="mt-1 text-left">
-                  <span className="text-2xl font-bold font-sans tracking-tight text-primary-foreground block">
-                    {activeEvent.endTime || "09:00"}
-                  </span>
-                  <span className="text-xs text-primary-foreground/60 font-semibold tracking-wide mt-1 block">
-                    {activeTab === 0 ? "Akad Alert" : "Resepsi Alert"}
-                  </span>
+                  {/* Row 2 & 3: Time and Label */}
+                  <div className="mt-1 text-left space-y-1">
+                    <div className="h-8 flex items-center overflow-hidden">
+                      <AnimatePresence mode="wait">
+                        <motion.span
+                          key={activeTab}
+                          variants={textSwitchVariants}
+                          initial="initial"
+                          animate="animate"
+                          exit="exit"
+                          transition={textSwitchTransition}
+                          className="text-2xl font-bold font-sans tracking-tight text-primary-foreground block"
+                        >
+                          {activeEvent.endTime || "09:00"}
+                        </motion.span>
+                      </AnimatePresence>
+                    </div>
+                    <div className="h-5 flex items-center overflow-hidden">
+                      <AnimatePresence mode="wait">
+                        <motion.span
+                          key={activeTab}
+                          variants={textSwitchVariants}
+                          initial="initial"
+                          animate="animate"
+                          exit="exit"
+                          transition={textSwitchTransition}
+                          className="text-xs text-primary-foreground/60 font-semibold tracking-wide block"
+                        >
+                          {activeTab === 0 ? "Akad Alert" : "Resepsi Alert"}
+                        </motion.span>
+                      </AnimatePresence>
+                    </div>
+                  </div>
                 </div>
-              </Card>
-            </motion.div>
+              </LiquidGlass>
+            </div>
           </div>
 
-          {/* Column 2: Day Wheel Selection Card with Tap Tilt Feedback */}
-          <motion.div 
-            variants={cardEntranceVariants} 
-            whileTap={{ scale: 0.98 }}
-            className="h-full"
-          >
-            <Card className="bg-primary-foreground/10 border-primary-foreground/10 backdrop-blur-md rounded-3xl p-4 min-h-[236px] transition-all hover:bg-primary-foreground/15 ring-0 text-primary-foreground shadow-md select-none border flex flex-col justify-between h-full">
-              <div className="flex justify-between items-start">
-                <Calendar className="h-4.5 w-4.5 text-primary-foreground/80" />
-                {/* Custom Toggle Switch 3 */}
-                <button
-                  type="button"
-                  onClick={() => setCalendarActive(!calendarActive)}
-                  className={cn(
-                    "w-8 h-4.5 rounded-full p-0.5 transition-colors cursor-pointer flex items-center shadow-inner",
-                    calendarActive ? "bg-primary-foreground" : "bg-primary-foreground/20"
-                  )}
-                >
-                  <motion.span
-                    layout
-                    animate={{
-                      scale: calendarActive ? 1 : 0.92,
-                    }}
+          {/* Column 2 Wrapper: Day Wheel — matches combined height of Card 1 + gap + Card 2 */}
+          <div className="relative w-full h-[274px]">
+            <LiquidGlass
+              cornerRadius={24}
+              padding="0"
+              displacementScale={40}
+              blurAmount={0.1}
+              saturation={160}
+              aberrationIntensity={2}
+              elasticity={0.25}
+              style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%" }}
+              className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none"
+            >
+              <div className="w-full h-full flex flex-col justify-between text-primary-foreground p-4">
+                <div className="flex justify-between items-start">
+                  <Calendar className="h-4.5 w-4.5 text-primary-foreground/80" />
+                  {/* Custom Toggle Switch 3 */}
+                  <button
+                    type="button"
+                    onClick={() => setCalendarActive(!calendarActive)}
                     className={cn(
-                      "w-3.5 h-3.5 rounded-full shadow",
-                      calendarActive ? "bg-foreground" : "bg-primary-foreground"
+                      "w-8 h-4.5 rounded-full p-0.5 transition-colors duration-300 cursor-pointer flex items-center shadow-inner",
+                      calendarActive ? "bg-primary-foreground" : "bg-primary-foreground/20"
                     )}
-                    transition={{ type: "spring" as const, stiffness: 500, damping: 30 }}
-                  />
-                </button>
-              </div>
+                  >
+                    <span
+                      className={cn(
+                        "w-3.5 h-3.5 rounded-full shadow transform transition-all duration-300",
+                        calendarActive
+                          ? "bg-foreground translate-x-3.5 scale-100"
+                          : "bg-primary-foreground translate-x-0 scale-90"
+                      )}
+                    />
+                  </button>
+                </div>
 
-              {/* Scrolling Day List wheel layout with fixed height wrapper */}
-              <div className="relative h-full max-h-[160px] min-h-[140px] overflow-hidden w-full mt-2">
-                {/* Subtle top/bottom fade overlay for premium native scroll look */}
-                <div className="absolute top-0 left-0 right-0 h-6 pointer-events-none z-10" />
-                <div className="absolute bottom-0 left-0 right-0 h-6 pointer-events-none z-10" />
+                {/* Scrolling Day List */}
+                <div className="relative flex-1 overflow-hidden w-full mt-2">
+                  <div className="absolute top-0 left-0 right-0 h-6 pointer-events-none z-10" />
+                  <div className="absolute bottom-0 left-0 right-0 h-6 pointer-events-none z-10" />
 
-                <div
-                  ref={scrollContainerRef}
-                  onScroll={handleScroll}
-                  className="h-full overflow-y-auto snap-y snap-mandatory scrollbar-none flex flex-col space-y-2 text-xl text-primary-foreground/40 font-semibold select-none"
-                  style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
-                >
-                  {dayWheel.map((day, idx) => {
-                    // If it is index 3 ("Min"), highlight it to match the screenshot Sunday wedding
-                    const isSelected = idx === 3;
+                  <div
+                    ref={scrollContainerRef}
+                    onScroll={handleScroll}
+                    className="h-full overflow-y-auto snap-y snap-mandatory scrollbar-none flex flex-col space-y-2 text-xl text-primary-foreground/40 font-semibold select-none"
+                    style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+                  >
+                    {dayWheel.map((day, idx) => {
+                      const isSelected = idx === 3;
 
-                    if (isSelected) {
+                      if (isSelected) {
+                        return (
+                          <div
+                            key={idx}
+                            className="bg-primary text-primary-foreground flex justify-between items-center px-3 py-1 rounded-xl font-bold shadow-md snap-center shrink-0 mx-1"
+                          >
+                            <span>{day}</span>
+                            <Check className="h-4 w-4 stroke-[3]" />
+                          </div>
+                        );
+                      }
+
                       return (
                         <div
                           key={idx}
-                          className="bg-primary text-primary-foreground flex justify-between items-center px-3 py-1 rounded-xl font-bold shadow-md snap-center shrink-0 mx-1"
+                          className="px-3 py-1 snap-center shrink-0 flex items-center justify-start text-primary-foreground/40"
                         >
-                          <span>{day}</span>
-                          <Check className="h-4 w-4 stroke-[3]" />
+                          {day}
                         </div>
                       );
-                    }
-
-                    return (
-                      <div
-                        key={idx}
-                        className="px-3 py-1 snap-center shrink-0 flex items-center justify-start text-primary-foreground/40"
-                      >
-                        {day}
-                      </div>
-                    );
-                  })}
+                    })}
+                  </div>
                 </div>
               </div>
-            </Card>
-          </motion.div>
+            </LiquidGlass>
+          </div>
         </div>
-      </motion.div>
+      </div>
 
       {/* 5. Animated "REMEMBER ME" Button with Premium Subtle Shimmer */}
-      <motion.div 
+      <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ delay: 0.75, type: "spring" as const, stiffness: 100, damping: 15 }}
