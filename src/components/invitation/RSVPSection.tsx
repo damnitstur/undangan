@@ -30,6 +30,7 @@ interface RSVPSectionProps {
   rsvp: any | null;
   onRSVPChange?: (rsvp: any) => void;
   setLocalWishes?: React.Dispatch<React.SetStateAction<any[]>>;
+  isVerified?: boolean;
 }
 
 export function RSVPSection({
@@ -39,6 +40,7 @@ export function RSVPSection({
   rsvp,
   onRSVPChange,
   setLocalWishes,
+  isVerified = false,
 }: RSVPSectionProps) {
   const [rsvpStatus, setRsvpStatus] = useState<"HADIR" | "TIDAK_HADIR">("HADIR");
   const [rsvpCount, setRsvpCount] = useState(2);
@@ -69,7 +71,7 @@ export function RSVPSection({
 
     startTransition(async () => {
       // 1. Submit RSVP Confirmation
-      const rsvpRes = await submitRSVP(guest.id, {
+      const rsvpRes = await submitRSVP(guest.id, guest.slug, {
         name: guest.name,
         status: rsvpStatus,
         guestsCount: rsvpStatus === "HADIR" ? rsvpCount : 0,
@@ -85,7 +87,8 @@ export function RSVPSection({
             name: guest.name,
             message: rsvpNotes,
           },
-          guest.id
+          guest.id,
+          guest.slug
         );
       }
 
@@ -135,7 +138,37 @@ export function RSVPSection({
             </h3>
           </div>
 
-          {rsvp && !isEditing ? (
+          {!isVerified ? (
+            /* Tampilan jika tautan tidak valid / tidak terverifikasi (Locked Mode) */
+            <div className="bg-card rounded-3xl p-6 border space-y-6 text-left max-w-sm mx-auto shadow-lg animate-in fade-in duration-300">
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded-full bg-amber-500/10 flex items-center justify-center text-amber-500 shrink-0">
+                  <Mail className="h-5 w-5 stroke-[2]" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-foreground font-sans text-sm">
+                    Tautan Pribadi Diperlukan
+                  </h4>
+                  <p className="text-xs text-foreground/60 font-sans leading-relaxed mt-0.5">
+                    Silakan gunakan tautan undangan resmi yang dikirimkan oleh pengantin untuk melakukan konfirmasi RSVP.
+                  </p>
+                </div>
+              </div>
+              
+              <div className="bg-foreground/[0.03] border rounded-2xl p-4 text-[11px] text-foreground/50 leading-relaxed font-sans">
+                Tautan unik dengan CUID acak yang tidak dapat ditebak diperlukan untuk memverifikasi identitas tamu sebelum memproses data kehadiran dan ucapan demi keamanan.
+              </div>
+
+              <Button
+                type="button"
+                disabled
+                size='lg'
+                className="w-full opacity-50 cursor-not-allowed"
+              >
+                Form RSVP Terkunci
+              </Button>
+            </div>
+          ) : rsvp && !isEditing ? (
             /* Tampilan jika sudah mengisi (Success Card) */
             <div className="bg-card rounded-3xl p-6 border space-y-6 text-left max-w-sm mx-auto shadow-lg animate-in fade-in duration-300">
               <div className="flex items-center gap-3">

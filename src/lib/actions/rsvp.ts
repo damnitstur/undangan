@@ -24,7 +24,7 @@ export async function getRSVPs() {
   }
 }
 
-export async function submitRSVP(guestId: string, data: any) {
+export async function submitRSVP(guestId: string, slug: string, data: any) {
   const parsed = RSVPSchema.safeParse(data);
   if (!parsed.success) {
     return { success: false, error: parsed.error.format() };
@@ -36,7 +36,20 @@ export async function submitRSVP(guestId: string, data: any) {
       return { success: true, message: "Demo Mode: RSVP berhasil dikirim" };
     }
 
-    const { name, status, guestsCount, notes } = parsed.data;
+    // Validasi server-side pasangan slug + guestId yang tidak dapat ditebak (CUID)
+    const guest = await prisma.guest.findFirst({
+      where: {
+        id: guestId,
+        slug,
+      },
+    });
+
+    if (!guest) {
+      return { success: false, error: "Akses ditolak: Identitas tamu tidak valid" };
+    }
+
+    const { status, guestsCount, notes } = parsed.data;
+    const name = guest.name; // Enforce nama asli dari database
 
     const rsvp = await prisma.rSVP.upsert({
       where: { guestId },

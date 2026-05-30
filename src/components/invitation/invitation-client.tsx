@@ -20,11 +20,13 @@ export function InvitationClient({
   settings,
   initialWishes,
   initialRSVP,
+  isVerified,
 }: {
   guest: any;
   settings: any;
   initialWishes: any[];
   initialRSVP: any | null;
+  isVerified: boolean;
 }) {
   const { invitation } = staticText;
   const [isOpen, setIsOpen] = useState(true); // DEV: skip welcome screen
@@ -114,8 +116,8 @@ export function InvitationClient({
             <HeroSection guest={guest} settings={settings} invitation={invitation} timeLeft={timeLeft} />
             <LocationSection settings={settings} invitation={invitation} />
             <MomentSection settings={settings} invitation={invitation} />
-            <RSVPSection guest={guest} settings={settings} invitation={invitation} rsvp={rsvp} onRSVPChange={setRsvp} />
-            <WishesSection guest={guest} settings={settings} invitation={invitation} initialWishes={initialWishes} hasRSVP={!!rsvp} />
+            <RSVPSection guest={guest} settings={settings} invitation={invitation} rsvp={rsvp} onRSVPChange={setRsvp} isVerified={isVerified} />
+            <WishesSection guest={guest} settings={settings} invitation={invitation} initialWishes={initialWishes} hasRSVP={!!rsvp} isVerified={isVerified} />
             <InvitationFooter />
             <MusicButton isPlaying={isPlaying} toggleMusic={toggleMusic} />
             <BottomNav />

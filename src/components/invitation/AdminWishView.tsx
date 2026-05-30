@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
-import { Heart, MessageCircle, LogOut, ShieldCheck, Bookmark } from "lucide-react";
+import React, { useState, useEffect, useTransition } from "react";
+import { Heart, MessageCircle, LogOut, ShieldCheck, Bookmark, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { addWishReply } from "@/lib/actions/wishes";
+import { addWishReply, toggleLikeWish } from "@/lib/actions/wishes";
 import { toast } from "sonner";
 import { signOut } from "next-auth/react";
 import { PushNotificationRegister } from "./PushNotificationRegister";
@@ -99,13 +99,14 @@ function HeartButton({ isLiked, onClick }: { isLiked: boolean; onClick: () => vo
 }
 
 export function AdminWishView({ wishes, adminName }: AdminWishViewProps) {
+  const [searchQuery, setSearchQuery] = useState("");
   const [posts, setPosts] = useState<WishPost[]>(() =>
     wishes.map((w) => ({
       id: w.id,
       name: w.name,
       message: w.message,
       createdAt: w.createdAt,
-      likes: w.likes ?? Math.floor(Math.random() * 100) + 5,
+      likes: w.likesCount ?? 0,
       isLiked: false,
       isSaved: false,
       replies: (w.replies ?? []).map((r: any) => ({
@@ -121,13 +122,86 @@ export function AdminWishView({ wishes, adminName }: AdminWishViewProps) {
   const [commentText, setCommentText] = useState("");
   const [isPending, startTransition] = useTransition();
 
+  useEffect(() => {
+    let likedIds: string[] = [];
+    try {
+      const stored = localStorage.getItem("wedding_liked_wishes");
+      if (stored) likedIds = JSON.parse(stored);
+    } catch (e) {
+      console.error("Failed to parse liked wishes from localStorage", e);
+    }
+
+    setPosts((prev) =>
+      prev.map((p) => ({
+        ...p,
+        isLiked: likedIds.includes(p.id),
+      }))
+    );
+  }, []);
+
   const handleToggleLike = (id: string) => {
-    setPosts((prev) => prev.map((p) => p.id === id ? { ...p, isLiked: !p.isLiked, likes: p.isLiked ? p.likes - 1 : p.likes + 1 } : p));
+    const post = posts.find((p) => p.id === id);
+    if (!post) return;
+
+    const newIsLiked = !post.isLiked;
+    const newLikesCount = newIsLiked ? post.likes + 1 : Math.max(0, post.likes - 1);
+
+    // 1. Client-side optimistic update
+    setPosts((prev) =>
+      prev.map((p) =>
+        p.id === id
+          ? { ...p, isLiked: newIsLiked, likes: newLikesCount }
+          : p
+      )
+    );
+
+    // 2. Persist in localStorage
+    try {
+      const stored = localStorage.getItem("wedding_liked_wishes");
+      let likedIds: string[] = stored ? JSON.parse(stored) : [];
+      if (newIsLiked) {
+        if (!likedIds.includes(id)) likedIds.push(id);
+      } else {
+        likedIds = likedIds.filter((x) => x !== id);
+      }
+      localStorage.setItem("wedding_liked_wishes", JSON.stringify(likedIds));
+    } catch (e) {
+      console.error("Failed to persist liked wishes", e);
+    }
+
+    // 3. Call server action
+    startTransition(async () => {
+      const res = await toggleLikeWish(id, newIsLiked);
+      if (!res.success) {
+        // Fallback: revert if server failed
+        setPosts((prev) =>
+          prev.map((p) =>
+            p.id === id
+              ? { ...p, isLiked: post.isLiked, likes: post.likes }
+              : p
+          )
+        );
+        toast.error("Gagal memproses suka");
+      } else if (res.likesCount !== undefined) {
+        // Sync with exact db count returned by server
+        setPosts((prev) =>
+          prev.map((p) =>
+            p.id === id
+              ? { ...p, likes: res.likesCount }
+              : p
+          )
+        );
+      }
+    });
   };
 
   const handleToggleSave = (id: string) => {
     setPosts((prev) => prev.map((p) => p.id === id ? { ...p, isSaved: !p.isSaved } : p));
   };
+
+  const filteredPosts = posts.filter((post) =>
+    post.name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
   const handleSubmitComment = (postId: string) => {
     if (!commentText.trim()) return;
@@ -183,10 +257,26 @@ export function AdminWishView({ wishes, adminName }: AdminWishViewProps) {
         <PushNotificationRegister role="ADMIN" className="w-full" />
       </div>
 
+      {/* ── Search Filter ── */}
+      <div className="max-w-md mx-auto px-4 mt-4">
+        <div className="relative">
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Cari nama pengirim ucapan..."
+            className="w-full bg-foreground/[0.04] border border-foreground/10 rounded-full py-2.5 pl-10 pr-4 text-xs text-foreground placeholder:text-foreground/30 focus:outline-none focus:ring-1 focus:ring-foreground/20 font-sans"
+          />
+          <div className="absolute left-3.5 top-3 text-foreground/30">
+            <Search className="h-4 w-4" />
+          </div>
+        </div>
+      </div>
+
       {/* ── Posts Feed ── */}
       <div className="max-w-md mx-auto divide-y divide-foreground/8 mt-2">
-        {posts.length > 0 ? (
-          posts.map((post) => (
+        {filteredPosts.length > 0 ? (
+          filteredPosts.map((post) => (
             <article key={post.id} className="pb-2">
 
               {/* Post Header */}
@@ -301,9 +391,15 @@ export function AdminWishView({ wishes, adminName }: AdminWishViewProps) {
         ) : (
           <div className="py-24 text-center px-4">
             <div className="w-16 h-16 rounded-full border-2 border-foreground/15 flex items-center justify-center mx-auto mb-4">
-              <MessageCircle className="h-7 w-7 text-foreground/20" strokeWidth={1.5} />
+              {searchQuery ? (
+                <Search className="h-7 w-7 text-foreground/20" strokeWidth={1.5} />
+              ) : (
+                <MessageCircle className="h-7 w-7 text-foreground/20" strokeWidth={1.5} />
+              )}
             </div>
-            <p className="text-sm font-bold text-foreground/40 font-sans">Belum ada ucapan</p>
+            <p className="text-sm font-bold text-foreground/40 font-sans">
+              {searchQuery ? "Tidak ditemukan ucapan dengan nama tersebut" : "Belum ada ucapan"}
+            </p>
           </div>
         )}
       </div>

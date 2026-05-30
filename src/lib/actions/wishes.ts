@@ -61,7 +61,7 @@ export async function getApprovedWishes() {
 // ─── WRITE ─────────────────────────────────────────────────────────────────
 
 // Tamu kirim ucapan baru — langsung APPROVED, tidak perlu moderasi
-export async function submitWish(data: any, guestId?: string) {
+export async function submitWish(data: any, guestId: string, slug: string) {
   const parsed = WishSchema.safeParse(data);
   if (!parsed.success) {
     return { success: false, error: parsed.error.format() };
@@ -73,19 +73,36 @@ export async function submitWish(data: any, guestId?: string) {
       return { success: true, message: "Demo Mode: Ucapan berhasil dikirim" };
     }
 
+    if (!guestId || !slug) {
+      return { success: false, error: "Akses ditolak: Identitas tidak lengkap" };
+    }
+
+    // Validasi server-side pasangan slug + guestId yang aman (CUID)
+    const guest = await prisma.guest.findFirst({
+      where: {
+        id: guestId,
+        slug,
+      },
+    });
+
+    if (!guest) {
+      return { success: false, error: "Akses ditolak: Identitas tamu tidak valid" };
+    }
+
     const wish = await prisma.wish.upsert({
       where: {
-        guestId: guestId || "non-existent-id",
+        guestId: guest.id,
       },
       update: {
         message: parsed.data.message,
-        name: parsed.data.name,
+        name: guest.name, // Enforce nama asli dari database
       },
       create: {
-        ...parsed.data,
+        message: parsed.data.message,
+        name: guest.name, // Enforce nama asli dari database
         status: "APPROVED",
         invitationId: invitation.id,
-        guestId: guestId || null,
+        guestId: guest.id,
       },
     });
 
@@ -103,7 +120,9 @@ export async function addWishReply(
   wishId: string,
   name: string,
   message: string,
-  isAdmin: boolean = false
+  isAdmin: boolean = false,
+  guestId?: string,
+  slug?: string
 ) {
   if (!wishId || !name.trim() || !message.trim()) {
     return { success: false, error: "Data tidak lengkap" };
@@ -113,6 +132,26 @@ export async function addWishReply(
     const invitation = await getDefaultInvitation();
     if (invitation.id === "mock-invitation-id") {
       return { success: true, message: "Demo Mode: Balasan berhasil dikirim" };
+    }
+
+    if (!isAdmin) {
+      if (!guestId || !slug) {
+        return { success: false, error: "Akses ditolak: Identitas tidak lengkap" };
+      }
+
+      // Validasi server-side pasangan slug + guestId yang aman (CUID)
+      const guest = await prisma.guest.findFirst({
+        where: {
+          id: guestId,
+          slug,
+        },
+      });
+
+      if (!guest) {
+        return { success: false, error: "Akses ditolak: Identitas tamu tidak valid" };
+      }
+
+      name = guest.name; // Enforce nama asli dari database
     }
 
     const reply = await prisma.wishReply.create({

@@ -84,19 +84,19 @@ export default function GuestsPage() {
     deleteMutation.mutate(id);
   };
 
-  const getInvitationLink = (slug: string) => {
+  const getInvitationLink = (slug: string, guestId: string) => {
     const origin = typeof window !== "undefined" ? window.location.origin : "http://localhost:3000";
-    return `${origin}/invitation/${slug}`;
+    return `${origin}/invitation/${slug}?t=${guestId}`;
   };
 
-  const handleCopyLink = (slug: string) => {
-    navigator.clipboard.writeText(getInvitationLink(slug));
+  const handleCopyLink = (slug: string, guestId: string) => {
+    navigator.clipboard.writeText(getInvitationLink(slug, guestId));
     toast.success("Tautan undangan disalin ke clipboard!");
   };
 
   const handleShareWhatsApp = (guest: any) => {
     if (!guest.whatsappNumber) { toast.error("Nomor Whatsapp tamu belum diisi!"); return; }
-    const link = getInvitationLink(guest.slug);
+    const link = getInvitationLink(guest.slug, guest.id);
     const message = `Halo ${guest.name},\n\nKami mengundang Anda untuk menghadiri pernikahan kami.\n\nSilakan kunjungi tautan undangan digital kami:\n\n${link}\n\nTerima kasih!`;
     window.open(`https://wa.me/${guest.whatsappNumber.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(message)}`, "_blank");
   };
@@ -225,10 +225,10 @@ export default function GuestsPage() {
                         </Badge>
                       )}
                     </div>
-                    <p className="text-xs font-mono text-muted-foreground select-all truncate max-w-sm">{getInvitationLink(guest.slug)}</p>
+                    <p className="text-xs font-mono text-muted-foreground select-all truncate max-w-sm">{getInvitationLink(guest.slug, guest.id)}</p>
                   </div>
                   <div className="flex gap-2 shrink-0 self-end md:self-center">
-                    <Button variant="ghost" size="sm" onClick={() => handleCopyLink(guest.slug)}><Copy className="h-3.5 w-3.5" /></Button>
+                    <Button variant="ghost" size="sm" onClick={() => handleCopyLink(guest.slug, guest.id)}><Copy className="h-3.5 w-3.5" /></Button>
                     {guest.whatsappNumber && (
                       <Button variant="ghost" size="sm" onClick={() => handleShareWhatsApp(guest)}><Send className="h-3.5 w-3.5" /></Button>
                     )}

@@ -34,6 +34,7 @@ interface WishesSectionProps {
   invitation: any;
   initialWishes: any[];
   hasRSVP: boolean;
+  isVerified?: boolean;
 }
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -145,9 +146,10 @@ interface CommentDrawerProps {
   onClose: () => void;
   onAddReply: (postId: string, message: string) => void;
   isPending: boolean;
+  isVerified: boolean;
 }
 
-function CommentDrawer({ post, guest, hasRSVP, coupleHandle, onClose, onAddReply, isPending }: CommentDrawerProps) {
+function CommentDrawer({ post, guest, hasRSVP, coupleHandle, onClose, onAddReply, isPending, isVerified }: CommentDrawerProps) {
   const [text, setText] = useState("");
   const [showSub, setShowSub] = useState<Record<number, boolean>>({});
   const inputRef = useRef<HTMLInputElement>(null);
@@ -267,7 +269,12 @@ function CommentDrawer({ post, guest, hasRSVP, coupleHandle, onClose, onAddReply
           <div className="flex items-center gap-3 px-4 py-3">
             {guest && <Avatar name={guest.name || "T"} size="sm" />}
 
-            {hasRSVP ? (
+            {!isVerified ? (
+              <div className="flex-1 flex items-center gap-2 bg-foreground/5 border border-foreground/10 rounded-full px-4 py-2.5">
+                <Lock className="h-3 w-3 text-foreground/25 shrink-0" />
+                <span className="text-[11px] text-foreground/35 font-sans">Tautan resmi diperlukan untuk komentar...</span>
+              </div>
+            ) : hasRSVP ? (
               <div className="flex-1 flex items-center gap-2 bg-foreground/5 border border-foreground/10 rounded-full px-4 py-2.5">
                 <input
                   ref={inputRef}
@@ -305,7 +312,7 @@ function CommentDrawer({ post, guest, hasRSVP, coupleHandle, onClose, onAddReply
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
-export function WishesSection({ guest, settings, initialWishes, hasRSVP }: WishesSectionProps) {
+export function WishesSection({ guest, settings, initialWishes, hasRSVP, isVerified = false }: WishesSectionProps) {
   const [posts, setPosts] = useState<WishPost[]>([]);
   const [openCommentPostId, setOpenCommentPostId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -412,7 +419,7 @@ export function WishesSection({ guest, settings, initialWishes, hasRSVP }: Wishe
       const optimistic: WishReply = { name, message, isAdmin: false, createdAt: new Date() };
       setPosts((prev) => prev.map((p) => p.id === postId ? { ...p, replies: [...p.replies, optimistic] } : p));
 
-      const res = await addWishReply(postId, name, message, false);
+      const res = await addWishReply(postId, name, message, false, guest.id, guest.slug);
       if (!res.success) {
         toast.error("Gagal mengirim komentar");
         setPosts((prev) => prev.map((p) => p.id === postId ? { ...p, replies: p.replies.filter((r) => r !== optimistic) } : p));
@@ -585,6 +592,7 @@ export function WishesSection({ guest, settings, initialWishes, hasRSVP }: Wishe
           onClose={() => setOpenCommentPostId(null)}
           onAddReply={handleAddReply}
           isPending={isPending}
+          isVerified={isVerified}
         />
       )}
     </>

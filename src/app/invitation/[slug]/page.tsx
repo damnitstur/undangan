@@ -95,16 +95,20 @@ export async function generateStaticParams() {
 
 export default async function InvitationPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ t?: string }>;
 }) {
   const { slug } = await params;
+  const { t } = await searchParams;
 
   // BYPASS_DB mode — pakai mock guest, static settings, mock wishes
   if (process.env.BYPASS_DB === "true") {
     const guest =
       mockWeddingData.guests.find((g) => g.slug === slug) ||
       mockWeddingData.guests[0];
+    const isVerified = Boolean(guest && t && guest.id === t);
 
     return (
       <InvitationClient
@@ -112,6 +116,7 @@ export default async function InvitationPage({
         settings={staticSettings}
         initialWishes={mockWeddingData.wishes as any[]}
         initialRSVP={null}
+        isVerified={isVerified}
       />
     );
   }
@@ -162,6 +167,9 @@ export default async function InvitationPage({
   // 3. Fetch wishes dari DB (cached)
   const wishes = await getCachedWishes();
 
+  // Cek validitas guest id (unguessable token berbasis CUID)
+  const isVerified = Boolean(guest && t && guest.id === t);
+
   // settings selalu dari JSON statis — tidak ada query DB untuk ini
   return (
     <InvitationClient
@@ -169,6 +177,7 @@ export default async function InvitationPage({
       settings={staticSettings}
       initialWishes={wishes}
       initialRSVP={initialRSVP}
+      isVerified={isVerified}
     />
   );
 }
