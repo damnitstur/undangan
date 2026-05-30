@@ -21,7 +21,7 @@ const navItems: NavItem[] = [
 
 
 const NAV_HEIGHT = 64;
-const NAV_BOTTOM = 1;
+const NAV_BOTTOM = 10;
 const NAV_TOP = `calc(100vh - ${NAV_BOTTOM + NAV_HEIGHT / 2}px)`;
 
 export function BottomNav() {

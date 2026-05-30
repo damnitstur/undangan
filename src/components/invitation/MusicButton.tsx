@@ -14,7 +14,7 @@ export function MusicButton({ isPlaying, toggleMusic }: MusicButtonProps) {
       aria-label={isPlaying ? "Mute Music" : "Play Music"}
       variant="secondary"
       size="icon"
-      className="fixed bottom-50 right-6 sm:bottom-6 sm:right-6 z-40 h-12 w-12 rounded-full shadow-lg bg-primary-foreground/90 hover:bg-primary-foreground text-primary border border-primary/25 hover:scale-105 active:scale-95 transition-all duration-300"
+      className="fixed bottom-[100px] right-6 sm:bottom-6 sm:right-6 z-40 h-12 w-12 rounded-full shadow-lg bg-primary-foreground/90 hover:bg-primary-foreground text-primary border border-primary/25 hover:scale-105 active:scale-95 transition-all duration-300"
     >
       {isPlaying ? (
         <span className="relative flex h-5 w-5 items-center justify-center">

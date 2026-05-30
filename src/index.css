@@ -105,13 +105,20 @@
 }
 
 @keyframes blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0; }
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0;
+  }
 }
 
 /* Fix LiquidGlass backdrop filter positioning bug on mobile scroll */
-.bottom-nav-glass > div,
-.bottom-nav-glass > span {
+.bottom-nav-glass>div,
+.bottom-nav-glass>span {
   top: auto !important;
-  bottom: 0px !important;
+  bottom: 24px !important;
 }
