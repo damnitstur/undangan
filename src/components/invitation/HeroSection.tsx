@@ -159,7 +159,7 @@ export function HeroSection({ settings }: HeroSectionProps) {
                 aberrationIntensity={2}
                 elasticity={0.25}
                 style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%" }}
-                className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none cursor-pointer"
+                className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none cursor-pointer bg-white/10"
               >
                 <div className="w-full h-full flex flex-col justify-between text-primary-foreground p-4">
                   <div className="flex justify-end w-full">
@@ -204,7 +204,7 @@ export function HeroSection({ settings }: HeroSectionProps) {
                 aberrationIntensity={2}
                 elasticity={0.25}
                 style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%" }}
-                className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none cursor-pointer"
+                className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none cursor-pointer bg-white/10"
               >
                 <div className="w-full h-full flex flex-col justify-between text-primary-foreground p-4">
                   <div className="flex justify-end w-full">
@@ -250,7 +250,7 @@ export function HeroSection({ settings }: HeroSectionProps) {
               aberrationIntensity={2}
               elasticity={0.25}
               style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%" }}
-              className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none"
+              className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none bg-white/10"
             >
               <div className="w-full h-full flex flex-col justify-between text-primary-foreground p-4">
                 <div className="flex justify-between items-start">

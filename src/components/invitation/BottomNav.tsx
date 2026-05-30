@@ -19,19 +19,16 @@ const navItems: NavItem[] = [
   { href: "#rsvp", icon: Mail, targetId: "rsvp" },
 ];
 
-// Nav height = 64px, bottom spacing = 24px
-// Library centers the element at top+left using transform translate(-50%,-50%)
-// So: top = 100vh - 24px (bottom) - 64px/2 (half height) = 100vh - 56px
+
 const NAV_HEIGHT = 64;
-const NAV_BOTTOM = 24;
+const NAV_BOTTOM = 1;
+const NAV_TOP = `calc(100vh - ${NAV_BOTTOM + NAV_HEIGHT / 2}px)`;
 
 export function BottomNav() {
   const [activeSection, setActiveSection] = useState("hero");
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // We need a ref to the page body so mouseContainer works correctly for the elastic effect
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (containerRef as any).current = document.body;
   }, []);
 
@@ -70,21 +67,19 @@ export function BottomNav() {
 
   return (
     <LiquidGlass
-      className="bottom-nav-glass"
       cornerRadius={32}
       padding="2px"
       mode="standard"
       mouseContainer={containerRef}
       style={{
         position: "fixed",
-        top: "auto",
-        bottom: `${NAV_BOTTOM}px`,
+        top: NAV_TOP,
         left: "50%",
         zIndex: 40,
       }}
     >
       <div
-        className="flex items-center rounded-[32px] px-1.5"
+        className="flex items-center rounded-[32px] px-1.5 bg-white/10"
         style={{ width: "min(90vw, 384px)", height: NAV_HEIGHT }}
       >
         {navItems.map((item, idx) => {
