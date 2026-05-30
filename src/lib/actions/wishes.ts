@@ -3,7 +3,8 @@
 import { prisma } from "@/lib/prisma";
 import { WishSchema } from "@/lib/validations/schemas";
 import { getDefaultInvitation } from "./settings";
-import { revalidateTag, revalidatePath } from "next/cache";
+import { revalidateTag as nextRevalidateTag, revalidatePath } from "next/cache";
+const revalidateTag = nextRevalidateTag as any;
 
 // ─── READ ──────────────────────────────────────────────────────────────────
 
