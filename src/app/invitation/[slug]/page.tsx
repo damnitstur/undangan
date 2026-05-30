@@ -31,7 +31,7 @@ export async function generateMetadata(
   parent: ResolvingMetadata
 ): Promise<Metadata> {
   const { slug } = await params;
-  const { groom, bride, galleries } = staticSettings;
+  const { groom, bride, galleries } = staticSettings as any;
 
   try {
     let guestName: string | null = null;
