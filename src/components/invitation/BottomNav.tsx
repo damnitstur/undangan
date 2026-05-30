@@ -21,7 +21,7 @@ const navItems: NavItem[] = [
 
 
 const NAV_HEIGHT = 64;
-const NAV_BOTTOM = 10;
+const NAV_BOTTOM = 24;
 const NAV_TOP = `calc(100vh - ${NAV_BOTTOM + NAV_HEIGHT / 2}px)`;
 
 export function BottomNav() {
@@ -68,15 +68,16 @@ export function BottomNav() {
   return (
     <LiquidGlass
       cornerRadius={32}
-      padding="2px"
+      padding="0"
       mode="standard"
       mouseContainer={containerRef}
-      style={{
-        position: "fixed",
-        top: NAV_TOP,
-        left: "50%",
-        zIndex: 40,
-      }}
+      // style={{
+      //   position: "fixed",
+      //   top: NAV_TOP,
+      //   left: "50%",
+      //   zIndex: 40,
+      // }}
+      className="fixed top-10 left-[-50%] z-[50]"
     >
       <div
         className="flex items-center rounded-[32px] px-1.5 bg-white/10"
