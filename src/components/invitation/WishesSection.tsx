@@ -174,12 +174,12 @@ function CommentDrawer({ post, guest, hasRSVP, coupleHandle, onClose, onAddReply
     <>
       {/* Backdrop */}
       <div
-        className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm"
+        className="fixed inset-0 z-[90] bg-black/50 backdrop-blur-sm"
         onClick={onClose}
       />
 
       {/* Drawer */}
-      <div className="fixed bottom-0 left-0 right-0 z-50 max-w-md mx-auto h-[85vh] bg-background rounded-t-3xl flex flex-col overflow-hidden shadow-2xl animate-in slide-in-from-bottom duration-300">
+      <div className="fixed bottom-0 left-0 right-0 z-[100] max-w-md mx-auto h-[85vh] bg-background rounded-t-3xl flex flex-col overflow-hidden shadow-2xl animate-in slide-in-from-bottom duration-300">
 
         {/* Drag handle */}
         <div className="flex justify-center pt-3 pb-1 shrink-0">
