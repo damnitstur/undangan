@@ -21,7 +21,6 @@ interface HeroSectionProps {
   };
 }
 
-// Mengubah string base64 VAPID key ke format Uint8Array untuk PushManager
 function urlBase64ToUint8Array(base64String: string) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
@@ -41,7 +40,6 @@ export function HeroSection({ guest, settings }: HeroSectionProps) {
   const [alarm2Active, setAlarm2Active] = useState(false);
   const [calendarActive, setCalendarActive] = useState(false);
 
-  // Cek apakah permission sudah disetujui sebelumnya, jika ya aktifkan toggle secara visual
   useEffect(() => {
     if ("Notification" in window && Notification.permission === "granted") {
       setAlarm1Active(true);
@@ -49,7 +47,6 @@ export function HeroSection({ guest, settings }: HeroSectionProps) {
     }
   }, []);
 
-  // Helper untuk melakukan pendaftaran Web Push
   const triggerPushSubscription = async (onSuccess: () => void, onError: () => void) => {
     if (!("serviceWorker" in navigator && "PushManager" in window)) {
       toast.error("Perangkat/browser Anda tidak mendukung Notifikasi Push.");
@@ -135,7 +132,6 @@ export function HeroSection({ guest, settings }: HeroSectionProps) {
     }
   };
 
-  // Day list scrolling and snapping logic
   const scrollContainerRef = React.useRef<HTMLDivElement>(null);
   const scrollTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
 
@@ -208,7 +204,7 @@ export function HeroSection({ guest, settings }: HeroSectionProps) {
   return (
     <section
       id="event"
-      className="min-h-svh relative flex flex-col items-center justify-between text-center px-4 text-foreground overflow-hidden"
+      className="min-h-svh relative flex flex-col py-2.5 gap-2.5 items-center text-center px-4 text-foreground overflow-hidden"
     >
       <div className="absolute inset-0 -z-10 select-none overflow-hidden">
         <Image
