@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useTransition } from "react";
-import { Heart, MessageCircle, LogOut, ShieldCheck, Bookmark, Search } from "lucide-react";
+import { Heart, MessageCircle, LogOut, ShieldCheck, Bookmark, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { addWishReply, toggleLikeWish } from "@/lib/actions/wishes";
 import { toast } from "sonner";
@@ -10,10 +10,13 @@ import { PushNotificationRegister } from "./PushNotificationRegister";
 
 interface WishReply {
   id?: string;
+  wishId?: string;
+  parentId?: string | null;
   name: string;
   message: string;
   isAdmin: boolean;
   createdAt: Date | string;
+  children?: WishReply[];
 }
 
 interface WishPost {
@@ -98,6 +101,112 @@ function HeartButton({ isLiked, onClick }: { isLiked: boolean; onClick: () => vo
   );
 }
 
+// ─── Threading & Trees Helpers ────────────────────────────────────────────────
+
+function toTitleCase(str: string) {
+  return str.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function buildReplyTree(flatReplies: WishReply[]): WishReply[] {
+  const map: Record<string, WishReply & { children: WishReply[] }> = {};
+  const roots: WishReply[] = [];
+
+  flatReplies.forEach((reply) => {
+    if (reply.id) {
+      map[reply.id] = { ...reply, children: [] };
+    }
+  });
+
+  flatReplies.forEach((reply) => {
+    if (reply.id) {
+      const node = map[reply.id];
+      if (reply.parentId && map[reply.parentId]) {
+        map[reply.parentId].children.push(node);
+      } else {
+        roots.push(node);
+      }
+    } else {
+      roots.push({ ...reply, children: [] });
+    }
+  });
+
+  return roots;
+}
+
+// ─── Recursive Admin Reply Node Component ─────────────────────────────────────
+
+interface AdminReplyNodeProps {
+  node: WishReply;
+  depth: number;
+  coupleHandle: string;
+  postId: string;
+  onReplyClick: (replyId: string, replyName: string, postId: string) => void;
+  parentName?: string;
+}
+
+function AdminReplyNode({ node, depth, coupleHandle, postId, onReplyClick, parentName }: AdminReplyNodeProps) {
+  const displayName = node.isAdmin ? coupleHandle : toTitleCase(node.name);
+  const avatarName = node.isAdmin ? coupleHandle : node.name;
+  
+  const indentClass = depth === 1 ? "ml-6 pl-2.5 border-l border-foreground/10 mt-2" : depth > 1 ? "mt-2" : "mt-2.5";
+
+  return (
+    <div className={cn("flex flex-col gap-1.5", indentClass)}>
+      <div className="flex gap-2 items-start">
+        <Avatar name={avatarName} size="sm" />
+        <div className="flex-1 min-w-0">
+          <p className="text-xs font-sans leading-relaxed">
+            <span className={cn("font-bold mr-1.5", node.isAdmin ? "text-foreground/80" : "text-foreground")}>
+              {displayName}
+            </span>
+            {node.isAdmin && (
+              <span className="text-[8px] font-extrabold bg-foreground/10 text-foreground/50 px-1.5 py-0.5 rounded-full mr-1.5 font-sans">
+                ✓
+              </span>
+            )}
+            <span className="text-foreground/80 font-normal break-words">
+              {depth > 1 && parentName && (
+                <span className="text-xs font-bold text-primary mr-1 font-sans">
+                  @{parentName}
+                </span>
+              )}
+              {node.message}
+            </span>
+          </p>
+          <div className="flex items-center gap-3 mt-0.5">
+            <span className="text-[10px] text-foreground/35 font-sans">{formatRelativeTime(node.createdAt)}</span>
+            {node.id && !node.id.startsWith("temp-") && (
+              <button
+                onClick={() => onReplyClick(node.id!, displayName, postId)}
+                className="text-[10px] font-bold text-foreground/45 hover:text-foreground cursor-pointer font-sans"
+              >
+                Balas
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Recursive children rendering */}
+      {node.children && node.children.length > 0 && (
+        <div className="space-y-2">
+          {node.children.map((child, cIdx) => (
+            <AdminReplyNode
+              key={child.id || `child-${cIdx}`}
+              node={child}
+              depth={depth + 1}
+              coupleHandle={coupleHandle}
+              postId={postId}
+              onReplyClick={onReplyClick}
+              parentName={displayName}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function AdminWishView({ wishes, adminName }: AdminWishViewProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [posts, setPosts] = useState<WishPost[]>(() =>
@@ -111,6 +220,8 @@ export function AdminWishView({ wishes, adminName }: AdminWishViewProps) {
       isSaved: false,
       replies: (w.replies ?? []).map((r: any) => ({
         id: r.id,
+        wishId: r.wishId,
+        parentId: r.parentId,
         name: r.name,
         message: r.message,
         isAdmin: r.isAdmin ?? false,
@@ -119,6 +230,7 @@ export function AdminWishView({ wishes, adminName }: AdminWishViewProps) {
     }))
   );
   const [activeCommentId, setActiveCommentId] = useState<string | null>(null);
+  const [replyingTo, setReplyingTo] = useState<{ id: string; name: string; postId: string } | null>(null);
   const [commentText, setCommentText] = useState("");
   const [isPending, startTransition] = useTransition();
 
@@ -206,19 +318,37 @@ export function AdminWishView({ wishes, adminName }: AdminWishViewProps) {
   const handleSubmitComment = (postId: string) => {
     if (!commentText.trim()) return;
     const message = commentText.trim();
+    const parentId = replyingTo && replyingTo.postId === postId ? replyingTo.id : undefined;
 
     startTransition(async () => {
-      const optimistic: WishReply = { name: adminName, message, isAdmin: true, createdAt: new Date() };
-      setPosts((prev) => prev.map((p) => p.id === postId ? { ...p, replies: [...p.replies, optimistic] } : p));
+      const optimistic: WishReply = {
+        id: `temp-${Date.now()}`,
+        wishId: postId,
+        parentId: parentId || null,
+        name: adminName,
+        message,
+        isAdmin: true,
+        createdAt: new Date(),
+      };
+      setPosts((prev) =>
+        prev.map((p) =>
+          p.id === postId ? { ...p, replies: [...p.replies, optimistic] } : p
+        )
+      );
       setCommentText("");
       setActiveCommentId(null);
+      setReplyingTo(null);
 
-      const res = await addWishReply(postId, adminName, message, true);
+      const res = await addWishReply(postId, adminName, message, true, undefined, undefined, parentId);
       if (res.success) {
         toast.success("Balasan terkirim!");
       } else {
         toast.error("Gagal mengirim balasan");
-        setPosts((prev) => prev.map((p) => p.id === postId ? { ...p, replies: p.replies.filter((r) => r !== optimistic) } : p));
+        setPosts((prev) =>
+          prev.map((p) =>
+            p.id === postId ? { ...p, replies: p.replies.filter((r) => r.id !== optimistic.id) } : p
+          )
+        );
       }
     });
   };
@@ -309,7 +439,16 @@ export function AdminWishView({ wishes, adminName }: AdminWishViewProps) {
                 <div className="flex items-center gap-4">
                   <HeartButton isLiked={post.isLiked} onClick={() => handleToggleLike(post.id)} />
                   <button
-                    onClick={() => { setActiveCommentId(activeCommentId === post.id ? null : post.id); setCommentText(""); }}
+                    onClick={() => {
+                      if (activeCommentId === post.id) {
+                        setActiveCommentId(null);
+                        setReplyingTo(null);
+                      } else {
+                        setActiveCommentId(post.id);
+                        setReplyingTo(null);
+                      }
+                      setCommentText("");
+                    }}
                     className="cursor-pointer select-none"
                   >
                     <MessageCircle className="h-[26px] w-[26px] text-foreground" strokeWidth={2} />
@@ -330,25 +469,19 @@ export function AdminWishView({ wishes, adminName }: AdminWishViewProps) {
 
               {/* Comments */}
               {post.replies.length > 0 && (
-                <div className="px-4 space-y-2.5 pb-2">
-                  {post.replies.map((reply, rIdx) => (
-                    <div key={rIdx} className="flex gap-2 items-start">
-                      <Avatar name={reply.name} size="sm" />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs font-sans leading-relaxed">
-                          <span className={cn("font-bold mr-1.5", reply.isAdmin ? "text-foreground/80" : "text-foreground")}>
-                            {reply.name.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}
-                          </span>
-                          {reply.isAdmin && (
-                            <span className="text-[8px] font-extrabold bg-foreground/10 text-foreground/50 px-1.5 py-0.5 rounded-full mr-1.5">
-                              ✓
-                            </span>
-                          )}
-                          <span className="text-foreground/80 font-normal">{reply.message}</span>
-                        </p>
-                        <p className="text-[10px] text-foreground/35 font-sans mt-0.5">{formatRelativeTime(reply.createdAt)}</p>
-                      </div>
-                    </div>
+                <div className="px-4 pb-2">
+                  {buildReplyTree(post.replies).map((reply, rIdx) => (
+                    <AdminReplyNode
+                      key={reply.id || `reply-${rIdx}`}
+                      node={reply}
+                      depth={0}
+                      coupleHandle={adminName}
+                      postId={post.id}
+                      onReplyClick={(replyId, replyName, postId) => {
+                        setActiveCommentId(postId);
+                        setReplyingTo({ id: replyId, name: replyName, postId });
+                      }}
+                    />
                   ))}
                 </div>
               )}
@@ -362,26 +495,41 @@ export function AdminWishView({ wishes, adminName }: AdminWishViewProps) {
 
               {/* Comment Input */}
               {activeCommentId === post.id && (
-                <div className="flex items-center gap-2.5 px-4 py-2 border-t border-foreground/8">
-                  <Avatar name={adminName} size="sm" />
-                  <div className="flex-1 flex items-center gap-2 bg-foreground/5 rounded-full px-3.5 py-2">
-                    <input
-                      type="text"
-                      value={commentText}
-                      onChange={(e) => setCommentText(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && handleSubmitComment(post.id)}
-                      placeholder={`Balas sebagai ${adminName}...`}
-                      disabled={isPending}
-                      autoFocus
-                      className="flex-1 bg-transparent text-xs text-foreground placeholder:text-foreground/35 focus:outline-none font-sans min-w-0"
-                    />
-                    <button
-                      onClick={() => handleSubmitComment(post.id)}
-                      disabled={!commentText.trim() || isPending}
-                      className="text-[11px] font-extrabold text-foreground/70 hover:text-foreground disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed shrink-0 font-sans"
-                    >
-                      Kirim
-                    </button>
+                <div className="flex flex-col border-t border-foreground/8">
+                  {replyingTo && replyingTo.postId === post.id && (
+                    <div className="flex items-center justify-between px-4 py-1.5 bg-foreground/[0.03] border-b border-foreground/5 animate-in slide-in-from-bottom-1 duration-150 shrink-0">
+                      <p className="text-[10px] text-foreground/50 font-sans">
+                        Membalas <span className="font-bold text-primary">@{replyingTo.name}</span>
+                      </p>
+                      <button
+                        onClick={() => setReplyingTo(null)}
+                        className="text-foreground/40 hover:text-foreground cursor-pointer"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  )}
+                  <div className="flex items-center gap-2.5 px-4 py-2">
+                    <Avatar name={adminName} size="sm" />
+                    <div className="flex-1 flex items-center gap-2 bg-foreground/5 rounded-full px-3.5 py-2">
+                      <input
+                        type="text"
+                        value={commentText}
+                        onChange={(e) => setCommentText(e.target.value)}
+                        onKeyDown={(e) => e.key === "Enter" && handleSubmitComment(post.id)}
+                        placeholder={replyingTo && replyingTo.postId === post.id ? `Balas @${replyingTo.name}...` : `Balas sebagai ${adminName}...`}
+                        disabled={isPending}
+                        autoFocus
+                        className="flex-1 bg-transparent text-xs text-foreground placeholder:text-foreground/35 focus:outline-none font-sans min-w-0"
+                      />
+                      <button
+                        onClick={() => handleSubmitComment(post.id)}
+                        disabled={!commentText.trim() || isPending}
+                        className="text-[11px] font-extrabold text-foreground/70 hover:text-foreground disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed shrink-0 font-sans"
+                      >
+                        Kirim
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}

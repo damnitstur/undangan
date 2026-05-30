@@ -208,7 +208,7 @@ export function HeroSection({ guest, settings }: HeroSectionProps) {
   return (
     <section
       id="event"
-      className="min-h-svh relative flex flex-col items-center justify-between text-center px-4 py-6 text-foreground overflow-hidden"
+      className="min-h-svh relative flex flex-col items-center justify-between text-center px-4 text-foreground overflow-hidden"
     >
       <div className="absolute inset-0 -z-10 select-none overflow-hidden">
         <Image
@@ -221,7 +221,7 @@ export function HeroSection({ guest, settings }: HeroSectionProps) {
         <div className="absolute inset-0 bg-black/55" />
       </div>
       <div />
-      <div className="inline-flex items-center mt-2.5 bg-white/15 backdrop-blur-sm rounded-full p-1 relative z-10">
+      <div className="inline-flex items-center bg-white/15 backdrop-blur-sm rounded-full p-1 relative z-10">
         <button
           onClick={() => setActiveTab(0)}
           className={cn(
@@ -247,7 +247,7 @@ export function HeroSection({ guest, settings }: HeroSectionProps) {
       </div>
 
       {/* Cards grid */}
-      <div className="w-full text-left mt-6 max-w-md space-y-4">
+      <div className="w-full text-left max-w-md space-y-4">
         <h3 className="text-xl uppercase font-extrabold tracking-widest text-foreground block">
           {eventMonthYear}
         </h3>
@@ -405,7 +405,7 @@ export function HeroSection({ guest, settings }: HeroSectionProps) {
           </div>
         </div>
       </div>
-      <div className="w-full flex justify-center mt-6">
+      <div className="w-full flex justify-center">
         <Button
           onClick={handleRememberMe}
           className="relative overflow-hidden bg-primary hover:bg-primary/95 text-foreground font-bold py-3.5 px-8 rounded-full shadow-lg transition-all duration-300 hover:scale-[1.03] active:scale-97 flex items-center justify-center gap-2 text-xs sm:text-sm tracking-wider cursor-pointer h-auto"
@@ -414,7 +414,7 @@ export function HeroSection({ guest, settings }: HeroSectionProps) {
           <span>REMEMBER ME</span>
         </Button>
       </div>
-      <div className="w-full text-left max-w-md mt-6 mb-4">
+      <div className="w-full text-left max-w-md">
         <h1 className="text-6xl font-bold tracking-tighter text-foreground leading-none">
           The Long
         </h1>

@@ -151,12 +151,17 @@ export async function notifyAdminsOfRSVP(guestName: string, status: string) {
 // ─── TRIGGER: NOTIFIKASI BALASAN TAMU (WISH REPLY) ──────────────────────────
 
 export async function notifyGuestOfReply(guestId: string, replyName: string, message: string) {
+  console.log(`[Push Notification] notifyGuestOfReply dipicu untuk guestId: ${guestId}`);
   try {
     const subscriptions = await prisma.pushSubscription.findMany({
       where: { guestId },
     });
 
-    if (subscriptions.length === 0) return { success: true, count: 0 };
+    console.log(`[Push Notification] Ditemukan ${subscriptions.length} subscription untuk guestId: ${guestId}`);
+    if (subscriptions.length === 0) {
+      console.log(`[Push Notification] Batal kirim notifikasi karena tidak ada subscription aktif untuk guestId: ${guestId}`);
+      return { success: true, count: 0 };
+    }
 
     const payload = {
       title: "Ucapan Anda Dibalas! 💬",
@@ -172,6 +177,7 @@ export async function notifyGuestOfReply(guestId: string, replyName: string, mes
           { endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth },
           payload
         ).then(async (res) => {
+          console.log(`[Push Notification] Hasil kirim ke endpoint ${sub.endpoint.substring(0, 45)}...:`, res);
           if (res.success) {
             await prisma.pushSubscription.update({
               where: { id: sub.id },

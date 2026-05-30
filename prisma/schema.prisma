@@ -283,15 +283,19 @@ model Wish {
 }
 
 model WishReply {
-  id        String   @id @default(cuid())
+  id        String      @id @default(cuid())
   wishId    String
+  parentId  String?
   name      String
   message   String
-  isAdmin   Boolean  @default(false)
-  createdAt DateTime @default(now())
-  wish      Wish     @relation(fields: [wishId], references: [id], onDelete: Cascade)
+  isAdmin   Boolean     @default(false)
+  createdAt DateTime    @default(now())
+  wish      Wish        @relation(fields: [wishId], references: [id], onDelete: Cascade)
+  parent    WishReply?  @relation("ReplyToReply", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   WishReply[] @relation("ReplyToReply")
 
   @@index([wishId, createdAt])
+  @@index([parentId])
 }
 
 model Gift {

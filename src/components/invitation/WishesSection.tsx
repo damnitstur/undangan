@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useTransition, useRef } from "react";
 import Image from "next/image";
-import { Heart, MessageCircle, Bookmark, X, Lock, ChevronDown } from "lucide-react";
+import { Heart, MessageCircle, Bookmark, X, Lock, ChevronDown, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { addWishReply, toggleLikeWish } from "@/lib/actions/wishes";
 import { toast } from "sonner";
@@ -11,10 +11,13 @@ import { toast } from "sonner";
 
 interface WishReply {
   id?: string;
+  wishId?: string;
+  parentId?: string | null;
   name: string;
   message: string;
   isAdmin: boolean;
   createdAt: Date | string;
+  children?: WishReply[];
 }
 
 interface WishPost {
@@ -103,6 +106,113 @@ function formatLikes(n: number) {
   return n.toString();
 }
 
+// ─── Comment Tree Helper ──────────────────────────────────────────────────────
+
+function buildReplyTree(flatReplies: WishReply[]): WishReply[] {
+  const map: Record<string, WishReply & { children: WishReply[] }> = {};
+  const roots: WishReply[] = [];
+
+  // First pass: create mapping
+  flatReplies.forEach((reply) => {
+    if (reply.id) {
+      map[reply.id] = { ...reply, children: [] };
+    }
+  });
+
+  // Second pass: hook children to their parent, or push to roots if parent is not in the map
+  flatReplies.forEach((reply) => {
+    if (reply.id) {
+      const node = map[reply.id];
+      if (reply.parentId && map[reply.parentId]) {
+        map[reply.parentId].children.push(node);
+      } else {
+        roots.push(node);
+      }
+    } else {
+      // Optimistic or replies without ID are treated as root for now
+      roots.push({ ...reply, children: [] });
+    }
+  });
+
+  return roots;
+}
+
+// ─── Recursive Reply Node Component ───────────────────────────────────────────
+
+interface ReplyNodeProps {
+  node: WishReply;
+  depth: number;
+  coupleHandle: string;
+  hasRSVP: boolean;
+  onReplyClick: (replyId: string, replyName: string) => void;
+  parentName?: string;
+}
+
+function ReplyNode({ node, depth, coupleHandle, hasRSVP, onReplyClick, parentName }: ReplyNodeProps) {
+  const displayName = node.isAdmin ? coupleHandle : toTitleCase(node.name);
+  const avatarName = node.isAdmin ? coupleHandle : node.name;
+  
+  // Cap visual indentation at depth 1. Children at depth > 1 render inside depth 1 DOM container without extra indent.
+  const indentClass = depth === 1 ? "ml-6 pl-3 border-l border-foreground/10 mt-3" : depth > 1 ? "mt-3" : "mt-4";
+
+  return (
+    <div className={cn("flex flex-col gap-2", indentClass)}>
+      <div className="flex items-start gap-2.5">
+        <Avatar name={avatarName} size="xs" />
+        <div className="flex-1 min-w-0">
+          <p className="text-xs font-sans leading-relaxed">
+            <span className="font-bold text-foreground mr-1.5">{displayName}</span>
+            {node.isAdmin && (
+              <span className="text-[8px] font-extrabold bg-foreground/10 text-foreground/50 px-1.5 py-0.5 rounded-full mr-1.5 font-sans">✓</span>
+            )}
+            <span className="text-foreground/80 break-words">
+              {depth > 1 && parentName && (
+                <span className="text-xs font-bold text-primary mr-1">
+                  @{parentName}
+                </span>
+              )}
+              {node.message}
+            </span>
+          </p>
+          <div className="flex items-center gap-3 mt-1">
+            <span className="text-[10px] text-foreground/35 font-sans">{formatTime(node.createdAt)}</span>
+            {hasRSVP && node.id && !node.id.startsWith("temp-") && (
+              <button
+                onClick={() => onReplyClick(node.id!, displayName)}
+                className="text-[10px] font-bold text-foreground/45 hover:text-foreground cursor-pointer font-sans"
+              >
+                Balas
+              </button>
+            )}
+          </div>
+        </div>
+        
+        {/* Like per comment (Heart icon) */}
+        <div className="flex flex-col items-center gap-0.5 shrink-0 mt-0.5">
+          <Heart className="h-3.5 w-3.5 text-foreground/30 hover:text-rose-500 cursor-pointer transition-colors" strokeWidth={2} />
+        </div>
+      </div>
+
+      {/* Recursively render children */}
+      {node.children && node.children.length > 0 && (
+        <div className="space-y-3">
+          {node.children.map((child, cIdx) => (
+            <ReplyNode
+              key={child.id || `child-${cIdx}`}
+              node={child}
+              depth={depth + 1}
+              coupleHandle={coupleHandle}
+              hasRSVP={hasRSVP}
+              onReplyClick={onReplyClick}
+              parentName={displayName}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ─── Avatar ──────────────────────────────────────────────────────────────────
 
 function Avatar({ name, size = "md", hasStory = false }: { name: string; size?: "xs" | "sm" | "md" | "lg"; hasStory?: boolean }) {
@@ -144,14 +254,14 @@ interface CommentDrawerProps {
   hasRSVP: boolean;
   coupleHandle: string;
   onClose: () => void;
-  onAddReply: (postId: string, message: string) => void;
+  onAddReply: (postId: string, message: string, parentId?: string) => void;
   isPending: boolean;
   isVerified: boolean;
 }
 
 function CommentDrawer({ post, guest, hasRSVP, coupleHandle, onClose, onAddReply, isPending, isVerified }: CommentDrawerProps) {
   const [text, setText] = useState("");
-  const [showSub, setShowSub] = useState<Record<number, boolean>>({});
+  const [replyingTo, setReplyingTo] = useState<{ id: string; name: string } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -168,8 +278,9 @@ function CommentDrawer({ post, guest, hasRSVP, coupleHandle, onClose, onAddReply
 
   const handleSubmit = () => {
     if (!text.trim()) return;
-    onAddReply(post.id, text.trim());
+    onAddReply(post.id, text.trim(), replyingTo?.id);
     setText("");
+    setReplyingTo(null);
   };
 
   return (
@@ -217,41 +328,39 @@ function CommentDrawer({ post, guest, hasRSVP, coupleHandle, onClose, onAddReply
               <p className="text-xs text-foreground/20 font-sans mt-1">Jadilah yang pertama berkomentar</p>
             </div>
           ) : (
-            post.replies.map((reply, idx) => {
-              const displayName = reply.isAdmin ? coupleHandle : toTitleCase(reply.name);
-              const avatarName = reply.isAdmin ? coupleHandle : reply.name;
-              return (
-                <div key={idx} className="flex items-start gap-3">
-                  <Avatar name={avatarName} size="sm" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-sans leading-relaxed">
-                      <span className="font-bold text-foreground mr-1.5">{displayName}</span>
-                      {reply.isAdmin && (
-                        <span className="text-[8px] font-extrabold bg-foreground/10 text-foreground/50 px-1.5 py-0.5 rounded-full mr-1.5">✓</span>
-                      )}
-                      <span className="text-foreground/80">{reply.message}</span>
-                    </p>
-                    <div className="flex items-center gap-3 mt-1.5">
-                      <span className="text-[10px] text-foreground/35 font-sans">{formatTime(reply.createdAt)}</span>
-                      {hasRSVP && (
-                        <button className="text-[10px] font-bold text-foreground/45 hover:text-foreground cursor-pointer font-sans">
-                          Balas
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                  {/* Like per comment */}
-                  <div className="flex flex-col items-center gap-0.5 shrink-0">
-                    <Heart className="h-3.5 w-3.5 text-foreground/30" strokeWidth={2} />
-                  </div>
-                </div>
-              );
-            })
+            buildReplyTree(post.replies).map((reply, idx) => (
+              <ReplyNode
+                key={reply.id || `reply-${idx}`}
+                node={reply}
+                depth={0}
+                coupleHandle={coupleHandle}
+                hasRSVP={hasRSVP}
+                onReplyClick={(id, name) => {
+                  setReplyingTo({ id, name });
+                  inputRef.current?.focus();
+                }}
+              />
+            ))
           )}
         </div>
 
         {/* Bottom: emoji row + input */}
         <div className="shrink-0 border-t border-foreground/8 pb-safe">
+          {/* Replying banner */}
+          {replyingTo && (
+            <div className="flex items-center justify-between px-5 py-2 bg-foreground/[0.03] border-b border-foreground/5 shrink-0 animate-in slide-in-from-bottom-2 duration-200">
+              <p className="text-[10px] text-foreground/50 font-sans">
+                Membalas <span className="font-bold text-primary">@{replyingTo.name}</span>
+              </p>
+              <button
+                onClick={() => setReplyingTo(null)}
+                className="text-foreground/40 hover:text-foreground cursor-pointer"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </div>
+          )}
+
           {/* Quick emoji */}
           <div className="flex items-center justify-between px-5 py-2.5 border-b border-foreground/5">
             {QUICK_EMOJIS.map((emoji) => (
@@ -282,7 +391,7 @@ function CommentDrawer({ post, guest, hasRSVP, coupleHandle, onClose, onAddReply
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
-                  placeholder="Tulis doa dan ucapan..."
+                  placeholder={replyingTo ? `Balas @${replyingTo.name}...` : "Tulis doa dan ucapan..."}
                   disabled={isPending}
                   className="flex-1 bg-transparent text-xs text-foreground placeholder:text-foreground/30 focus:outline-none font-sans min-w-0"
                 />
@@ -290,9 +399,16 @@ function CommentDrawer({ post, guest, hasRSVP, coupleHandle, onClose, onAddReply
                   <button
                     onClick={handleSubmit}
                     disabled={isPending}
-                    className="text-[11px] font-extrabold text-primary disabled:opacity-40 cursor-pointer shrink-0 font-sans"
+                    className="text-[11px] font-extrabold text-primary disabled:opacity-40 cursor-pointer shrink-0 font-sans flex items-center gap-1"
                   >
-                    Kirim
+                    {isPending ? (
+                      <>
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                        <span>Kirim...</span>
+                      </>
+                    ) : (
+                      <span>Kirim</span>
+                    )}
                   </button>
                 )}
               </div>
@@ -345,7 +461,13 @@ export function WishesSection({ guest, settings, initialWishes, hasRSVP, isVerif
         isLiked: likedIds.includes(w.id),
         isSaved: false,
         replies: (w.replies ?? []).map((r: any) => ({
-          id: r.id, name: r.name, message: r.message, isAdmin: r.isAdmin ?? false, createdAt: r.createdAt,
+          id: r.id, 
+          wishId: r.wishId,
+          parentId: r.parentId,
+          name: r.name, 
+          message: r.message, 
+          isAdmin: r.isAdmin ?? false, 
+          createdAt: r.createdAt,
         })),
       })));
     }
@@ -411,18 +533,36 @@ export function WishesSection({ guest, settings, initialWishes, hasRSVP, isVerif
     setPosts((prev) => prev.map((p) => p.id === id ? { ...p, isSaved: !p.isSaved } : p));
   };
 
-  const handleAddReply = (postId: string, message: string) => {
+  const handleAddReply = (postId: string, message: string, parentId?: string) => {
     if (!guest) return;
     const name = guest.name || "Tamu Undangan";
 
     startTransition(async () => {
-      const optimistic: WishReply = { name, message, isAdmin: false, createdAt: new Date() };
-      setPosts((prev) => prev.map((p) => p.id === postId ? { ...p, replies: [...p.replies, optimistic] } : p));
+      const optimistic: WishReply = {
+        id: `temp-${Date.now()}`,
+        wishId: postId,
+        parentId: parentId || null,
+        name,
+        message,
+        isAdmin: false,
+        createdAt: new Date(),
+      };
+      setPosts((prev) =>
+        prev.map((p) =>
+          p.id === postId ? { ...p, replies: [...p.replies, optimistic] } : p
+        )
+      );
 
-      const res = await addWishReply(postId, name, message, false, guest.id, guest.slug);
-      if (!res.success) {
-        toast.error("Gagal mengirim komentar");
-        setPosts((prev) => prev.map((p) => p.id === postId ? { ...p, replies: p.replies.filter((r) => r !== optimistic) } : p));
+      const res = await addWishReply(postId, name, message, false, guest.id, guest.slug, parentId);
+      if (res.success) {
+        toast.success("Komentar berhasil terkirim!");
+      } else {
+        toast.error(res.error || "Gagal mengirim komentar");
+        setPosts((prev) =>
+          prev.map((p) =>
+            p.id === postId ? { ...p, replies: p.replies.filter((r) => r.id !== optimistic.id) } : p
+          )
+        );
       }
     });
   };

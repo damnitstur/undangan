@@ -122,7 +122,8 @@ export async function addWishReply(
   message: string,
   isAdmin: boolean = false,
   guestId?: string,
-  slug?: string
+  slug?: string,
+  parentId?: string
 ) {
   if (!wishId || !name.trim() || !message.trim()) {
     return { success: false, error: "Data tidak lengkap" };
@@ -154,9 +155,20 @@ export async function addWishReply(
       name = guest.name; // Enforce nama asli dari database
     }
 
+    if (parentId) {
+      const parentReply = await prisma.wishReply.findUnique({
+        where: { id: parentId },
+        select: { wishId: true },
+      });
+      if (!parentReply || parentReply.wishId !== wishId) {
+        return { success: false, error: "Akses ditolak: Komentar induk tidak valid" };
+      }
+    }
+
     const reply = await prisma.wishReply.create({
       data: {
         wishId,
+        parentId: parentId || null,
         name,
         message,
         isAdmin,
@@ -176,11 +188,15 @@ export async function addWishReply(
       select: { guestId: true },
     });
 
+    console.log(`[Push Notification] Mencari pembuat ucapan asli untuk wishId: ${wishId}. Hasil:`, originalWish);
+
     if (originalWish?.guestId) {
       // Pemicuan notifikasi push ke perangkat Tamu secara asinkronus
       notifyGuestOfReply(originalWish.guestId, name, message).catch((err) => {
         console.error("Gagal mengirim notifikasi push ke Tamu:", err);
       });
+    } else {
+      console.log(`[Push Notification] Batal memicu notifikasi balasan karena originalWish.guestId bernilai null atau undefined`);
     }
 
     return { success: true, data: reply };
@@ -278,6 +294,7 @@ function getMockWishesWithReplies() {
         {
           id: `mock-reply-${w.id}`,
           wishId: w.id,
+          parentId: null as string | null,
           name: "Admin",
           message: "Aamiin YRA, terima kasih banyak atas doa restu dan kehadirannya ya!",
           isAdmin: true,
