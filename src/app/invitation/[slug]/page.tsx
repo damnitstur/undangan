@@ -111,7 +111,7 @@ export default async function InvitationPage({
         guest={guest}
         settings={staticSettings}
         initialWishes={mockWeddingData.wishes as any[]}
-        hasRSVP={false}
+        initialRSVP={null}
       />
     );
   }
