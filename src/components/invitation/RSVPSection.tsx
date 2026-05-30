@@ -5,6 +5,7 @@ import { Mail, Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { submitRSVP } from "@/lib/actions/rsvp";
 import { submitWish } from "@/lib/actions/wishes";
+import { PushNotificationRegister } from "./PushNotificationRegister";
 import { cn } from "@/lib/utils";
 
 // Import shadcn UI components
@@ -18,6 +19,8 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  SelectGroup,
+  SelectLabel
 } from "@/components/ui/select";
 
 interface RSVPSectionProps {
@@ -134,7 +137,7 @@ export function RSVPSection({
 
           {rsvp && !isEditing ? (
             /* Tampilan jika sudah mengisi (Success Card) */
-            <div className="bg-primary-foreground/40 backdrop-blur-md rounded-3xl p-6 border border-foreground/5 space-y-6 text-left max-w-sm mx-auto shadow-lg animate-in fade-in duration-300">
+            <div className="bg-card rounded-3xl p-6 border space-y-6 text-left max-w-sm mx-auto shadow-lg animate-in fade-in duration-300">
               <div className="flex items-center gap-3">
                 <div className="h-10 w-10 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-500">
                   <Check className="h-5 w-5 stroke-[2.5]" />
@@ -148,43 +151,19 @@ export function RSVPSection({
                   </p>
                 </div>
               </div>
-
-              <div className="space-y-4 bg-primary-foreground/30 rounded-2xl p-4 border border-foreground/5 text-sm font-sans">
-                <div className="flex justify-between items-center py-1 border-b border-foreground/5">
-                  <span className="text-foreground/60 text-xs font-semibold">Nama Tamu</span>
-                  <span className="font-bold text-foreground">{guest?.name || rsvp.name}</span>
-                </div>
-                <div className="flex justify-between items-center py-1 border-b border-foreground/5">
-                  <span className="text-foreground/60 text-xs font-semibold">Kehadiran</span>
-                  <span className={cn(
-                    "px-3 py-1 rounded-full text-xs font-bold",
-                    rsvp.status === "HADIR"
-                      ? "bg-emerald-500/10 text-emerald-500"
-                      : "bg-rose-500/10 text-rose-500"
-                  )}>
-                    {rsvp.status === "HADIR" ? "Akan Hadir" : "Berhalangan"}
-                  </span>
-                </div>
-                {rsvp.status === "HADIR" && (
-                  <div className="flex justify-between items-center py-1 border-b border-foreground/5">
-                    <span className="text-foreground/60 text-xs font-semibold">Jumlah Pax</span>
-                    <span className="font-bold text-foreground">{rsvp.guestsCount} orang</span>
-                  </div>
-                )}
-                {rsvp.notes && (
-                  <div className="space-y-1 py-1">
-                    <span className="text-foreground/60 text-xs font-semibold block">Doa &amp; Ucapan</span>
-                    <p className="italic text-foreground/80 text-xs bg-foreground/5 rounded-xl p-3 border border-foreground/5 leading-relaxed">
-                      "{rsvp.notes}"
-                    </p>
-                  </div>
-                )}
+              {/* Push Notification Opt-in for Guest */}
+              <div className="pt-4.5 border-t  space-y-2">
+                <p className="text-[10px] text-foreground/50 font-sans text-center leading-relaxed">
+                  Aktifkan notifikasi pengingat!
+                </p>
+                <PushNotificationRegister role="GUEST" guestId={guest?.id} className="w-full" />
               </div>
 
               <Button
                 type="button"
                 onClick={() => setIsEditing(true)}
-                className="w-full bg-primary hover:bg-primary/95 text-foreground font-bold py-4 px-6 rounded-full transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer text-xs shadow-sm h-auto"
+                size='lg'
+                className="w-full"
               >
                 Sunting Kehadiran
               </Button>
@@ -206,7 +185,7 @@ export function RSVPSection({
                   type="text"
                   value={guest?.name || ""}
                   disabled
-                  className="w-full bg-primary-foreground text-foreground border-none rounded-full px-5 py-6 text-sm font-medium focus-visible:ring-0 disabled:opacity-100 disabled:cursor-not-allowed"
+                  className="w-full"
                 />
               </div>
 
@@ -220,10 +199,10 @@ export function RSVPSection({
                     type="button"
                     onClick={() => setRsvpStatus("HADIR")}
                     className={cn(
-                      "py-6 px-6 rounded-full text-sm font-bold border transition-all duration-300 cursor-pointer shadow-sm h-auto",
+                      "rounded-full text-sm font-bold border transition-all duration-300 cursor-pointer shadow-sm",
                       rsvpStatus === "HADIR"
                         ? "bg-primary hover:bg-primary/90 text-foreground border-primary"
-                        : "bg-primary-foreground text-foreground hover:bg-primary-foreground/90 border-transparent"
+                        : "bg-foreground text-background hover:bg-primary-foreground/90 border-transparent"
                     )}
                   >
                     Saya hadir
@@ -232,10 +211,10 @@ export function RSVPSection({
                     type="button"
                     onClick={() => setRsvpStatus("TIDAK_HADIR")}
                     className={cn(
-                      "py-6 px-6 rounded-full text-sm font-bold border transition-all duration-300 cursor-pointer shadow-sm h-auto",
+                      "rounded-full text-sm font-bold border transition-all duration-300 cursor-pointer shadow-sm",
                       rsvpStatus === "TIDAK_HADIR"
                         ? "bg-primary hover:bg-primary/90 text-foreground border-primary"
-                        : "bg-primary-foreground text-foreground hover:bg-primary-foreground/90 border-transparent"
+                        : "bg-foreground text-background hover:bg-primary-foreground/90 border-transparent"
                     )}
                   >
                     Berhalangan
@@ -253,14 +232,17 @@ export function RSVPSection({
                     value={rsvpCount.toString()}
                     onValueChange={(value) => setRsvpCount(parseInt(value))}
                   >
-                    <SelectTrigger className="w-full bg-primary-foreground text-foreground border-none rounded-full px-5 py-6 text-sm font-medium focus:ring-0 cursor-pointer h-auto [&>span]:flex [&>span]:items-center [&>svg]:text-foreground/50 [&>svg]:h-4 [&>svg]:w-4">
+                    <SelectTrigger className="w-full">
                       <SelectValue placeholder="Pilih jumlah pax" />
                     </SelectTrigger>
-                    <SelectContent className="bg-primary-foreground border border-foreground/10 rounded-2xl shadow-xl text-foreground">
-                      <SelectItem value="1" className="cursor-pointer focus:/5 focus:text-foreground font-medium">1 orang</SelectItem>
-                      <SelectItem value="2" className="cursor-pointer focus:/5 focus:text-foreground font-medium">2 orang</SelectItem>
-                      <SelectItem value="3" className="cursor-pointer focus:/5 focus:text-foreground font-medium">3 orang</SelectItem>
-                      <SelectItem value="4" className="cursor-pointer focus:/5 focus:text-foreground font-medium">4 orang</SelectItem>
+                    <SelectContent>
+                      <SelectGroup>
+                        <SelectLabel>jumlah tamu</SelectLabel>
+                        <SelectItem value="1">1 orang</SelectItem>
+                        <SelectItem value="2">2 orang</SelectItem>
+                        <SelectItem value="3">3 orang</SelectItem>
+                        <SelectItem value="4">4 orang</SelectItem>
+                      </SelectGroup>
                     </SelectContent>
                   </Select>
                 </div>
@@ -275,7 +257,7 @@ export function RSVPSection({
                   value={rsvpNotes}
                   onChange={(e) => setRsvpNotes(e.target.value)}
                   placeholder="Tulis ucapan selamat & doa restu Anda..."
-                  className="w-full bg-primary-foreground text-foreground border-none rounded-3xl p-5 text-sm min-h-[120px] focus-visible:ring-0 placeholder:text-foreground/40 font-sans"
+                  className="w-full"
                 />
               </div>
 
@@ -284,7 +266,8 @@ export function RSVPSection({
                 <Button
                   type="submit"
                   disabled={isPending}
-                  className="w-full bg-primary hover:bg-primary/90 text-foreground font-bold py-6 px-6 rounded-full transition-all duration-300 hover:scale-[1.01] active:scale-99 flex items-center justify-center gap-2 cursor-pointer text-sm shadow-md h-auto"
+                  className="w-full bg-primary"
+                  size="lg"
                 >
                   {isPending ? (
                     <span className="flex items-center gap-1.5">
@@ -321,7 +304,7 @@ export function RSVPSection({
 
       {/* 3. Amplop Digital Gifts Section */}
       {settings.gifts?.length > 0 && (
-        <section className=" py-16 px-6 text-foreground text-center border-t border-primary-foreground/5">
+        <section className=" py-16 px-6 text-foreground text-center border-t ">
           <div className="max-w-md mx-auto space-y-8">
 
             {/* Title Block */}
@@ -339,7 +322,7 @@ export function RSVPSection({
               {settings.gifts.map((item: any) => (
                 <div
                   key={item.id}
-                  className="bg-primary-foreground rounded-3xl p-5 flex flex-col justify-between items-center text-center shadow-lg border border-primary-foreground/5 space-y-4 min-h-[190px]"
+                  className="bg-card rounded-3xl p-5 flex flex-col justify-between items-center text-center shadow-lg border border-primary-foreground/5 space-y-4 min-h-[190px]"
                 >
                   <span className="text-[9px] uppercase font-extrabold tracking-widest px-3 py-1  text-foreground rounded-full">
                     Bank

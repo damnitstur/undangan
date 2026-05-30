@@ -111,7 +111,7 @@ export function InvitationClient({
         <>
           <div className='h-dvh relative overflow-x-hidden min-h-dvh'>
             <HeroIntroSection settings={settings} />
-            <HeroSection settings={settings} invitation={invitation} timeLeft={timeLeft} />
+            <HeroSection guest={guest} settings={settings} invitation={invitation} timeLeft={timeLeft} />
             <LocationSection settings={settings} invitation={invitation} />
             <MomentSection settings={settings} invitation={invitation} />
             <RSVPSection guest={guest} settings={settings} invitation={invitation} rsvp={rsvp} onRSVPChange={setRsvp} />

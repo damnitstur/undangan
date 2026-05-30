@@ -5,6 +5,7 @@ import { WishSchema } from "@/lib/validations/schemas";
 import { getDefaultInvitation } from "./settings";
 import { revalidateTag as nextRevalidateTag, revalidatePath } from "next/cache";
 const revalidateTag = nextRevalidateTag as any;
+import { notifyGuestOfReply } from "./push";
 
 // ─── READ ──────────────────────────────────────────────────────────────────
 
@@ -128,6 +129,19 @@ export async function addWishReply(
     revalidatePath("/invitation/[slug]");
     if (isAdmin) {
       revalidatePath("/invitation/admin");
+    }
+
+    // Cari pembuat ucapan asli untuk dikirimi notifikasi push
+    const originalWish = await prisma.wish.findUnique({
+      where: { id: wishId },
+      select: { guestId: true },
+    });
+
+    if (originalWish?.guestId) {
+      // Pemicuan notifikasi push ke perangkat Tamu secara asinkronus
+      notifyGuestOfReply(originalWish.guestId, name, message).catch((err) => {
+        console.error("Gagal mengirim notifikasi push ke Tamu:", err);
+      });
     }
 
     return { success: true, data: reply };

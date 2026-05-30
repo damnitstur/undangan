@@ -1,14 +1,16 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import { Bell, Check, Calendar } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import LiquidGlass from "liquid-glass-react";
+import { saveSubscription } from "@/lib/actions/push";
 
 interface HeroSectionProps {
+  guest?: any;
   settings: any;
   invitation?: any;
   timeLeft?: {
@@ -19,11 +21,119 @@ interface HeroSectionProps {
   };
 }
 
-export function HeroSection({ settings }: HeroSectionProps) {
+// Mengubah string base64 VAPID key ke format Uint8Array untuk PushManager
+function urlBase64ToUint8Array(base64String: string) {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
+export function HeroSection({ guest, settings }: HeroSectionProps) {
   const [activeTab, setActiveTab] = useState(0); // 0: Akad, 1: Resepsi
-  const [alarm1Active, setAlarm1Active] = useState(true);
+  const [alarm1Active, setAlarm1Active] = useState(false);
   const [alarm2Active, setAlarm2Active] = useState(false);
-  const [calendarActive, setCalendarActive] = useState(true);
+  const [calendarActive, setCalendarActive] = useState(false);
+
+  // Cek apakah permission sudah disetujui sebelumnya, jika ya aktifkan toggle secara visual
+  useEffect(() => {
+    if ("Notification" in window && Notification.permission === "granted") {
+      setAlarm1Active(true);
+      setCalendarActive(true);
+    }
+  }, []);
+
+  // Helper untuk melakukan pendaftaran Web Push
+  const triggerPushSubscription = async (onSuccess: () => void, onError: () => void) => {
+    if (!("serviceWorker" in navigator && "PushManager" in window)) {
+      toast.error("Perangkat/browser Anda tidak mendukung Notifikasi Push.");
+      onError();
+      return;
+    }
+
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") {
+        toast.error("Izin notifikasi ditolak oleh pengguna.");
+        onError();
+        return;
+      }
+
+      const registration = await navigator.serviceWorker.register("/sw.js");
+      await navigator.serviceWorker.ready;
+
+      const publicVapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+      if (!publicVapidKey) {
+        throw new Error("Kunci publik VAPID tidak ditemukan.");
+      }
+
+      const subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(publicVapidKey),
+      });
+
+      const userAgent = navigator.userAgent;
+      const res = await saveSubscription(
+        JSON.parse(JSON.stringify(subscription)),
+        "GUEST",
+        guest?.id,
+        userAgent
+      );
+
+      if (res.success) {
+        toast.success("Pengingat diaktifkan! 🔔");
+        onSuccess();
+      } else {
+        throw new Error(res.error || "Gagal menyimpan subscription.");
+      }
+    } catch (error: any) {
+      console.error("Gagal mengaktifkan push:", error);
+      toast.error(error.message || "Gagal mengaktifkan pengingat notifikasi.");
+      onError();
+    }
+  };
+
+  const handleToggleAlarm1 = async () => {
+    if (!alarm1Active) {
+      await triggerPushSubscription(
+        () => setAlarm1Active(true),
+        () => setAlarm1Active(false)
+      );
+    } else {
+      setAlarm1Active(false);
+      toast.success("Pengingat Akad dinonaktifkan.");
+    }
+  };
+
+  const handleToggleAlarm2 = async () => {
+    if (!alarm2Active) {
+      await triggerPushSubscription(
+        () => setAlarm2Active(true),
+        () => setAlarm2Active(false)
+      );
+    } else {
+      setAlarm2Active(false);
+      toast.success("Pengingat Resepsi dinonaktifkan.");
+    }
+  };
+
+  const handleToggleCalendar = async () => {
+    if (!calendarActive) {
+      await triggerPushSubscription(
+        () => setCalendarActive(true),
+        () => setCalendarActive(false)
+      );
+    } else {
+      setCalendarActive(false);
+      toast.success("Pengingat Kalender dinonaktifkan.");
+    }
+  };
 
   // Day list scrolling and snapping logic
   const scrollContainerRef = React.useRef<HTMLDivElement>(null);
@@ -117,7 +227,7 @@ export function HeroSection({ settings }: HeroSectionProps) {
           className={cn(
             "px-6 py-2 text-xs font-semibold rounded-full transition-colors duration-300 cursor-pointer relative",
             activeTab === 0
-              ? "bg-primary-foreground text-foreground font-bold"
+              ? "bg-primary text-foreground font-bold"
               : "text-foreground/60 hover:text-foreground"
           )}
         >
@@ -128,7 +238,7 @@ export function HeroSection({ settings }: HeroSectionProps) {
           className={cn(
             "px-6 py-2 text-xs font-semibold rounded-full transition-colors duration-300 cursor-pointer relative",
             activeTab === 1
-              ? "bg-primary-foreground text-foreground font-bold"
+              ? "bg-primary text-foreground font-bold"
               : "text-foreground/60 hover:text-foreground"
           )}
         >
@@ -156,7 +266,7 @@ export function HeroSection({ settings }: HeroSectionProps) {
                   <div className="flex justify-end w-full">
                     <button
                       type="button"
-                      onClick={() => setAlarm1Active(!alarm1Active)}
+                      onClick={handleToggleAlarm1}
                       className={cn(
                         "w-8 h-4.5 rounded-full p-0.5 transition-colors duration-300 cursor-pointer flex items-center shadow-inner",
                         alarm1Active ? "bg-primary-foreground" : "bg-primary-foreground/20"
@@ -166,8 +276,8 @@ export function HeroSection({ settings }: HeroSectionProps) {
                         className={cn(
                           "w-3.5 h-3.5 rounded-full shadow transform transition-all duration-300",
                           alarm1Active
-                            ? "bg-foreground translate-x-3.5 scale-100"
-                            : "bg-primary-foreground translate-x-0 scale-90"
+                            ? "bg-background translate-x-3.5 scale-100"
+                            : "bg-foreground translate-x-0 scale-90"
                         )}
                       />
                     </button>
@@ -198,7 +308,7 @@ export function HeroSection({ settings }: HeroSectionProps) {
                   <div className="flex justify-end w-full">
                     <button
                       type="button"
-                      onClick={() => setAlarm2Active(!alarm2Active)}
+                      onClick={handleToggleAlarm2}
                       className={cn(
                         "w-8 h-4.5 rounded-full p-0.5 transition-colors duration-300 cursor-pointer flex items-center shadow-inner",
                         alarm2Active ? "bg-primary-foreground" : "bg-primary-foreground/20"
@@ -208,8 +318,8 @@ export function HeroSection({ settings }: HeroSectionProps) {
                         className={cn(
                           "w-3.5 h-3.5 rounded-full shadow transform transition-all duration-300",
                           alarm2Active
-                            ? "bg-foreground translate-x-3.5 scale-100"
-                            : "bg-primary-foreground translate-x-0 scale-90"
+                            ? "bg-background translate-x-3.5 scale-100"
+                            : "bg-foreground translate-x-0 scale-90"
                         )}
                       />
                     </button>
@@ -242,7 +352,7 @@ export function HeroSection({ settings }: HeroSectionProps) {
                   <Calendar className="h-4.5 w-4.5 text-foreground/80" />
                   <button
                     type="button"
-                    onClick={() => setCalendarActive(!calendarActive)}
+                    onClick={handleToggleCalendar}
                     className={cn(
                       "w-8 h-4.5 rounded-full p-0.5 transition-colors duration-300 cursor-pointer flex items-center shadow-inner",
                       calendarActive ? "bg-primary-foreground" : "bg-primary-foreground/20"
@@ -252,8 +362,8 @@ export function HeroSection({ settings }: HeroSectionProps) {
                       className={cn(
                         "w-3.5 h-3.5 rounded-full shadow transform transition-all duration-300",
                         calendarActive
-                          ? "bg-foreground translate-x-3.5 scale-100"
-                          : "bg-primary-foreground translate-x-0 scale-90"
+                          ? "bg-background translate-x-3.5 scale-100"
+                          : "bg-foreground translate-x-0 scale-90"
                       )}
                     />
                   </button>

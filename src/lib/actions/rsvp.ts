@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { RSVPSchema } from "@/lib/validations/schemas";
 import { getDefaultInvitation } from "./settings";
 import { revalidatePath } from "next/cache";
+import { notifyAdminsOfRSVP } from "./push";
 
 export async function getRSVPs() {
   try {
@@ -54,6 +55,13 @@ export async function submitRSVP(guestId: string, data: any) {
         invitationId: invitation.id,
       },
     });
+
+    // Memicu notifikasi native ke HP/device Admin secara asinkronus (tidak memblokir flow utama tamu)
+    if (status === "HADIR" || status === "TIDAK_HADIR") {
+      notifyAdminsOfRSVP(name, status).catch((err) => {
+        console.error("Gagal mengirim notifikasi push ke Admin:", err);
+      });
+    }
 
     // Also update guest state if needed (or keep it sync via relation)
     revalidatePath("/admin/rsvp");

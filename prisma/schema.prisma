@@ -230,18 +230,19 @@ model Story {
 }
 
 model Guest {
-  id             String        @id @default(cuid())
+  id             String             @id @default(cuid())
   invitationId   String
   name           String
-  slug           String        @unique
+  slug           String             @unique
   whatsappNumber String?
-  category       GuestCategory @default(TEMAN)
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
-  invitation     Invitation    @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  category       GuestCategory      @default(TEMAN)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  invitation     Invitation         @relation(fields: [invitationId], references: [id], onDelete: Cascade)
   rsvp           RSVP?
   wish           Wish?
   visitLogs      VisitLog[]
+  pushSubscriptions PushSubscription[]
 
   @@unique([invitationId, slug])
   @@index([invitationId])
@@ -327,4 +328,26 @@ model AuditLog {
   userId      String
   createdAt   DateTime @default(now())
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PushSubscription {
+  id         String    @id @default(cuid())
+  endpoint   String    @unique
+  p256dh     String
+  auth       String
+
+  role       String    @default("GUEST")
+  isAdmin    Boolean   @default(false)
+  guestId    String?
+
+  userAgent  String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  lastUsedAt DateTime?
+
+  guest      Guest?    @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  @@index([role])
+  @@index([isAdmin])
+  @@index([guestId])
 }

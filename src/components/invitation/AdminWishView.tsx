@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { addWishReply } from "@/lib/actions/wishes";
 import { toast } from "sonner";
 import { signOut } from "next-auth/react";
+import { PushNotificationRegister } from "./PushNotificationRegister";
 
 interface WishReply {
   id?: string;
@@ -174,8 +175,16 @@ export function AdminWishView({ wishes, adminName }: AdminWishViewProps) {
         </div>
       </div>
 
+      {/* ── Push Notification Banner ── */}
+      <div className="max-w-md mx-auto p-4 border-b border-foreground/10 bg-primary-foreground/10 rounded-2xl mt-4 shadow-sm">
+        <p className="text-[10px] text-foreground/50 font-sans mb-3 text-center leading-relaxed">
+          Aktifkan notifikasi push di HP/perangkat ini agar Anda berbunyi secara native saat ada tamu baru mengisi RSVP!
+        </p>
+        <PushNotificationRegister role="ADMIN" className="w-full" />
+      </div>
+
       {/* ── Posts Feed ── */}
-      <div className="max-w-md mx-auto divide-y divide-foreground/8">
+      <div className="max-w-md mx-auto divide-y divide-foreground/8 mt-2">
         {posts.length > 0 ? (
           posts.map((post) => (
             <article key={post.id} className="pb-2">
