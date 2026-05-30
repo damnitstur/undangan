@@ -21,7 +21,7 @@ const navItems: NavItem[] = [
 
 
 const NAV_HEIGHT = 64;
-const NAV_BOTTOM = 24;
+const NAV_BOTTOM = 120;
 const NAV_TOP = `calc(100vh - ${NAV_BOTTOM + NAV_HEIGHT / 2}px)`;
 
 export function BottomNav() {
@@ -71,13 +71,12 @@ export function BottomNav() {
       padding="0"
       mode="standard"
       mouseContainer={containerRef}
-      // style={{
-      //   position: "fixed",
-      //   top: NAV_TOP,
-      //   left: "50%",
-      //   zIndex: 40,
-      // }}
-      className="fixed top-10 left-[-50%] z-[50]"
+      style={{
+        position: "fixed",
+        top: NAV_TOP,
+        left: "50%",
+        zIndex: 40,
+      }}
     >
       <div
         className="flex items-center rounded-[32px] px-1.5 bg-white/10"

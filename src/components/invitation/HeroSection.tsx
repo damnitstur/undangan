@@ -159,7 +159,7 @@ export function HeroSection({ settings }: HeroSectionProps) {
                 aberrationIntensity={2}
                 elasticity={0.25}
                 style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%" }}
-                className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none cursor-pointer bg-white/10"
+                className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none cursor-pointer"
               >
                 <div className="w-full h-full flex flex-col justify-between text-primary-foreground p-4">
                   <div className="flex justify-end w-full">
@@ -186,7 +186,7 @@ export function HeroSection({ settings }: HeroSectionProps) {
                       {activeEvent.startTime || "08:00"}
                     </span>
                     <span className="text-xs text-primary-foreground/60 font-semibold tracking-wide block">
-                      {activeTab === 0 ? "Akad Alert" : "Resepsi Alert"}
+                      {activeTab === 0 ? "Akad" : "Resepsi"}
                     </span>
                   </div>
                 </div>
@@ -250,7 +250,7 @@ export function HeroSection({ settings }: HeroSectionProps) {
               aberrationIntensity={2}
               elasticity={0.25}
               style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%" }}
-              className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none bg-white/10"
+              className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none"
             >
               <div className="w-full h-full flex flex-col justify-between text-primary-foreground p-4">
                 <div className="flex justify-between items-start">
