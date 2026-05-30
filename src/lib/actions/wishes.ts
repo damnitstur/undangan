@@ -5,6 +5,9 @@ import { WishSchema } from "@/lib/validations/schemas";
 import { getDefaultInvitation } from "./settings";
 import { revalidateTag, revalidatePath } from "next/cache";
 
+// ─── READ ──────────────────────────────────────────────────────────────────
+
+// Untuk admin panel (semua status, tanpa replies)
 export async function getWishes() {
   try {
     const invitation = await getDefaultInvitation();
@@ -22,11 +25,12 @@ export async function getWishes() {
   }
 }
 
-export async function getApprovedWishes() {
+// Untuk halaman publik & admin wish view (hanya APPROVED + include replies dari DB)
+export async function getApprovedWishesWithReplies() {
   try {
     const invitation = await getDefaultInvitation();
     if (invitation.id === "mock-invitation-id") {
-      return getMockWishes().filter((w) => w.status === "APPROVED");
+      return getMockWishesWithReplies();
     }
 
     return await prisma.wish.findMany({
@@ -34,14 +38,27 @@ export async function getApprovedWishes() {
         invitationId: invitation.id,
         status: "APPROVED",
       },
+      include: {
+        replies: {
+          orderBy: { createdAt: "asc" },
+        },
+      },
       orderBy: { createdAt: "desc" },
     });
   } catch (error) {
-    console.error("Failed to fetch approved wishes:", error);
-    return getMockWishes().filter((w) => w.status === "APPROVED");
+    console.error("Failed to fetch approved wishes with replies:", error);
+    return getMockWishesWithReplies();
   }
 }
 
+// Backward compat — dipakai di beberapa tempat lama
+export async function getApprovedWishes() {
+  return getApprovedWishesWithReplies();
+}
+
+// ─── WRITE ─────────────────────────────────────────────────────────────────
+
+// Tamu kirim ucapan baru — langsung APPROVED, tidak perlu moderasi
 export async function submitWish(data: any) {
   const parsed = WishSchema.safeParse(data);
   if (!parsed.success) {
@@ -57,12 +74,12 @@ export async function submitWish(data: any) {
     const wish = await prisma.wish.create({
       data: {
         ...parsed.data,
-        status: "PENDING", // Moderation default
+        status: "APPROVED",
         invitationId: invitation.id,
       },
     });
 
-    // We do not revalidateTag("wishes") yet since status is pending, but let's notify admin pages
+    revalidateTag("wishes");
     revalidatePath("/admin/wishes");
     return { success: true, data: wish };
   } catch (error) {
@@ -70,6 +87,48 @@ export async function submitWish(data: any) {
     return { success: false, error: "Gagal mengirimkan ucapan" };
   }
 }
+
+// Admin atau tamu (yang sudah RSVP) membalas ucapan
+export async function addWishReply(
+  wishId: string,
+  name: string,
+  message: string,
+  isAdmin: boolean = false
+) {
+  if (!wishId || !name.trim() || !message.trim()) {
+    return { success: false, error: "Data tidak lengkap" };
+  }
+
+  try {
+    const invitation = await getDefaultInvitation();
+    if (invitation.id === "mock-invitation-id") {
+      return { success: true, message: "Demo Mode: Balasan berhasil dikirim" };
+    }
+
+    const reply = await prisma.wishReply.create({
+      data: {
+        wishId,
+        name,
+        message,
+        isAdmin,
+      },
+    });
+
+    // Revalidate wishes cache agar tampil di publik
+    revalidateTag("wishes");
+    revalidatePath("/invitation/[slug]");
+    if (isAdmin) {
+      revalidatePath("/invitation/admin");
+    }
+
+    return { success: true, data: reply };
+  } catch (error) {
+    console.error("Failed to add wish reply:", error);
+    return { success: false, error: "Gagal mengirimkan balasan" };
+  }
+}
+
+// ─── MODERATION (Admin Panel) ──────────────────────────────────────────────
 
 export async function moderateWish(id: string, status: "APPROVED" | "REJECTED" | "PENDING") {
   try {
@@ -83,7 +142,7 @@ export async function moderateWish(id: string, status: "APPROVED" | "REJECTED" |
       data: { status },
     });
 
-    revalidateTag("wishes", {});
+    revalidateTag("wishes");
     revalidatePath("/admin/wishes");
     revalidatePath("/invitation/[slug]");
     return { success: true };
@@ -104,7 +163,7 @@ export async function deleteWish(id: string) {
       where: { id },
     });
 
-    revalidateTag("wishes", {});
+    revalidateTag("wishes");
     revalidatePath("/admin/wishes");
     revalidatePath("/invitation/[slug]");
     return { success: true };
@@ -114,14 +173,18 @@ export async function deleteWish(id: string) {
   }
 }
 
+// ─── MOCK DATA ─────────────────────────────────────────────────────────────
+
 function getMockWishes() {
   return [
     {
       id: "mock-wish-1",
       name: "Budi Santoso",
-      message: "Selamat ya Rian & Siti! Semoga samawa selalu, dilimpahi berkah dan cepat dapet momongan.",
+      message: "Selamat ya! Semoga samawa selalu, dilimpahi berkah dan cepat dapet momongan.",
       status: "APPROVED",
       createdAt: new Date(),
+      updatedAt: new Date(),
+      invitationId: "mock-invitation-id",
     },
     {
       id: "mock-wish-2",
@@ -129,6 +192,8 @@ function getMockWishes() {
       message: "Happy wedding day! Wishing you a lifetime of love and happiness together.",
       status: "APPROVED",
       createdAt: new Date(Date.now() - 1800000),
+      updatedAt: new Date(Date.now() - 1800000),
+      invitationId: "mock-invitation-id",
     },
     {
       id: "mock-wish-3",
@@ -136,6 +201,26 @@ function getMockWishes() {
       message: "Keren undangannya digital gini! Selamat ya guys, sorry belum bisa mampir nih.",
       status: "PENDING",
       createdAt: new Date(Date.now() - 3600000),
+      updatedAt: new Date(Date.now() - 3600000),
+      invitationId: "mock-invitation-id",
     },
   ];
+}
+
+function getMockWishesWithReplies() {
+  return getMockWishes()
+    .filter((w) => w.status === "APPROVED")
+    .map((w) => ({
+      ...w,
+      replies: [
+        {
+          id: `mock-reply-${w.id}`,
+          wishId: w.id,
+          name: "Admin",
+          message: "Aamiin YRA, terima kasih banyak atas doa restu dan kehadirannya ya!",
+          isAdmin: true,
+          createdAt: new Date(w.createdAt.getTime() + 1800000),
+        },
+      ],
+    }));
 }

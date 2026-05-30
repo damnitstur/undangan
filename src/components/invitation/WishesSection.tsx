@@ -1,22 +1,31 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useTransition, useRef } from "react";
 import Image from "next/image";
-import { MessageSquare, Heart, Image as ImageIcon } from "lucide-react";
+import { Heart, MessageCircle, Bookmark, X, Lock, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { addWishReply } from "@/lib/actions/wishes";
+import { toast } from "sonner";
 
-interface WishComment {
+// ─── Types ──────────────────────────────────────────────────────────────────
+
+interface WishReply {
+  id?: string;
+  name: string;
+  message: string;
+  isAdmin: boolean;
+  createdAt: Date | string;
+}
+
+interface WishPost {
   id: string;
   name: string;
   message: string;
   createdAt: Date | string;
   likes: number;
   isLiked: boolean;
-  replies: Array<{
-    name: string;
-    message: string;
-    createdAt: Date | string;
-  }>;
+  isSaved: boolean;
+  replies: WishReply[];
 }
 
 interface WishesSectionProps {
@@ -24,245 +33,499 @@ interface WishesSectionProps {
   settings: any;
   invitation: any;
   initialWishes: any[];
+  hasRSVP: boolean;
 }
 
-export function WishesSection({ guest, settings, invitation, initialWishes }: WishesSectionProps) {
-  const [wishesList, setWishesList] = useState<WishComment[]>([]);
-  const [activeReplyId, setActiveReplyId] = useState<string | null>(null);
-  const [replyText, setReplyText] = useState("");
+// ─── Constants ───────────────────────────────────────────────────────────────
 
-  const bgImage = settings.galleries?.[0]?.imageUrl || "https://images.unsplash.com/photo-1519741497674-611481863552?w=1600";
+const AVATAR_GRADIENTS = [
+  "from-rose-400 to-orange-400",
+  "from-purple-400 to-pink-400",
+  "from-sky-400 to-blue-500",
+  "from-emerald-400 to-teal-500",
+  "from-amber-400 to-orange-500",
+  "from-fuchsia-400 to-purple-500",
+];
+
+// Gradient untuk card "foto" per post
+const CARD_GRADIENTS = [
+  ["from-rose-950 to-pink-900", "border-rose-800/30"],
+  ["from-slate-900 to-purple-950", "border-purple-800/30"],
+  ["from-amber-950 to-orange-900", "border-amber-800/30"],
+  ["from-emerald-950 to-teal-900", "border-teal-800/30"],
+  ["from-sky-950 to-blue-900", "border-sky-800/30"],
+  ["from-fuchsia-950 to-violet-900", "border-violet-800/30"],
+];
+
+const QUICK_EMOJIS = ["❤️", "🙏", "🥹", "😍", "🎊", "💐", "✨", "🔥"];
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+function getAvatarGradient(name: string) {
+  const sum = name.split("").reduce((a, c) => a + c.charCodeAt(0), 0);
+  return AVATAR_GRADIENTS[sum % AVATAR_GRADIENTS.length];
+}
+
+function getCardGradient(name: string) {
+  const sum = name.split("").reduce((a, c) => a + c.charCodeAt(0), 0);
+  return CARD_GRADIENTS[sum % CARD_GRADIENTS.length];
+}
+
+function getInitials(name: string) {
+  const parts = name.trim().split(" ");
+  if (parts.length >= 2 && parts[0] && parts[1]) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return name.substring(0, 2).toUpperCase();
+}
+
+function toTitleCase(str: string) {
+  return str.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function formatTime(date: Date | string) {
+  const now = new Date();
+  const d = new Date(date);
+  const ms = Math.abs(now.getTime() - d.getTime());
+  const mins = Math.floor(ms / 60000);
+  const hours = Math.floor(ms / 3600000);
+  const days = Math.floor(ms / 86400000);
+  const weeks = Math.floor(days / 7);
+  if (mins < 1) return "baru saja";
+  if (mins < 60) return `${mins} menit`;
+  if (hours < 24) return `${hours} jam`;
+  if (days < 7) return `${days} hari`;
+  if (weeks < 4) return `${weeks} minggu`;
+  return d.toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+}
+
+function formatLikes(n: number) {
+  if (n >= 1000) return `${(n / 1000).toFixed(1).replace(".0", "")} rb`;
+  return n.toString();
+}
+
+// ─── Avatar ──────────────────────────────────────────────────────────────────
+
+function Avatar({ name, size = "md", hasStory = false }: { name: string; size?: "xs" | "sm" | "md" | "lg"; hasStory?: boolean }) {
+  const gradient = getAvatarGradient(name);
+  const dim = { xs: "w-6 h-6 text-[8px]", sm: "w-8 h-8 text-[10px]", md: "w-9 h-9 text-xs", lg: "w-11 h-11 text-sm" }[size];
+
+  return (
+    <div className={cn("rounded-full p-[2px] shrink-0", hasStory ? "bg-gradient-to-tr from-yellow-400 via-rose-500 to-purple-600" : "bg-transparent")}>
+      <div className={cn("rounded-full bg-gradient-to-br flex items-center justify-center font-extrabold text-white select-none", gradient, dim, hasStory && "ring-1 ring-background")}>
+        {getInitials(name)}
+      </div>
+    </div>
+  );
+}
+
+// ─── Heart Button with animation ─────────────────────────────────────────────
+
+function HeartBtn({ isLiked, count, onClick }: { isLiked: boolean; count: number; onClick: () => void }) {
+  const [pop, setPop] = useState(false);
+  const handle = () => { setPop(true); onClick(); setTimeout(() => setPop(false), 350); };
+  return (
+    <button onClick={handle} className="flex items-center gap-1.5 group cursor-pointer select-none">
+      <Heart
+        className={cn("h-[22px] w-[22px] transition-all duration-150", isLiked ? "fill-rose-500 text-rose-500" : "text-foreground", pop && "scale-[1.35]")}
+        strokeWidth={isLiked ? 0 : 2.2}
+      />
+      <span className={cn("text-xs font-semibold font-sans", isLiked ? "text-rose-500" : "text-foreground/70")}>
+        {formatLikes(count)}
+      </span>
+    </button>
+  );
+}
+
+// ─── Comment Drawer (bottom sheet) ───────────────────────────────────────────
+
+interface CommentDrawerProps {
+  post: WishPost;
+  guest: any;
+  hasRSVP: boolean;
+  coupleHandle: string;
+  onClose: () => void;
+  onAddReply: (postId: string, message: string) => void;
+  isPending: boolean;
+}
+
+function CommentDrawer({ post, guest, hasRSVP, coupleHandle, onClose, onAddReply, isPending }: CommentDrawerProps) {
+  const [text, setText] = useState("");
+  const [showSub, setShowSub] = useState<Record<number, boolean>>({});
+  const inputRef = useRef<HTMLInputElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    // Lock body scroll when drawer open
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = ""; };
+  }, []);
+
+  const handleEmoji = (emoji: string) => {
+    setText((prev) => prev + emoji);
+    inputRef.current?.focus();
+  };
+
+  const handleSubmit = () => {
+    if (!text.trim()) return;
+    onAddReply(post.id, text.trim());
+    setText("");
+  };
+
+  return (
+    <>
+      {/* Backdrop */}
+      <div
+        className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm"
+        onClick={onClose}
+      />
+
+      {/* Drawer */}
+      <div className="fixed bottom-0 left-0 right-0 z-50 max-w-md mx-auto h-[85vh] bg-background rounded-t-3xl flex flex-col overflow-hidden shadow-2xl animate-in slide-in-from-bottom duration-300">
+
+        {/* Drag handle */}
+        <div className="flex justify-center pt-3 pb-1 shrink-0">
+          <div className="w-10 h-1 rounded-full bg-foreground/20" />
+        </div>
+
+        {/* Header */}
+        <div className="flex items-center justify-between px-5 py-3 border-b border-foreground/8 shrink-0">
+          <div className="w-8" />
+          <p className="text-sm font-bold text-foreground font-sans">Komentar</p>
+          <button onClick={onClose} className="text-foreground/50 hover:text-foreground cursor-pointer">
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* Original post caption */}
+        <div className="flex items-start gap-3 px-5 py-3.5 border-b border-foreground/8 shrink-0">
+          <Avatar name={post.name} size="sm" />
+          <div className="flex-1">
+            <p className="text-xs font-sans">
+              <span className="font-bold text-foreground mr-1.5">{toTitleCase(post.name)}</span>
+              <span className="text-foreground/75">{post.message}</span>
+            </p>
+            <p className="text-[10px] text-foreground/35 font-sans mt-1">{formatTime(post.createdAt)}</p>
+          </div>
+        </div>
+
+        {/* Comments list */}
+        <div ref={scrollRef} className="flex-1 overflow-y-auto overscroll-contain px-5 py-3 space-y-5">
+          {post.replies.length === 0 ? (
+            <div className="text-center py-10">
+              <p className="text-sm text-foreground/30 font-sans">Belum ada komentar</p>
+              <p className="text-xs text-foreground/20 font-sans mt-1">Jadilah yang pertama berkomentar</p>
+            </div>
+          ) : (
+            post.replies.map((reply, idx) => {
+              const displayName = reply.isAdmin ? coupleHandle : toTitleCase(reply.name);
+              const avatarName = reply.isAdmin ? coupleHandle : reply.name;
+              return (
+                <div key={idx} className="flex items-start gap-3">
+                  <Avatar name={avatarName} size="sm" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-sans leading-relaxed">
+                      <span className="font-bold text-foreground mr-1.5">{displayName}</span>
+                      {reply.isAdmin && (
+                        <span className="text-[8px] font-extrabold bg-foreground/10 text-foreground/50 px-1.5 py-0.5 rounded-full mr-1.5">✓</span>
+                      )}
+                      <span className="text-foreground/80">{reply.message}</span>
+                    </p>
+                    <div className="flex items-center gap-3 mt-1.5">
+                      <span className="text-[10px] text-foreground/35 font-sans">{formatTime(reply.createdAt)}</span>
+                      {hasRSVP && (
+                        <button className="text-[10px] font-bold text-foreground/45 hover:text-foreground cursor-pointer font-sans">
+                          Balas
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  {/* Like per comment */}
+                  <div className="flex flex-col items-center gap-0.5 shrink-0">
+                    <Heart className="h-3.5 w-3.5 text-foreground/30" strokeWidth={2} />
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Bottom: emoji row + input */}
+        <div className="shrink-0 border-t border-foreground/8 pb-safe">
+          {/* Quick emoji */}
+          <div className="flex items-center justify-between px-5 py-2.5 border-b border-foreground/5">
+            {QUICK_EMOJIS.map((emoji) => (
+              <button
+                key={emoji}
+                onClick={() => handleEmoji(emoji)}
+                className="text-xl cursor-pointer hover:scale-125 transition-transform duration-150 select-none"
+              >
+                {emoji}
+              </button>
+            ))}
+          </div>
+
+          {/* Input row */}
+          <div className="flex items-center gap-3 px-4 py-3">
+            {guest && <Avatar name={guest.name || "T"} size="sm" />}
+
+            {hasRSVP ? (
+              <div className="flex-1 flex items-center gap-2 bg-foreground/5 border border-foreground/10 rounded-full px-4 py-2.5">
+                <input
+                  ref={inputRef}
+                  type="text"
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
+                  placeholder="Tulis doa dan ucapan..."
+                  disabled={isPending}
+                  className="flex-1 bg-transparent text-xs text-foreground placeholder:text-foreground/30 focus:outline-none font-sans min-w-0"
+                />
+                {text.trim() && (
+                  <button
+                    onClick={handleSubmit}
+                    disabled={isPending}
+                    className="text-[11px] font-extrabold text-primary disabled:opacity-40 cursor-pointer shrink-0 font-sans"
+                  >
+                    Kirim
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="flex-1 flex items-center gap-2 bg-foreground/5 border border-foreground/10 rounded-full px-4 py-2.5">
+                <Lock className="h-3 w-3 text-foreground/25 shrink-0" />
+                <span className="text-xs text-foreground/30 font-sans">Isi RSVP untuk berkomentar...</span>
+              </div>
+            )}
+          </div>
+        </div>
+
+      </div>
+    </>
+  );
+}
+
+// ─── Main Component ───────────────────────────────────────────────────────────
+
+export function WishesSection({ guest, settings, initialWishes, hasRSVP }: WishesSectionProps) {
+  const [posts, setPosts] = useState<WishPost[]>([]);
+  const [openCommentPostId, setOpenCommentPostId] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  const coverImage = settings.galleries?.[0]?.imageUrl || null;
+
+  // Nama pasangan mempelai sebagai identitas admin — misal "Bicot & Ara"
+  const coupleHandle =
+    settings.groom?.nickname && settings.bride?.nickname
+      ? `${settings.groom.nickname} & ${settings.bride.nickname}`
+      : "Mempelai";
 
   useEffect(() => {
     if (initialWishes) {
-      // Map initial wishes to a rich comment object with mock likes and replies for social interactions
-      const formatted: WishComment[] = initialWishes.map((w, idx) => ({
+      setPosts(initialWishes.map((w) => ({
         id: w.id,
         name: w.name,
         message: w.message,
         createdAt: w.createdAt,
-        likes: w.likes || Math.floor(Math.random() * 80) + 15,
-        isLiked: w.isLiked || false,
-        replies: w.replies || [
-          {
-            name: "Admin",
-            message: "Aamiin YRA, terima kasih banyak atas doa restu dan kehadirannya ya!",
-            createdAt: new Date(new Date(w.createdAt).getTime() + 1800000)
-          }
-        ]
-      }));
-      setWishesList(formatted);
+        likes: w.likes ?? Math.floor(Math.random() * 200) + 10,
+        isLiked: w.isLiked ?? false,
+        isSaved: false,
+        replies: (w.replies ?? []).map((r: any) => ({
+          id: r.id, name: r.name, message: r.message, isAdmin: r.isAdmin ?? false, createdAt: r.createdAt,
+        })),
+      })));
     }
   }, [initialWishes]);
 
-  // Extract initials for the avatar
-  const getInitials = (name: string) => {
-    const parts = name.trim().split(" ");
-    if (parts.length >= 2 && parts[0] && parts[1]) {
-      return (parts[0][0] + parts[1][0]).toUpperCase();
-    }
-    return name.substring(0, 2).toUpperCase();
-  };
-
-  // Human-readable relative time formatter (e.g. 1 hari, 2 jam, Baru saja)
-  const formatRelativeTime = (date: Date | string) => {
-    const now = new Date();
-    const wishDate = new Date(date);
-    const diffTime = Math.abs(now.getTime() - wishDate.getTime());
-    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-    
-    if (diffDays === 0) {
-      const diffHours = Math.floor(diffTime / (1000 * 60 * 60));
-      if (diffHours === 0) {
-        return "Baru saja";
-      }
-      return `${diffHours} jam`;
-    }
-    return `${diffDays} hari`;
-  };
-
-  // Like toggler
   const handleToggleLike = (id: string) => {
-    setWishesList(prevList => 
-      prevList.map(item => {
-        if (item.id === id) {
-          return {
-            ...item,
-            isLiked: !item.isLiked,
-            likes: item.isLiked ? item.likes - 1 : item.likes + 1
-          };
-        }
-        return item;
-      })
-    );
+    setPosts((prev) => prev.map((p) => p.id === id ? { ...p, isLiked: !p.isLiked, likes: p.isLiked ? p.likes - 1 : p.likes + 1 } : p));
   };
 
-  // Add sub-comment reply
-  const handleAddReply = (id: string) => {
-    if (!replyText.trim()) return;
-
-    setWishesList(prevList =>
-      prevList.map(item => {
-        if (item.id === id) {
-          return {
-            ...item,
-            replies: [
-              ...item.replies,
-              {
-                name: guest?.name || "Tamu Undangan",
-                message: replyText,
-                createdAt: new Date()
-              }
-            ]
-          };
-        }
-        return item;
-      })
-    );
-
-    setReplyText("");
-    setActiveReplyId(null);
+  const handleToggleSave = (id: string) => {
+    setPosts((prev) => prev.map((p) => p.id === id ? { ...p, isSaved: !p.isSaved } : p));
   };
+
+  const handleAddReply = (postId: string, message: string) => {
+    if (!guest) return;
+    const name = guest.name || "Tamu Undangan";
+
+    startTransition(async () => {
+      const optimistic: WishReply = { name, message, isAdmin: false, createdAt: new Date() };
+      setPosts((prev) => prev.map((p) => p.id === postId ? { ...p, replies: [...p.replies, optimistic] } : p));
+
+      const res = await addWishReply(postId, name, message, false);
+      if (!res.success) {
+        toast.error("Gagal mengirim komentar");
+        setPosts((prev) => prev.map((p) => p.id === postId ? { ...p, replies: p.replies.filter((r) => r !== optimistic) } : p));
+      }
+    });
+  };
+
+  const openPost = posts.find((p) => p.id === openCommentPostId);
 
   return (
-    <section id="wishes" className="bg-foreground py-16 px-6 text-foreground text-center scroll-mt-20 border-t border-white/5">
-      <div className="max-w-md mx-auto space-y-6">
-        
-        {/* 1. Header (Left-aligned) */}
-        <div className="flex items-center gap-3 justify-start">
-          <MessageSquare className="h-6 w-6 text-foreground stroke-[2]" />
-          <h3 className="text-2xl font-bold text-foreground tracking-wide font-sans">
-            Do'a Restu
-          </h3>
+    <>
+      <section id="wishes" className="scroll-mt-20 pb-24">
+
+        {/* ── Section label ── */}
+        <div className="px-4 pt-10 pb-5 max-w-md mx-auto">
+          <div className="flex items-center gap-2">
+            <div className="h-px flex-1 bg-foreground/10" />
+            <span className="text-[10px] font-extrabold tracking-[0.2em] uppercase text-foreground/30 font-sans">
+              Do'a Restu
+            </span>
+            <div className="h-px flex-1 bg-foreground/10" />
+          </div>
         </div>
 
-        {/* 2. Beautiful Main Couple Grayscale Photo Card */}
-        <div className="relative aspect-square w-full bg-foreground rounded-3xl overflow-hidden border border-white/10 shadow-lg group cursor-pointer">
-          <Image
-            src={bgImage}
-            alt="Wedding Couple Doa Restu"
-            fill
-            sizes="(max-width: 768px) 100vw, 50vw"
-            className="object-cover grayscale contrast-[1.15] brightness-90 group-hover:scale-[1.02] transition-all duration-500"
-          />
-        </div>
+        {/* ── Feed ── */}
+        <div className="max-w-md mx-auto">
+          {posts.length > 0 ? (
+            posts.map((post) => {
+              const [bg, border] = getCardGradient(post.name);
+              const latestComment = post.replies[post.replies.length - 1];
 
-        {/* 3. Instagram-Style Guestbook Sheet (Starts under photo, rounded top) */}
-        <div className="rounded-t-[36px] bg-primary-foreground text-foreground shadow-2xl -mx-6 p-6 space-y-6 pt-8 pb-16 transition-all duration-300">
-          
-          {/* Sheet Title */}
-          <h4 className="text-xs uppercase font-extrabold tracking-widest text-foreground/45 font-sans">
-            Do'a Restu
-          </h4>
+              return (
+                <article key={post.id} className="mb-6">
 
-          {/* Scrolling Feed Container */}
-          <div className="space-y-6 max-h-[500px] overflow-y-auto pr-1 text-left custom-scrollbar">
-            {wishesList.length > 0 ? (
-              wishesList.map((w) => (
-                <div key={w.id} className="flex gap-3 items-start border-b border-foreground/10 pb-5 last:border-b-0 last:pb-0">
-                  
-                  {/* Left Column: Avatar */}
-                  <div className="w-10 h-10 rounded-full bg-foreground text-foreground flex items-center justify-center font-bold text-xs shrink-0 select-none shadow-sm font-sans">
-                    {getInitials(w.name)}
-                  </div>
-                  
-                  {/* Middle Column: Comment Body & nested replies */}
-                  <div className="flex-1 space-y-1">
-                    <div className="text-xs font-sans">
-                      <span className="font-bold text-foreground mr-2">{w.name.toLowerCase()}</span>
-                      <span className="text-[10px] text-foreground/40 font-semibold">{formatRelativeTime(w.createdAt)}</span>
+                  {/* ── Post header: avatar + name ── */}
+                  <div className="flex items-center gap-2.5 px-4 pb-2.5">
+                    <Avatar name={post.name} size="md" hasStory={post.isLiked} />
+                    <div className="flex-1">
+                      <p className="text-xs font-bold text-foreground font-sans leading-none">{toTitleCase(post.name)}</p>
+                      <p className="text-[10px] text-foreground/40 font-sans mt-0.5">{formatTime(post.createdAt)}</p>
                     </div>
-                    
-                    <p className="text-xs text-foreground/85 leading-relaxed font-sans pr-3 font-normal">
-                      "{w.message}"
-                    </p>
-                    
-                    {/* Replies button triggers */}
-                    <div className="flex items-center gap-4 pt-1">
-                      <button 
-                        onClick={() => {
-                          setActiveReplyId(activeReplyId === w.id ? null : w.id);
-                          setReplyText("");
-                        }}
-                        className="text-[10px] font-extrabold text-foreground/50 hover:text-foreground cursor-pointer font-sans"
+                    <div className="flex gap-[3px] items-center">
+                      {[0, 1, 2].map((i) => <div key={i} className="w-1 h-1 rounded-full bg-foreground/25" />)}
+                    </div>
+                  </div>
+
+                  {/* ── "Foto" = gradient card dengan pesan ── */}
+                  <div className={cn("w-full mx-0 relative overflow-hidden", coverImage ? "aspect-[4/5]" : "aspect-[4/3]")}>
+                    {coverImage ? (
+                      <Image
+                        src={coverImage}
+                        alt="Wedding photo"
+                        fill
+                        sizes="(max-width: 768px) 100vw, 448px"
+                        className="object-cover"
+                      />
+                    ) : null}
+                    {/* Gradient overlay + message */}
+                    <div className={cn(
+                      "absolute inset-0 bg-gradient-to-br flex items-center justify-center p-8 border-y",
+                      bg, border,
+                      coverImage && "bg-opacity-80"
+                    )}>
+                      {/* Decorative quotes */}
+                      <div className="absolute top-6 left-7 text-6xl text-white/10 font-serif leading-none select-none">"</div>
+                      <div className="absolute bottom-4 right-7 text-6xl text-white/10 font-serif leading-none select-none rotate-180">"</div>
+                      <p className="text-white/90 text-base sm:text-lg font-serif italic text-center leading-relaxed z-10 relative max-w-[280px]">
+                        {post.message}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* ── Action bar ── */}
+                  <div className="flex items-center px-4 pt-3 pb-1">
+                    {/* Left: Heart + Comment */}
+                    <div className="flex items-center gap-4 flex-1">
+                      <HeartBtn
+                        isLiked={post.isLiked}
+                        count={post.likes}
+                        onClick={() => handleToggleLike(post.id)}
+                      />
+                      <button
+                        onClick={() => setOpenCommentPostId(post.id)}
+                        className="flex items-center gap-1.5 cursor-pointer select-none group"
                       >
-                        Balas
+                        <MessageCircle className="h-[22px] w-[22px] text-foreground group-hover:text-foreground/70 transition-colors" strokeWidth={2.2} />
+                        {post.replies.length > 0 && (
+                          <span className="text-xs font-semibold text-foreground/70 font-sans">{post.replies.length}</span>
+                        )}
                       </button>
                     </div>
-
-                    {/* Sub-replies loop */}
-                    {w.replies && w.replies.length > 0 && (
-                      <div className="mt-3.5 pl-3.5 border-l-2 border-foreground/10 space-y-3.5">
-                        {w.replies.map((reply, rIdx) => (
-                          <div key={rIdx} className="flex gap-2.5 items-start">
-                            <div className="w-6 h-6 rounded-full bg-foreground/5 text-foreground/75 flex items-center justify-center font-extrabold text-[8px] shrink-0 font-sans shadow-inner">
-                              {getInitials(reply.name)}
-                            </div>
-                            <div className="flex-1 space-y-0.5">
-                              <div className="text-[10px] font-sans">
-                                <span className="font-bold text-foreground mr-1.5">{reply.name.toLowerCase()}</span>
-                                <span className="text-[8px] text-foreground/40 font-semibold">{formatRelativeTime(reply.createdAt)}</span>
-                              </div>
-                              <p className="text-[10px] text-foreground/70 leading-relaxed font-sans font-normal">
-                                {reply.message}
-                              </p>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    {/* Interactive Inline Input Field for Balas */}
-                    {activeReplyId === w.id && (
-                      <div className="mt-3 flex gap-2 items-center">
-                        <input
-                          type="text"
-                          value={replyText}
-                          onChange={(e) => setReplyText(e.target.value)}
-                          placeholder="Tulis balasan..."
-                          className="flex-1 bg-foreground/5 border border-foreground/10 rounded-full px-4 py-1.5 text-[11px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-sans"
-                        />
-                        <button 
-                          onClick={() => handleAddReply(w.id)}
-                          className="text-[10px] font-bold text-primary hover:text-primary/85 px-3.5 cursor-pointer font-sans"
-                        >
-                          Kirim
-                        </button>
-                      </div>
-                    )}
-
-                  </div>
-
-                  {/* Right Column: Heart like trigger */}
-                  <div className="flex flex-col items-center gap-0.5 shrink-0 select-none">
-                    <button 
-                      onClick={() => handleToggleLike(w.id)}
-                      className="text-foreground/30 hover:text-rose-500 transition-colors duration-200 cursor-pointer"
-                    >
-                      <Heart 
-                        className={cn(
-                          "h-4 w-4 transition-all duration-300 stroke-[2]", 
-                          w.isLiked ? "fill-rose-500 text-rose-500 scale-110" : "text-foreground/70"
-                        )} 
+                    {/* Right: Bookmark */}
+                    <button onClick={() => handleToggleSave(post.id)} className="cursor-pointer select-none">
+                      <Bookmark
+                        className={cn("h-[22px] w-[22px] transition-all duration-200", post.isSaved ? "fill-foreground text-foreground" : "text-foreground")}
+                        strokeWidth={2.2}
                       />
                     </button>
-                    <span className="text-[9px] font-extrabold text-foreground/50 font-sans tracking-tight">
-                      {w.likes}
-                    </span>
                   </div>
 
-                </div>
-              ))
-            ) : (
-              <p className="text-xs text-foreground/40 text-center py-10 bg-foreground/5 rounded-2xl font-sans">
-                Belum ada ucapan doa restu tersemat.
-              </p>
-            )}
-          </div>
+                  {/* ── Latest comment preview ── */}
+                  {latestComment && (
+                    <div className="px-4 pb-2">
+                      <button
+                        onClick={() => setOpenCommentPostId(post.id)}
+                        className="text-left w-full group"
+                      >
+                        {post.replies.length > 1 && (
+                          <p className="text-[11px] font-semibold text-foreground/40 font-sans mb-1">
+                            Lihat semua {post.replies.length} komentar
+                          </p>
+                        )}
+                        <p className="text-xs font-sans text-foreground/70 line-clamp-2">
+                          <span className="font-bold text-foreground mr-1">
+                            {latestComment.isAdmin ? coupleHandle : toTitleCase(latestComment.name)}
+                          </span>
+                          {latestComment.isAdmin && (
+                            <span className="text-[8px] font-extrabold bg-foreground/10 text-foreground/50 px-1.5 py-0.5 rounded-full mr-1">
+                              ✓
+                            </span>
+                          )}
+                          {latestComment.message}
+                        </p>
+                      </button>
+                    </div>
+                  )}
 
+                  {/* ── Comment input trigger ── */}
+                  <button
+                    onClick={() => setOpenCommentPostId(post.id)}
+                    className="flex items-center gap-2.5 px-4 py-1.5 w-full group"
+                  >
+                    {guest && <Avatar name={guest.name || "T"} size="xs" />}
+                    <span className="text-xs text-foreground/30 font-sans flex-1 text-left">
+                      {hasRSVP ? "Tulis doa dan ucapan..." : (
+                        <span className="flex items-center gap-1.5">
+                          <Lock className="h-2.5 w-2.5" />
+                          Isi RSVP untuk berkomentar
+                        </span>
+                      )}
+                    </span>
+                  </button>
+
+                  {/* Divider */}
+                  <div className="mx-4 mt-3 h-px bg-foreground/8" />
+
+                </article>
+              );
+            })
+          ) : (
+            <div className="py-16 text-center px-4">
+              <div className="w-16 h-16 rounded-full border-2 border-foreground/10 flex items-center justify-center mx-auto mb-4">
+                <MessageCircle className="h-7 w-7 text-foreground/15" strokeWidth={1.5} />
+              </div>
+              <p className="text-sm font-bold text-foreground/30 font-sans">Belum ada ucapan</p>
+              <p className="text-xs text-foreground/20 font-sans mt-1">Jadilah yang pertama memberi doa restu</p>
+            </div>
+          )}
         </div>
 
-      </div>
-    </section>
+      </section>
+
+      {/* ── Comment Drawer ── */}
+      {openPost && (
+        <CommentDrawer
+          post={openPost}
+          guest={guest}
+          hasRSVP={hasRSVP}
+          coupleHandle={coupleHandle}
+          onClose={() => setOpenCommentPostId(null)}
+          onAddReply={handleAddReply}
+          isPending={isPending}
+        />
+      )}
+    </>
   );
 }

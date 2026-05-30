@@ -98,9 +98,8 @@ export function HeroSection({ settings }: HeroSectionProps) {
   return (
     <section
       id="event"
-      className="min-h-screen relative flex flex-col items-center justify-between text-center px-4 py-6 text-foreground overflow-hidden"
+      className="min-h-svh relative flex flex-col items-center justify-between text-center px-4 py-6 text-foreground overflow-hidden"
     >
-      {/* Background */}
       <div className="absolute inset-0 -z-10 select-none overflow-hidden">
         <Image
           src={bgImage}
@@ -111,12 +110,8 @@ export function HeroSection({ settings }: HeroSectionProps) {
         />
         <div className="absolute inset-0 bg-black/55" />
       </div>
-
-      {/* Spacer top */}
       <div />
-
-      {/* Tab switcher */}
-      <div className="inline-flex items-center mt-2.5 bg-foreground/20 backdrop-blur-sm rounded-full p-1 relative z-10">
+      <div className="inline-flex items-center mt-2.5 bg-white/15 backdrop-blur-sm rounded-full p-1 relative z-10">
         <button
           onClick={() => setActiveTab(0)}
           className={cn(
@@ -153,6 +148,7 @@ export function HeroSection({ settings }: HeroSectionProps) {
                 cornerRadius={24}
                 padding="0"
                 mode="standard"
+                elasticity={0}
                 style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%" }}
                 className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none cursor-pointer bg-white/10 rounded-[24px]"
               >
@@ -194,6 +190,7 @@ export function HeroSection({ settings }: HeroSectionProps) {
                 cornerRadius={24}
                 padding="0"
                 mode="standard"
+                elasticity={0}
                 style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%" }}
                 className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none cursor-pointer bg-white/10 rounded-[24px]"
               >
@@ -236,6 +233,7 @@ export function HeroSection({ settings }: HeroSectionProps) {
               cornerRadius={24}
               padding="0"
               mode="standard"
+              elasticity={0}
               style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%" }}
               className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none bg-white/10 rounded-[24px]"
             >

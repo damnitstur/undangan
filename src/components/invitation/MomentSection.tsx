@@ -46,7 +46,7 @@ function ProfileCard({
       <GalleryImage
         src={photoUrl}
         alt={alt}
-        className="w-full aspect-[0.75] bg-foreground shadow-md"
+        className="w-full aspect-[0.75]  shadow-md"
       />
       <div className="space-y-1 text-left">
         <h4 className="text-lg font-bold font-sans tracking-wide text-foreground leading-tight">
@@ -112,7 +112,7 @@ export function MomentSection({ settings, invitation }: MomentSectionProps) {
   ];
 
   return (
-    <section id="mempelai" className="bg-foreground py-16 px-6 text-foreground scroll-mt-20">
+    <section id="mempelai" className=" py-16 px-6 text-foreground scroll-mt-20">
       <div className="max-w-md mx-auto space-y-10">
 
         {/* 1. Section Header */}

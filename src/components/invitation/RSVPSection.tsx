@@ -87,7 +87,7 @@ export function RSVPSection({ guest, settings, invitation, setLocalWishes }: RSV
     <div id="rsvp" className="scroll-mt-20">
 
       {/* 1. Unified RSV & Doa Restu Form Section */}
-      <section className="bg-foreground py-16 px-6 text-foreground text-center">
+      <section className=" py-16 px-6 text-foreground text-center">
         <div className="max-w-md mx-auto space-y-8">
 
           {/* Section title header */}
@@ -165,10 +165,10 @@ export function RSVPSection({ guest, settings, invitation, setLocalWishes }: RSV
                     <SelectValue placeholder="Pilih jumlah pax" />
                   </SelectTrigger>
                   <SelectContent className="bg-primary-foreground border border-foreground/10 rounded-2xl shadow-xl text-foreground">
-                    <SelectItem value="1" className="cursor-pointer focus:bg-foreground/5 focus:text-foreground font-medium">1 orang</SelectItem>
-                    <SelectItem value="2" className="cursor-pointer focus:bg-foreground/5 focus:text-foreground font-medium">2 orang</SelectItem>
-                    <SelectItem value="3" className="cursor-pointer focus:bg-foreground/5 focus:text-foreground font-medium">3 orang</SelectItem>
-                    <SelectItem value="4" className="cursor-pointer focus:bg-foreground/5 focus:text-foreground font-medium">4 orang</SelectItem>
+                    <SelectItem value="1" className="cursor-pointer focus:/5 focus:text-foreground font-medium">1 orang</SelectItem>
+                    <SelectItem value="2" className="cursor-pointer focus:/5 focus:text-foreground font-medium">2 orang</SelectItem>
+                    <SelectItem value="3" className="cursor-pointer focus:/5 focus:text-foreground font-medium">3 orang</SelectItem>
+                    <SelectItem value="4" className="cursor-pointer focus:/5 focus:text-foreground font-medium">4 orang</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -212,7 +212,7 @@ export function RSVPSection({ guest, settings, invitation, setLocalWishes }: RSV
 
       {/* 3. Amplop Digital Gifts Section */}
       {settings.gifts?.length > 0 && (
-        <section className="bg-foreground py-16 px-6 text-foreground text-center border-t border-primary-foreground/5">
+        <section className=" py-16 px-6 text-foreground text-center border-t border-primary-foreground/5">
           <div className="max-w-md mx-auto space-y-8">
 
             {/* Title Block */}
@@ -232,7 +232,7 @@ export function RSVPSection({ guest, settings, invitation, setLocalWishes }: RSV
                   key={item.id}
                   className="bg-primary-foreground rounded-3xl p-5 flex flex-col justify-between items-center text-center shadow-lg border border-primary-foreground/5 space-y-4 min-h-[190px]"
                 >
-                  <span className="text-[9px] uppercase font-extrabold tracking-widest px-3 py-1 bg-foreground text-foreground rounded-full">
+                  <span className="text-[9px] uppercase font-extrabold tracking-widest px-3 py-1  text-foreground rounded-full">
                     Bank
                   </span>
 
@@ -240,7 +240,7 @@ export function RSVPSection({ guest, settings, invitation, setLocalWishes }: RSV
                     <span className="font-bold text-foreground text-sm block font-mono">
                       {item.bankName?.replace("Bank Central Asia (BCA)", "BCA") || "BCA"}
                     </span>
-                    <div className="bg-foreground text-foreground py-2 px-3.5 rounded-xl font-mono text-xs tracking-wider font-bold shadow-inner max-w-full truncate">
+                    <div className=" text-foreground py-2 px-3.5 rounded-xl font-mono text-xs tracking-wider font-bold shadow-inner max-w-full truncate">
                       {item.accountNumber}
                     </div>
                     <span className="text-[10px] text-foreground/60 font-bold block max-w-full truncate">

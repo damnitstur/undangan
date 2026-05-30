@@ -1,62 +1,63 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { getWeddingSettings } from "@/lib/actions/settings";
-import { getApprovedWishes } from "@/lib/actions/wishes";
+import { getApprovedWishesWithReplies } from "@/lib/actions/wishes";
 import { InvitationClient } from "@/components/invitation/invitation-client";
 import { unstable_cache } from "next/cache";
 import type { Metadata, ResolvingMetadata } from "next";
 import mockWeddingData from "@/data/mock-wedding-data.json";
+import weddingData from "@/data/wedding-data.json";
 
-export const revalidate = 3600; // Cache for 1 hour
-export const dynamicParams = true; // Support dynamic on-demand rendering of new guests
+export const revalidate = 3600;
+export const dynamicParams = true;
 
-// Fetch wishes using Next.js unstable_cache with tag revalidation
-const getCachedApprovedWishes = unstable_cache(
+// Static settings — selalu dari JSON, tidak query DB
+const staticSettings = weddingData;
+
+// Cache wishes dengan tag revalidation
+const getCachedWishes = unstable_cache(
   async () => {
-    return await getApprovedWishes();
+    return await getApprovedWishesWithReplies();
   },
   ["approved-wishes-key"],
   {
     tags: ["wishes"],
-    revalidate: 3600,
+    revalidate: 300, // 5 menit, lebih sering karena wishes lebih dinamis
   }
 );
 
-// Dynamic Metadata
+// Dynamic Metadata — hanya butuh guest name + static settings
 export async function generateMetadata(
   { params }: { params: Promise<{ slug: string }> },
   parent: ResolvingMetadata
 ): Promise<Metadata> {
   const { slug } = await params;
-  
+  const { groom, bride, galleries } = staticSettings;
+
   try {
-    if (process.env.BYPASS_DB === "true") {
-      const guest = mockWeddingData.guests.find((g) => g.slug === slug) || mockWeddingData.guests[0];
-      const settings = mockWeddingData.settings;
-      const title = `Undangan Pernikahan Untuk ${guest.name} | ${settings.groom?.nickname || "Groom"} & ${settings.bride?.nickname || "Bride"}`;
-      return {
-        title,
-        description: `Undangan Digital Pernikahan ${settings.groom?.name} & ${settings.bride?.name}`,
-      };
+    let guestName: string | null = null;
+
+    if (process.env.BYPASS_DB !== "true") {
+      const guest = await prisma.guest.findUnique({
+        where: { slug },
+        select: { name: true },
+      });
+      guestName = guest?.name ?? null;
+    } else {
+      const mockGuest = mockWeddingData.guests.find((g) => g.slug === slug);
+      guestName = mockGuest?.name ?? null;
     }
 
-    const guest = await prisma.guest.findUnique({
-      where: { slug },
-    });
-
-    const settings = await getWeddingSettings();
-
-    const title = guest 
-      ? `Undangan Pernikahan Untuk ${guest.name} | ${settings.groom?.nickname || "Groom"} & ${settings.bride?.nickname || "Bride"}`
-      : `Undangan Pernikahan | ${settings.groom?.nickname || "Groom"} & ${settings.bride?.nickname || "Bride"}`;
+    const title = guestName
+      ? `Undangan Pernikahan Untuk ${guestName} | ${groom.nickname} & ${bride.nickname}`
+      : `Undangan Pernikahan | ${groom.nickname} & ${bride.nickname}`;
 
     return {
       title,
-      description: `Undangan Digital Pernikahan ${settings.groom?.name} & ${settings.bride?.name}`,
+      description: `Undangan Digital Pernikahan ${groom.name} & ${bride.name}`,
       openGraph: {
         title,
-        description: `Undangan Digital Pernikahan ${settings.groom?.name} & ${settings.bride?.name}`,
-        images: (settings as any).galleries?.[0]?.imageUrl ? [(settings as any).galleries[0].imageUrl] : [],
+        description: `Undangan Digital Pernikahan ${groom.name} & ${bride.name}`,
+        images: galleries?.[0]?.imageUrl ? [galleries[0].imageUrl] : [],
       },
     };
   } catch (error) {
@@ -68,7 +69,7 @@ export async function generateMetadata(
   }
 }
 
-// SSG Static Paths
+// SSG Static Paths — tetap dari DB
 export async function generateStaticParams() {
   try {
     if (process.env.BYPASS_DB === "true") {
@@ -83,7 +84,7 @@ export async function generateStaticParams() {
       slug: g.slug,
     }));
   } catch (error) {
-    console.error("Database connection failed in generateStaticParams, falling back to mock slug.", error);
+    console.error("generateStaticParams DB error, falling back:", error);
     return [
       { slug: "budi-santoso" },
       { slug: "siti-rahma" },
@@ -99,51 +100,71 @@ export default async function InvitationPage({
 }) {
   const { slug } = await params;
 
+  // BYPASS_DB mode — pakai mock guest, static settings, mock wishes
   if (process.env.BYPASS_DB === "true") {
-    const guest = mockWeddingData.guests.find((g) => g.slug === slug) || mockWeddingData.guests[0];
-    const settings = mockWeddingData.settings;
-    const wishes = mockWeddingData.wishes;
+    const guest =
+      mockWeddingData.guests.find((g) => g.slug === slug) ||
+      mockWeddingData.guests[0];
 
     return (
       <InvitationClient
         guest={guest}
-        settings={settings}
-        initialWishes={wishes}
+        settings={staticSettings}
+        initialWishes={mockWeddingData.wishes as any[]}
+        hasRSVP={false}
       />
     );
   }
 
+  // 1. Cari guest berdasarkan slug (satu-satunya query untuk identifikasi tamu)
   let guest: any = null;
   try {
     guest = await prisma.guest.findUnique({
       where: { slug },
     });
   } catch (error) {
-    console.error("Failed to fetch guest from DB, using fallback mock guest:", error);
+    console.error("Failed to fetch guest:", error);
   }
 
-  // Fallback for demo/build if guest slug isn't found in a clean database or if db is offline
+  // Fallback guest jika DB error saat build
   if (!guest) {
-    const mockGuests = [
+    const fallbackGuests = [
       { id: "mock-guest-1", name: "Budi Santoso", slug: "budi-santoso", category: "KELUARGA" },
       { id: "mock-guest-2", name: "Siti Rahma", slug: "siti-rahma", category: "TEMAN" },
       { id: "mock-guest-3", name: "John Doe", slug: "john-doe", category: "REKAN_KERJA" },
     ];
-    guest = mockGuests.find((g) => g.slug === slug);
+    guest = fallbackGuests.find((g) => g.slug === slug);
   }
 
   if (!guest) {
     return notFound();
   }
 
-  const settings = await getWeddingSettings();
-  const wishes = await getCachedApprovedWishes();
+  // 2. Cek RSVP status tamu (query ringan, hanya select id)
+  let hasRSVP = false;
+  try {
+    if (!guest.id.startsWith("mock-")) {
+      const rsvp = await prisma.rSVP.findUnique({
+        where: { guestId: guest.id },
+        select: { id: true },
+      });
+      hasRSVP = !!rsvp;
+    }
+  } catch (error) {
+    console.error("Failed to check RSVP status:", error);
+    hasRSVP = false;
+  }
 
+  // 3. Fetch wishes dari DB (cached)
+  const wishes = await getCachedWishes();
+
+  // settings selalu dari JSON statis — tidak ada query DB untuk ini
   return (
     <InvitationClient
       guest={guest}
-      settings={settings}
+      settings={staticSettings}
       initialWishes={wishes}
+      hasRSVP={hasRSVP}
     />
   );
 }

@@ -40,6 +40,18 @@ const nextConfig: NextConfig = {
             },
           ]
         : []),
+      {
+        protocol: "https",
+        hostname: "**.instagram.com",
+      },
+      {
+        protocol: "https",
+        hostname: "instagram.com",
+      },
+      {
+        protocol: "https",
+        hostname: "vilarian.com",
+      },
     ],
   },
   // Suppress warnings about missing React import in JSX (handled by tsconfig)

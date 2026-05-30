@@ -1,0 +1,95 @@
+{
+  "groom": {
+    "id": "cmpp9u5ck000104l6t8f25r88",
+    "name": "Rizki Tarwiansyah",
+    "nickname": "Bicot",
+    "fatherName": "Hedri",
+    "motherName": "Siti Rutibah",
+    "photoUrl": "https://uleman.villapuncak.store/images/1779959318925-0usa3u.webp"
+  },
+  "bride": {
+    "id": "cmpp9u3fu000004l64tlh1670",
+    "name": "Nur Zahro",
+    "nickname": "Ara",
+    "fatherName": "Omay",
+    "motherName": "Omah",
+    "photoUrl": "https://uleman.villapuncak.store/images/1779959274240-lo0qig.webp"
+  },
+  "events": [
+    {
+      "id": "cmppa3gmf000304l6va65rj2w",
+      "type": "AKAD",
+      "title": "Akad",
+      "date": "2026-06-28T00:00:00.000Z",
+      "startTime": "08:00",
+      "endTime": "09:00",
+      "timezone": "Asia/Jakarta",
+      "description": "",
+      "venue": {
+        "id": "cmppa0k4z000204l69wlrs171",
+        "name": "Cijujung ",
+        "address": "Cijujung, Kecamatan Sukaraja, Kabupaten Bogor 16710",
+        "mapsUrl": "https://maps.app.goo.gl/LwNcAUDvSpjiUxVu9?g_st=ic",
+        "embedUrl": null,
+        "navigationUrl": null
+      }
+    },
+    {
+      "id": "cmppqcagx000004l2073k3sse",
+      "type": "RESEPSI",
+      "title": "Resepsi",
+      "date": "2026-06-28T00:00:00.000Z",
+      "startTime": "09:50",
+      "endTime": "21:40",
+      "timezone": "Asia/Jakarta",
+      "description": "",
+      "venue": {
+        "id": "cmppa0k4z000204l69wlrs171",
+        "name": "Cijujung ",
+        "address": "Cijujung, Kecamatan Sukaraja, Kabupaten Bogor 16710",
+        "mapsUrl": "https://maps.app.goo.gl/LwNcAUDvSpjiUxVu9?g_st=ic",
+        "embedUrl": null,
+        "navigationUrl": null
+      }
+    }
+  ],
+  "venues": [
+    {
+      "id": "cmppa0k4z000204l69wlrs171",
+      "name": "Cijujung ",
+      "address": "Cijujung, Kecamatan Sukaraja, Kabupaten Bogor 16710",
+      "mapsUrl": "https://maps.app.goo.gl/LwNcAUDvSpjiUxVu9?g_st=ic",
+      "embedUrl": null,
+      "navigationUrl": null
+    }
+  ],
+  "galleries": [],
+  "music": [
+    {
+      "id": "cmpolz2yz000004jtunol1lkl",
+      "fileUrl": "https://uleman.villapuncak.store/audio/1779919385570-htd92t.mp3",
+      "autoplay": true,
+      "loop": false,
+      "sourceType": "URL"
+    }
+  ],
+  "gifts": [
+    {
+      "id": "cmppa788j000204lhtd4navxy",
+      "bankName": "Mandiri",
+      "accountNumber": "1330026197632",
+      "accountHolder": "Rizki Tarwiansyah",
+      "qrCodeUrl": "",
+      "type": "BANK"
+    },
+    {
+      "id": "cmppa7po6000304lhwia529ny",
+      "bankName": "OVO",
+      "accountNumber": "085156756431",
+      "accountHolder": "Rizki Tarwiansyah",
+      "qrCodeUrl": "",
+      "type": "EWALLET"
+    }
+  ],
+  "stories": []
+}

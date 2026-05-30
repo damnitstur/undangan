@@ -10,7 +10,8 @@ import { HeroSection } from "./HeroSection";
 import { MomentSection } from "./MomentSection";
 import { LocationSection } from "./LocationSection";
 import { RSVPSection } from "./RSVPSection";
-import { WishesSection } from "./WishesSection";
+import { WishesSection } from "@/components/invitation/WishesSection";
+import { InvitationFooter } from "@/components/invitation/InvitationFooter";
 import { BottomNav } from "./BottomNav";
 import { MusicButton } from "./MusicButton";
 
@@ -18,10 +19,12 @@ export function InvitationClient({
   guest,
   settings,
   initialWishes,
+  hasRSVP,
 }: {
   guest: any;
   settings: any;
   initialWishes: any[];
+  hasRSVP: boolean;
 }) {
   const { invitation } = staticText;
   const [isOpen, setIsOpen] = useState(true); // DEV: skip welcome screen
@@ -111,7 +114,8 @@ export function InvitationClient({
             <LocationSection settings={settings} invitation={invitation} />
             <MomentSection settings={settings} invitation={invitation} />
             <RSVPSection guest={guest} settings={settings} invitation={invitation} />
-            <WishesSection guest={guest} settings={settings} invitation={invitation} initialWishes={initialWishes} />
+            <WishesSection guest={guest} settings={settings} invitation={invitation} initialWishes={initialWishes} hasRSVP={hasRSVP} />
+            <InvitationFooter />
             <MusicButton isPlaying={isPlaying} toggleMusic={toggleMusic} />
             <BottomNav />
           </div>

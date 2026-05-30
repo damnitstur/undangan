@@ -264,16 +264,29 @@ model RSVP {
 }
 
 model Wish {
-  id           String     @id @default(cuid())
+  id           String      @id @default(cuid())
   invitationId String
   name         String
   message      String
-  status       WishStatus @default(PENDING)
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
-  invitation   Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  status       WishStatus  @default(PENDING)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  invitation   Invitation  @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  replies      WishReply[]
 
   @@index([invitationId, status, createdAt])
+}
+
+model WishReply {
+  id        String   @id @default(cuid())
+  wishId    String
+  name      String
+  message   String
+  isAdmin   Boolean  @default(false)
+  createdAt DateTime @default(now())
+  wish      Wish     @relation(fields: [wishId], references: [id], onDelete: Cascade)
+
+  @@index([wishId, createdAt])
 }
 
 model Gift {

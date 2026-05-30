@@ -1,0 +1,304 @@
+"use client";
+
+import React, { useState, useTransition } from "react";
+import { Heart, MessageCircle, LogOut, ShieldCheck, Bookmark } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { addWishReply } from "@/lib/actions/wishes";
+import { toast } from "sonner";
+import { signOut } from "next-auth/react";
+
+interface WishReply {
+  id?: string;
+  name: string;
+  message: string;
+  isAdmin: boolean;
+  createdAt: Date | string;
+}
+
+interface WishPost {
+  id: string;
+  name: string;
+  message: string;
+  createdAt: Date | string;
+  likes: number;
+  isLiked: boolean;
+  isSaved: boolean;
+  replies: WishReply[];
+}
+
+interface AdminWishViewProps {
+  wishes: any[];
+  adminName: string;
+}
+
+const AVATAR_GRADIENTS = [
+  "from-rose-400 to-orange-400",
+  "from-purple-400 to-pink-400",
+  "from-sky-400 to-blue-500",
+  "from-emerald-400 to-teal-500",
+  "from-amber-400 to-orange-500",
+  "from-fuchsia-400 to-purple-500",
+];
+
+function getAvatarGradient(name: string) {
+  const sum = name.split("").reduce((acc, c) => acc + c.charCodeAt(0), 0);
+  return AVATAR_GRADIENTS[sum % AVATAR_GRADIENTS.length];
+}
+
+function getInitials(name: string) {
+  const parts = name.trim().split(" ");
+  if (parts.length >= 2 && parts[0] && parts[1]) {
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+  return name.substring(0, 2).toUpperCase();
+}
+
+function formatRelativeTime(date: Date | string) {
+  const now = new Date();
+  const d = new Date(date);
+  const diffMs = Math.abs(now.getTime() - d.getTime());
+  const diffMins = Math.floor(diffMs / (1000 * 60));
+  const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+  const diffWeeks = Math.floor(diffDays / 7);
+  if (diffMins < 1) return "Baru saja";
+  if (diffMins < 60) return `${diffMins} menit lalu`;
+  if (diffHours < 24) return `${diffHours} jam lalu`;
+  if (diffDays < 7) return `${diffDays} hari lalu`;
+  if (diffWeeks < 4) return `${diffWeeks} minggu lalu`;
+  return d.toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+}
+
+function formatLikeCount(n: number) {
+  if (n >= 1000) return `${(n / 1000).toFixed(1).replace(".0", "")} rb`;
+  return n.toString();
+}
+
+function Avatar({ name, size = "md" }: { name: string; size?: "sm" | "md" | "lg" }) {
+  const gradient = getAvatarGradient(name);
+  const sizeClass = { sm: "w-7 h-7 text-[9px]", md: "w-9 h-9 text-[11px]", lg: "w-11 h-11 text-xs" }[size];
+  return (
+    <div className={cn("rounded-full bg-gradient-to-br flex items-center justify-center font-bold shrink-0 select-none", gradient, sizeClass)}>
+      <span className="text-white font-extrabold">{getInitials(name)}</span>
+    </div>
+  );
+}
+
+function HeartButton({ isLiked, onClick }: { isLiked: boolean; onClick: () => void }) {
+  const [animate, setAnimate] = useState(false);
+  const handleClick = () => { setAnimate(true); onClick(); setTimeout(() => setAnimate(false), 400); };
+  return (
+    <button onClick={handleClick} className="cursor-pointer select-none">
+      <Heart
+        className={cn("h-[26px] w-[26px] transition-all duration-200", isLiked ? "fill-rose-500 text-rose-500" : "text-foreground", animate && "scale-125")}
+        strokeWidth={isLiked ? 0 : 2}
+      />
+    </button>
+  );
+}
+
+export function AdminWishView({ wishes, adminName }: AdminWishViewProps) {
+  const [posts, setPosts] = useState<WishPost[]>(() =>
+    wishes.map((w) => ({
+      id: w.id,
+      name: w.name,
+      message: w.message,
+      createdAt: w.createdAt,
+      likes: w.likes ?? Math.floor(Math.random() * 100) + 5,
+      isLiked: false,
+      isSaved: false,
+      replies: (w.replies ?? []).map((r: any) => ({
+        id: r.id,
+        name: r.name,
+        message: r.message,
+        isAdmin: r.isAdmin ?? false,
+        createdAt: r.createdAt,
+      })),
+    }))
+  );
+  const [activeCommentId, setActiveCommentId] = useState<string | null>(null);
+  const [commentText, setCommentText] = useState("");
+  const [isPending, startTransition] = useTransition();
+
+  const handleToggleLike = (id: string) => {
+    setPosts((prev) => prev.map((p) => p.id === id ? { ...p, isLiked: !p.isLiked, likes: p.isLiked ? p.likes - 1 : p.likes + 1 } : p));
+  };
+
+  const handleToggleSave = (id: string) => {
+    setPosts((prev) => prev.map((p) => p.id === id ? { ...p, isSaved: !p.isSaved } : p));
+  };
+
+  const handleSubmitComment = (postId: string) => {
+    if (!commentText.trim()) return;
+    const message = commentText.trim();
+
+    startTransition(async () => {
+      const optimistic: WishReply = { name: adminName, message, isAdmin: true, createdAt: new Date() };
+      setPosts((prev) => prev.map((p) => p.id === postId ? { ...p, replies: [...p.replies, optimistic] } : p));
+      setCommentText("");
+      setActiveCommentId(null);
+
+      const res = await addWishReply(postId, adminName, message, true);
+      if (res.success) {
+        toast.success("Balasan terkirim!");
+      } else {
+        toast.error("Gagal mengirim balasan");
+        setPosts((prev) => prev.map((p) => p.id === postId ? { ...p, replies: p.replies.filter((r) => r !== optimistic) } : p));
+      }
+    });
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+
+      {/* ── Admin Header ── */}
+      <div className="sticky top-0 z-50 bg-background border-b border-foreground/10 px-4 py-3.5 flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <ShieldCheck className="h-5 w-5 text-foreground/60" />
+          <div>
+            <p className="text-sm font-bold text-foreground font-sans leading-none">Do'a Restu</p>
+            <p className="text-[10px] text-foreground/40 font-sans">Admin View</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <Avatar name={adminName} size="sm" />
+            <span className="text-xs font-semibold text-foreground/70 font-sans hidden sm:block">{adminName}</span>
+          </div>
+          <button
+            onClick={() => signOut({ callbackUrl: "/login" })}
+            className="flex items-center gap-1.5 text-[11px] font-bold text-foreground/40 hover:text-foreground transition-colors cursor-pointer font-sans"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* ── Posts Feed ── */}
+      <div className="max-w-md mx-auto divide-y divide-foreground/8">
+        {posts.length > 0 ? (
+          posts.map((post) => (
+            <article key={post.id} className="pb-2">
+
+              {/* Post Header */}
+              <div className="flex items-center justify-between px-4 py-3">
+                <div className="flex items-center gap-2.5">
+                  <div className={cn("p-[2px] rounded-full", post.isLiked ? "bg-gradient-to-tr from-yellow-400 via-rose-500 to-purple-600" : "bg-transparent")}>
+                    <div className="bg-background rounded-full p-[1.5px]">
+                      <Avatar name={post.name} size="md" />
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-foreground font-sans leading-none mb-0.5">
+                      {post.name.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}
+                    </p>
+                    <p className="text-[10px] text-foreground/40 font-sans">{formatRelativeTime(post.createdAt)}</p>
+                  </div>
+                </div>
+                <div className="flex gap-1">
+                  {[0, 1, 2].map((i) => <div key={i} className="w-1 h-1 rounded-full bg-foreground/30" />)}
+                </div>
+              </div>
+
+              {/* Message */}
+              <div className="mx-4 mb-3 rounded-2xl bg-foreground/[0.04] border border-foreground/[0.06] px-4 py-4">
+                <p className="text-sm text-foreground/90 leading-relaxed font-sans italic">"{post.message}"</p>
+              </div>
+
+              {/* Action Bar */}
+              <div className="flex items-center justify-between px-4 py-1">
+                <div className="flex items-center gap-4">
+                  <HeartButton isLiked={post.isLiked} onClick={() => handleToggleLike(post.id)} />
+                  <button
+                    onClick={() => { setActiveCommentId(activeCommentId === post.id ? null : post.id); setCommentText(""); }}
+                    className="cursor-pointer select-none"
+                  >
+                    <MessageCircle className="h-[26px] w-[26px] text-foreground" strokeWidth={2} />
+                  </button>
+                </div>
+                <button onClick={() => handleToggleSave(post.id)} className="cursor-pointer select-none">
+                  <Bookmark
+                    className={cn("h-[26px] w-[26px] transition-all duration-200", post.isSaved ? "fill-foreground text-foreground" : "text-foreground")}
+                    strokeWidth={2}
+                  />
+                </button>
+              </div>
+
+              {/* Like count */}
+              <div className="px-4 pt-0.5 pb-1">
+                <p className="text-xs font-bold text-foreground font-sans">{formatLikeCount(post.likes)} suka</p>
+              </div>
+
+              {/* Comments */}
+              {post.replies.length > 0 && (
+                <div className="px-4 space-y-2.5 pb-2">
+                  {post.replies.map((reply, rIdx) => (
+                    <div key={rIdx} className="flex gap-2 items-start">
+                      <Avatar name={reply.name} size="sm" />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-sans leading-relaxed">
+                          <span className={cn("font-bold mr-1.5", reply.isAdmin ? "text-foreground/80" : "text-foreground")}>
+                            {reply.name.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}
+                          </span>
+                          {reply.isAdmin && (
+                            <span className="text-[8px] font-extrabold bg-foreground/10 text-foreground/50 px-1.5 py-0.5 rounded-full mr-1.5">
+                              ✓
+                            </span>
+                          )}
+                          <span className="text-foreground/80 font-normal">{reply.message}</span>
+                        </p>
+                        <p className="text-[10px] text-foreground/35 font-sans mt-0.5">{formatRelativeTime(reply.createdAt)}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Timestamp */}
+              <div className="px-4 pb-1">
+                <p className="text-[10px] uppercase tracking-wider text-foreground/25 font-sans font-semibold">
+                  {formatRelativeTime(post.createdAt)}
+                </p>
+              </div>
+
+              {/* Comment Input */}
+              {activeCommentId === post.id && (
+                <div className="flex items-center gap-2.5 px-4 py-2 border-t border-foreground/8">
+                  <Avatar name={adminName} size="sm" />
+                  <div className="flex-1 flex items-center gap-2 bg-foreground/5 rounded-full px-3.5 py-2">
+                    <input
+                      type="text"
+                      value={commentText}
+                      onChange={(e) => setCommentText(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && handleSubmitComment(post.id)}
+                      placeholder={`Balas sebagai ${adminName}...`}
+                      disabled={isPending}
+                      autoFocus
+                      className="flex-1 bg-transparent text-xs text-foreground placeholder:text-foreground/35 focus:outline-none font-sans min-w-0"
+                    />
+                    <button
+                      onClick={() => handleSubmitComment(post.id)}
+                      disabled={!commentText.trim() || isPending}
+                      className="text-[11px] font-extrabold text-foreground/70 hover:text-foreground disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed shrink-0 font-sans"
+                    >
+                      Kirim
+                    </button>
+                  </div>
+                </div>
+              )}
+
+            </article>
+          ))
+        ) : (
+          <div className="py-24 text-center px-4">
+            <div className="w-16 h-16 rounded-full border-2 border-foreground/15 flex items-center justify-center mx-auto mb-4">
+              <MessageCircle className="h-7 w-7 text-foreground/20" strokeWidth={1.5} />
+            </div>
+            <p className="text-sm font-bold text-foreground/40 font-sans">Belum ada ucapan</p>
+          </div>
+        )}
+      </div>
+
+    </div>
+  );
+}
