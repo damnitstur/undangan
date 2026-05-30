@@ -61,7 +61,7 @@ function LoginForm() {
   return (
     <div className="grid min-h-svh lg:grid-cols-2">
       <div className="relative hidden lg:grid bg-primary h-full min-h-screen grid items-center justify-center">
-        <div className='flex flex-col max-w-xs text-primary-foreground'>
+        <div className='flex flex-col max-w-xs text-foreground'>
           <span className='text-2xl font-bold'>Damn it's Tur</span>
           <span className='text-sm'>Projects</span>
         </div>

@@ -49,14 +49,14 @@ function ProfileCard({
         className="w-full aspect-[0.75] bg-foreground shadow-md"
       />
       <div className="space-y-1 text-left">
-        <h4 className="text-lg font-bold font-sans tracking-wide text-primary-foreground leading-tight">
+        <h4 className="text-lg font-bold font-sans tracking-wide text-foreground leading-tight">
           {name}
         </h4>
-        <p className="text-xs text-primary-foreground/60 font-mono uppercase tracking-wider">
+        <p className="text-xs text-foreground/60 font-mono uppercase tracking-wider">
           {parentLabel}
         </p>
         {(fatherName || motherName) && (
-          <p className="text-xs text-primary-foreground/60 font-mono leading-relaxed">
+          <p className="text-xs text-foreground/60 font-mono leading-relaxed">
             {fatherName} &amp; {motherName}
           </p>
         )}
@@ -112,13 +112,13 @@ export function MomentSection({ settings, invitation }: MomentSectionProps) {
   ];
 
   return (
-    <section id="mempelai" className="bg-foreground py-16 px-6 text-primary-foreground scroll-mt-20">
+    <section id="mempelai" className="bg-foreground py-16 px-6 text-foreground scroll-mt-20">
       <div className="max-w-md mx-auto space-y-10">
 
         {/* 1. Section Header */}
         <div className="flex items-center gap-3 justify-start">
-          <ImageIcon className="h-6 w-6 text-primary-foreground stroke-[2]" />
-          <h3 className="text-2xl font-bold text-primary-foreground tracking-wide font-sans">
+          <ImageIcon className="h-6 w-6 text-foreground stroke-[2]" />
+          <h3 className="text-2xl font-bold text-foreground tracking-wide font-sans">
             Moment
           </h3>
         </div>
@@ -170,9 +170,9 @@ export function MomentSection({ settings, invitation }: MomentSectionProps) {
         </div>
 
         {/* 3. Dotted border split couple header */}
-        <div className="flex items-center justify-between gap-4 text-xs font-serif py-4 w-full max-w-xs mx-auto text-primary-foreground/60">
+        <div className="flex items-center justify-between gap-4 text-xs font-serif py-4 w-full max-w-xs mx-auto text-foreground/60">
           <span className="flex-1 border-b border-dotted border-primary-foreground/30 h-1"></span>
-          <span className="uppercase tracking-[0.2em] text-[10px] text-primary-foreground/90 font-bold">
+          <span className="uppercase tracking-[0.2em] text-[10px] text-foreground/90 font-bold">
             {settings.groom?.nickname || "Pria"} &amp; {settings.bride?.nickname || "Nita"}
           </span>
           <span className="flex-1 border-b border-dotted border-primary-foreground/30 h-1"></span>

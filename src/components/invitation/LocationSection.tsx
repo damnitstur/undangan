@@ -81,14 +81,14 @@ export function LocationSection({ settings, invitation }: LocationSectionProps) 
 
         <div className="max-w-md mx-auto space-y-6">
           {/* Quote text */}
-          <p className="text-primary-foreground font-serif italic text-sm sm:text-base leading-relaxed px-4">
+          <p className="text-foreground font-serif italic text-sm sm:text-base leading-relaxed px-4">
             "Setiap perjalanan memiliki cerita. Hari ini, kami ingin berbagi salah satu cerita terindah kami bersama orang-orang yang berarti."
           </p>
 
           {/* Dotted border split couple header */}
-          <div className="flex items-center justify-between gap-4 text-xs font-serif pt-6 w-full max-w-xs mx-auto text-primary-foreground/60">
+          <div className="flex items-center justify-between gap-4 text-xs font-serif pt-6 w-full max-w-xs mx-auto text-foreground/60">
             <span className="flex-1 border-b border-dotted border-primary-foreground/30 h-1"></span>
-            <span className="uppercase tracking-[0.2em] text-[10px] text-primary-foreground/90 font-bold">
+            <span className="uppercase tracking-[0.2em] text-[10px] text-foreground/90 font-bold">
               {settings.groom?.nickname || "Pria"} &amp; {settings.bride?.nickname || "Nita"}
             </span>
             <span className="flex-1 border-b border-dotted border-primary-foreground/30 h-1"></span>

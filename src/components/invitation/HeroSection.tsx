@@ -98,7 +98,7 @@ export function HeroSection({ settings }: HeroSectionProps) {
   return (
     <section
       id="event"
-      className="min-h-screen relative flex flex-col items-center justify-between text-center px-4 py-6 text-primary-foreground overflow-hidden"
+      className="min-h-screen relative flex flex-col items-center justify-between text-center px-4 py-6 text-foreground overflow-hidden"
     >
       {/* Background */}
       <div className="absolute inset-0 -z-10 select-none overflow-hidden">
@@ -116,14 +116,14 @@ export function HeroSection({ settings }: HeroSectionProps) {
       <div />
 
       {/* Tab switcher */}
-      <div className="inline-flex items-center mt-2.5 bg-primary-foreground/20 backdrop-blur-sm rounded-full p-1 relative z-10">
+      <div className="inline-flex items-center mt-2.5 bg-foreground/20 backdrop-blur-sm rounded-full p-1 relative z-10">
         <button
           onClick={() => setActiveTab(0)}
           className={cn(
             "px-6 py-2 text-xs font-semibold rounded-full transition-colors duration-300 cursor-pointer relative",
             activeTab === 0
               ? "bg-primary-foreground text-foreground font-bold"
-              : "text-primary-foreground/60 hover:text-primary-foreground"
+              : "text-foreground/60 hover:text-foreground"
           )}
         >
           <span>Akad</span>
@@ -134,7 +134,7 @@ export function HeroSection({ settings }: HeroSectionProps) {
             "px-6 py-2 text-xs font-semibold rounded-full transition-colors duration-300 cursor-pointer relative",
             activeTab === 1
               ? "bg-primary-foreground text-foreground font-bold"
-              : "text-primary-foreground/60 hover:text-primary-foreground"
+              : "text-foreground/60 hover:text-foreground"
           )}
         >
           <span>Resepsi</span>
@@ -143,12 +143,11 @@ export function HeroSection({ settings }: HeroSectionProps) {
 
       {/* Cards grid */}
       <div className="w-full text-left mt-6 max-w-md space-y-4">
-        <h3 className="text-lg uppercase font-extrabold tracking-widest text-primary-foreground block">
+        <h3 className="text-xl uppercase font-extrabold tracking-widest text-foreground block">
           {eventMonthYear}
         </h3>
         <div className="grid grid-cols-2 gap-4">
           <div className="flex flex-col gap-4">
-            {/* Card 1: Start time */}
             <div className="relative w-full h-[130px]">
               <LiquidGlass
                 cornerRadius={24}
@@ -157,7 +156,7 @@ export function HeroSection({ settings }: HeroSectionProps) {
                 style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%" }}
                 className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none cursor-pointer bg-white/10 rounded-[24px]"
               >
-                <div className="w-full h-full flex flex-col justify-between text-primary-foreground p-4">
+                <div className="w-full h-full flex flex-col justify-between text-foreground p-4">
                   <div className="flex justify-end w-full">
                     <button
                       type="button"
@@ -178,10 +177,10 @@ export function HeroSection({ settings }: HeroSectionProps) {
                     </button>
                   </div>
                   <div className="mt-1 text-left space-y-1">
-                    <span className="text-2xl font-bold font-sans tracking-tight text-primary-foreground block">
+                    <span className="text-2xl font-bold font-sans tracking-tight text-foreground block">
                       {activeEvent.startTime || "08:00"}
                     </span>
-                    <span className="text-xs text-primary-foreground/60 font-semibold tracking-wide block">
+                    <span className="text-xs text-foreground/60 font-semibold tracking-wide block">
                       {activeTab === 0 ? "Akad" : "Resepsi"}
                     </span>
                   </div>
@@ -198,7 +197,7 @@ export function HeroSection({ settings }: HeroSectionProps) {
                 style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%" }}
                 className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none cursor-pointer bg-white/10 rounded-[24px]"
               >
-                <div className="w-full h-full flex flex-col justify-between text-primary-foreground p-4">
+                <div className="w-full h-full flex flex-col justify-between text-foreground p-4">
                   <div className="flex justify-end w-full">
                     <button
                       type="button"
@@ -219,10 +218,10 @@ export function HeroSection({ settings }: HeroSectionProps) {
                     </button>
                   </div>
                   <div className="mt-1 text-left space-y-1">
-                    <span className="text-2xl font-bold font-sans tracking-tight text-primary-foreground block">
+                    <span className="text-2xl font-bold font-sans tracking-tight text-foreground block">
                       {activeEvent.endTime || "09:00"}
                     </span>
-                    <span className="text-xs text-primary-foreground/60 font-semibold tracking-wide block">
+                    <span className="text-xs text-foreground/60 font-semibold tracking-wide block">
                       {activeTab === 0 ? "Akad" : "Resepsi"}
                     </span>
                   </div>
@@ -240,9 +239,9 @@ export function HeroSection({ settings }: HeroSectionProps) {
               style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%" }}
               className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none bg-white/10 rounded-[24px]"
             >
-              <div className="w-full h-full flex flex-col justify-between text-primary-foreground p-4">
+              <div className="w-full h-full flex flex-col justify-between text-foreground p-4">
                 <div className="flex justify-between items-start">
-                  <Calendar className="h-4.5 w-4.5 text-primary-foreground/80" />
+                  <Calendar className="h-4.5 w-4.5 text-foreground/80" />
                   <button
                     type="button"
                     onClick={() => setCalendarActive(!calendarActive)}
@@ -266,7 +265,7 @@ export function HeroSection({ settings }: HeroSectionProps) {
                   <div
                     ref={scrollContainerRef}
                     onScroll={handleScroll}
-                    className="h-full overflow-y-auto snap-y snap-mandatory scrollbar-none flex flex-col space-y-2 text-xl text-primary-foreground/40 font-semibold select-none"
+                    className="h-full overflow-y-auto snap-y snap-mandatory scrollbar-none flex flex-col space-y-2 text-xl text-foreground/40 font-semibold select-none"
                     style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
                   >
                     {dayWheel.map((day, idx) => {
@@ -275,7 +274,7 @@ export function HeroSection({ settings }: HeroSectionProps) {
                         return (
                           <div
                             key={idx}
-                            className="bg-primary text-primary-foreground flex justify-between items-center px-3 py-1 rounded-xl font-bold shadow-md snap-center shrink-0 mx-1"
+                            className="bg-primary text-foreground flex justify-between items-center px-3 py-1 rounded-xl font-bold shadow-md snap-center shrink-0 mx-1"
                           >
                             <span>{day}</span>
                             <Check className="h-4 w-4 stroke-[3]" />
@@ -285,7 +284,7 @@ export function HeroSection({ settings }: HeroSectionProps) {
                       return (
                         <div
                           key={idx}
-                          className="px-3 py-1 snap-center shrink-0 flex items-center justify-start text-primary-foreground/40"
+                          className="px-3 py-1 snap-center shrink-0 flex items-center justify-start text-foreground/40"
                         >
                           {day}
                         </div>
@@ -301,14 +300,14 @@ export function HeroSection({ settings }: HeroSectionProps) {
       <div className="w-full flex justify-center mt-6">
         <Button
           onClick={handleRememberMe}
-          className="relative overflow-hidden bg-primary hover:bg-primary/95 text-primary-foreground font-bold py-3.5 px-8 rounded-full shadow-lg transition-all duration-300 hover:scale-[1.03] active:scale-97 flex items-center justify-center gap-2 text-xs sm:text-sm tracking-wider cursor-pointer h-auto"
+          className="relative overflow-hidden bg-primary hover:bg-primary/95 text-foreground font-bold py-3.5 px-8 rounded-full shadow-lg transition-all duration-300 hover:scale-[1.03] active:scale-97 flex items-center justify-center gap-2 text-xs sm:text-sm tracking-wider cursor-pointer h-auto"
         >
           <Bell className="h-4 w-4" />
           <span>REMEMBER ME</span>
         </Button>
       </div>
       <div className="w-full text-left max-w-md mt-6 mb-4">
-        <h1 className="text-6xl font-bold tracking-tighter text-primary-foreground leading-none">
+        <h1 className="text-6xl font-bold tracking-tighter text-foreground leading-none">
           The Long
         </h1>
         <h1 className="text-6xl font-bold tracking-tighter leading-none">

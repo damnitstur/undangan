@@ -125,13 +125,13 @@ export function WishesSection({ guest, settings, invitation, initialWishes }: Wi
   };
 
   return (
-    <section id="wishes" className="bg-foreground py-16 px-6 text-primary-foreground text-center scroll-mt-20 border-t border-white/5">
+    <section id="wishes" className="bg-foreground py-16 px-6 text-foreground text-center scroll-mt-20 border-t border-white/5">
       <div className="max-w-md mx-auto space-y-6">
         
         {/* 1. Header (Left-aligned) */}
         <div className="flex items-center gap-3 justify-start">
-          <MessageSquare className="h-6 w-6 text-primary-foreground stroke-[2]" />
-          <h3 className="text-2xl font-bold text-primary-foreground tracking-wide font-sans">
+          <MessageSquare className="h-6 w-6 text-foreground stroke-[2]" />
+          <h3 className="text-2xl font-bold text-foreground tracking-wide font-sans">
             Do'a Restu
           </h3>
         </div>
@@ -162,7 +162,7 @@ export function WishesSection({ guest, settings, invitation, initialWishes }: Wi
                 <div key={w.id} className="flex gap-3 items-start border-b border-foreground/10 pb-5 last:border-b-0 last:pb-0">
                   
                   {/* Left Column: Avatar */}
-                  <div className="w-10 h-10 rounded-full bg-foreground text-primary-foreground flex items-center justify-center font-bold text-xs shrink-0 select-none shadow-sm font-sans">
+                  <div className="w-10 h-10 rounded-full bg-foreground text-foreground flex items-center justify-center font-bold text-xs shrink-0 select-none shadow-sm font-sans">
                     {getInitials(w.name)}
                   </div>
                   

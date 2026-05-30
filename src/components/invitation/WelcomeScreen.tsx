@@ -18,7 +18,7 @@ export function WelcomeScreen({ guest, onOpen }: WelcomeScreenProps) {
       {/* Top spacing / blank area */}
       <div className="flex-1 flex flex-col justify-center max-w-sm mt-16 space-y-4">
         {/* Guest Greeting line */}
-        <span className="text-2xl sm:text-3xl font-sans tracking-wide text-primary-foreground font-semibold block leading-tight">
+        <span className="text-2xl sm:text-3xl font-sans tracking-wide text-foreground font-semibold block leading-tight">
           Welcome, {guest?.name || "Tur"}
         </span>
 
@@ -32,9 +32,9 @@ export function WelcomeScreen({ guest, onOpen }: WelcomeScreenProps) {
       <div className="w-full flex justify-center pb-8">
         <button
           onClick={onOpen}
-          className="w-24 h-24 rounded-full bg-foreground text-primary-foreground flex flex-col items-center justify-center gap-1.5 shadow-2xl transition-shadow cursor-pointer hover:shadow-black/25 active:scale-95 border-none outline-none z-10"
+          className="w-24 h-24 rounded-full bg-foreground text-foreground flex flex-col items-center justify-center gap-1.5 shadow-2xl transition-shadow cursor-pointer hover:shadow-black/25 active:scale-95 border-none outline-none z-10"
         >
-          <ChevronUp className="h-6 w-6 text-primary-foreground stroke-[3.5]" />
+          <ChevronUp className="h-6 w-6 text-foreground stroke-[3.5]" />
           <span className="text-xs uppercase font-extrabold tracking-wider font-sans leading-none">
             Starts
           </span>

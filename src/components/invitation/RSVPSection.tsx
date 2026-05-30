@@ -87,13 +87,13 @@ export function RSVPSection({ guest, settings, invitation, setLocalWishes }: RSV
     <div id="rsvp" className="scroll-mt-20">
 
       {/* 1. Unified RSV & Doa Restu Form Section */}
-      <section className="bg-foreground py-16 px-6 text-primary-foreground text-center">
+      <section className="bg-foreground py-16 px-6 text-foreground text-center">
         <div className="max-w-md mx-auto space-y-8">
 
           {/* Section title header */}
           <div className="flex items-center gap-3 justify-start">
-            <Mail className="h-6 w-6 text-primary-foreground stroke-[2]" />
-            <h3 className="text-2xl font-bold text-primary-foreground tracking-wide font-sans">
+            <Mail className="h-6 w-6 text-foreground stroke-[2]" />
+            <h3 className="text-2xl font-bold text-foreground tracking-wide font-sans">
               RSV
             </h3>
           </div>
@@ -101,13 +101,13 @@ export function RSVPSection({ guest, settings, invitation, setLocalWishes }: RSV
           {/* Form container */}
           <form onSubmit={handleRSVPSubmit} className="space-y-6 text-left max-w-sm mx-auto">
 
-            <h4 className="text-xl font-bold text-primary-foreground tracking-wide font-sans mb-6">
+            <h4 className="text-xl font-bold text-foreground tracking-wide font-sans mb-6">
               Konfirmasi RSV &amp; DOA Restu
             </h4>
 
             {/* Nama Tamu Field */}
             <div className="space-y-1.5">
-              <Label className="text-xs text-primary-foreground/80 font-semibold uppercase tracking-wider font-sans block ml-2">
+              <Label className="text-xs text-foreground/80 font-semibold uppercase tracking-wider font-sans block ml-2">
                 Nama tamu
               </Label>
               <Input
@@ -120,7 +120,7 @@ export function RSVPSection({ guest, settings, invitation, setLocalWishes }: RSV
 
             {/* Konfirmasi Kehadiran Field */}
             <div className="space-y-1.5">
-              <Label className="text-xs text-primary-foreground/80 font-semibold uppercase tracking-wider font-sans block ml-2">
+              <Label className="text-xs text-foreground/80 font-semibold uppercase tracking-wider font-sans block ml-2">
                 konfirmasi kehadiran
               </Label>
               <div className="grid grid-cols-2 gap-4">
@@ -130,7 +130,7 @@ export function RSVPSection({ guest, settings, invitation, setLocalWishes }: RSV
                   className={cn(
                     "py-6 px-6 rounded-full text-sm font-bold border transition-all duration-300 cursor-pointer shadow-sm h-auto",
                     rsvpStatus === "HADIR"
-                      ? "bg-primary hover:bg-primary/90 text-primary-foreground border-primary"
+                      ? "bg-primary hover:bg-primary/90 text-foreground border-primary"
                       : "bg-primary-foreground text-foreground hover:bg-primary-foreground/90 border-transparent"
                   )}
                 >
@@ -142,7 +142,7 @@ export function RSVPSection({ guest, settings, invitation, setLocalWishes }: RSV
                   className={cn(
                     "py-6 px-6 rounded-full text-sm font-bold border transition-all duration-300 cursor-pointer shadow-sm h-auto",
                     rsvpStatus === "TIDAK_HADIR"
-                      ? "bg-primary hover:bg-primary/90 text-primary-foreground border-primary"
+                      ? "bg-primary hover:bg-primary/90 text-foreground border-primary"
                       : "bg-primary-foreground text-foreground hover:bg-primary-foreground/90 border-transparent"
                   )}
                 >
@@ -154,7 +154,7 @@ export function RSVPSection({ guest, settings, invitation, setLocalWishes }: RSV
             {/* Jumlah Pax Field (Only shown if attending) */}
             {rsvpStatus === "HADIR" && (
               <div className="space-y-1.5">
-                <Label className="text-xs text-primary-foreground/80 font-semibold uppercase tracking-wider font-sans block ml-2">
+                <Label className="text-xs text-foreground/80 font-semibold uppercase tracking-wider font-sans block ml-2">
                   Jumlah pax / Jumlah tamu
                 </Label>
                 <Select
@@ -176,7 +176,7 @@ export function RSVPSection({ guest, settings, invitation, setLocalWishes }: RSV
 
             {/* Doa Restu Field */}
             <div className="space-y-1.5">
-              <Label className="text-xs text-primary-foreground/80 font-semibold uppercase tracking-wider font-sans block ml-2">
+              <Label className="text-xs text-foreground/80 font-semibold uppercase tracking-wider font-sans block ml-2">
                 Doa Restu
               </Label>
               <Textarea
@@ -192,7 +192,7 @@ export function RSVPSection({ guest, settings, invitation, setLocalWishes }: RSV
               <Button
                 type="submit"
                 disabled={isPending}
-                className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold py-6 px-6 rounded-full transition-all duration-300 hover:scale-[1.01] active:scale-99 flex items-center justify-center gap-2 cursor-pointer text-sm shadow-md h-auto"
+                className="w-full bg-primary hover:bg-primary/90 text-foreground font-bold py-6 px-6 rounded-full transition-all duration-300 hover:scale-[1.01] active:scale-99 flex items-center justify-center gap-2 cursor-pointer text-sm shadow-md h-auto"
               >
                 {isPending ? (
                   <span className="flex items-center gap-1.5">
@@ -212,15 +212,15 @@ export function RSVPSection({ guest, settings, invitation, setLocalWishes }: RSV
 
       {/* 3. Amplop Digital Gifts Section */}
       {settings.gifts?.length > 0 && (
-        <section className="bg-foreground py-16 px-6 text-primary-foreground text-center border-t border-primary-foreground/5">
+        <section className="bg-foreground py-16 px-6 text-foreground text-center border-t border-primary-foreground/5">
           <div className="max-w-md mx-auto space-y-8">
 
             {/* Title Block */}
             <div className="space-y-2">
-              <h4 className="text-xl font-bold text-primary-foreground tracking-wide font-sans">
+              <h4 className="text-xl font-bold text-foreground tracking-wide font-sans">
                 Kado Pernikahan (Amplop Digital)
               </h4>
-              <p className="text-xs text-primary-foreground/60 leading-relaxed font-sans max-w-sm mx-auto">
+              <p className="text-xs text-foreground/60 leading-relaxed font-sans max-w-sm mx-auto">
                 Bagi bapak/ibu/rekan sekalian yang ingin mengirimkan kado amplop digital secara online dapat menggunakan opsi berikut:
               </p>
             </div>
@@ -232,7 +232,7 @@ export function RSVPSection({ guest, settings, invitation, setLocalWishes }: RSV
                   key={item.id}
                   className="bg-primary-foreground rounded-3xl p-5 flex flex-col justify-between items-center text-center shadow-lg border border-primary-foreground/5 space-y-4 min-h-[190px]"
                 >
-                  <span className="text-[9px] uppercase font-extrabold tracking-widest px-3 py-1 bg-foreground text-primary-foreground rounded-full">
+                  <span className="text-[9px] uppercase font-extrabold tracking-widest px-3 py-1 bg-foreground text-foreground rounded-full">
                     Bank
                   </span>
 
@@ -240,7 +240,7 @@ export function RSVPSection({ guest, settings, invitation, setLocalWishes }: RSV
                     <span className="font-bold text-foreground text-sm block font-mono">
                       {item.bankName?.replace("Bank Central Asia (BCA)", "BCA") || "BCA"}
                     </span>
-                    <div className="bg-foreground text-primary-foreground py-2 px-3.5 rounded-xl font-mono text-xs tracking-wider font-bold shadow-inner max-w-full truncate">
+                    <div className="bg-foreground text-foreground py-2 px-3.5 rounded-xl font-mono text-xs tracking-wider font-bold shadow-inner max-w-full truncate">
                       {item.accountNumber}
                     </div>
                     <span className="text-[10px] text-foreground/60 font-bold block max-w-full truncate">
@@ -250,7 +250,7 @@ export function RSVPSection({ guest, settings, invitation, setLocalWishes }: RSV
 
                   <Button
                     onClick={() => handleCopyText(item.accountNumber, item.id)}
-                    className="w-full bg-primary hover:bg-primary/90 text-primary-foreground text-[10px] font-bold py-2 px-4 rounded-full flex items-center justify-center gap-1 transition-all duration-300 cursor-pointer shadow-sm h-auto"
+                    className="w-full bg-primary hover:bg-primary/90 text-foreground text-[10px] font-bold py-2 px-4 rounded-full flex items-center justify-center gap-1 transition-all duration-300 cursor-pointer shadow-sm h-auto"
                   >
                     {copiedId === item.id ? <Check className="h-3 w-3 stroke-[3]" /> : null}
                     <span>{copiedId === item.id ? "tersalin" : "salin"}</span>

@@ -16,7 +16,7 @@ export function HeroIntroSection({ settings }: HeroIntroSectionProps) {
   return (
     <section
       id="hero"
-      className="h-full min-h-svh relative flex flex-col items-center justify-between text-center px-4 text-primary-foreground overflow-hidden"
+      className="h-full min-h-svh relative flex flex-col items-center justify-between text-center px-4 text-foreground overflow-hidden"
     >
       {/* Static background image */}
       <div className="absolute inset-0 -z-10 select-none overflow-hidden">
@@ -30,31 +30,26 @@ export function HeroIntroSection({ settings }: HeroIntroSectionProps) {
         />
         <div className="absolute inset-0 bg-black/45" />
       </div>
-      {/* Top: "The wedding of" + names */}
-      <div className="space-y-1.5 mt-2">
-        <span className="font-mono text-sm tracking-wider text-primary-foreground/70 block">
+      <div className="mt-6">
+        <span className="font-mono text-sm tracking-wider text-foreground/70 block">
           The wedding of
         </span>
-        <h2 className="font-serif text-3xl tracking-[0.3em] uppercase text-primary-foreground drop-shadow-md">
+        <h2 className="font-serif text-3xl tracking-[0.3em] uppercase text-foreground drop-shadow-md">
           {settings.groom?.nickname || "Pria"}&amp;{settings.bride?.nickname || "Nita"}
         </h2>
       </div>
-
-      {/* Spacer pushes bottom text down */}
       <div className="flex-1" />
-
-      {/* Bottom: editorial headline + subtitle */}
       <div className="w-full text-left max-w-md space-y-0.5 mb-36">
-        <h1 className="text-6xl font-bold tracking-tighter text-primary-foreground leading-8">
+        <h1 className="text-6xl font-bold tracking-tighter text-foreground leading-8">
           a new
         </h1>
         <h1 className="text-6xl font-bold tracking-tighter text-primary leading-none">
           chapter
         </h1>
-        <h1 className="text-6xl font-bold tracking-tighter text-primary-foreground leading-none">
+        <h1 className="text-6xl font-bold tracking-tighter text-foreground leading-none">
           begins
         </h1>
-        <p className="text-primary-foreground/75 pl-1 text-xs sm:text-sm font-medium tracking-wide pt-2">
+        <p className="text-foreground/70 border-l-4 border-foreground/70 pl-2.5 text-xs sm:text-sm font-medium tracking-wide py-2">
           a story years in the making
         </p>
       </div>

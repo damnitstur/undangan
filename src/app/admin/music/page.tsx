@@ -143,7 +143,7 @@ export default function MusicPage() {
           <div className="absolute top-0 right-0 h-[200px] w-[200px] rounded-full bg-primary/10 blur-[80px]" />
           <div className="relative z-10 flex flex-col items-center text-center space-y-4">
             <div className={`h-16 w-16 rounded-full bg-primary flex items-center justify-center shadow-lg ${isPlaying ? "animate-bounce" : ""}`} style={{ animationDuration: "3s" }}>
-              <Music className="h-8 w-8 text-primary-foreground" />
+              <Music className="h-8 w-8 text-foreground" />
             </div>
             <div>
               <span className="text-xs font-semibold text-primary uppercase tracking-widest block">Pratinjau Musik</span>
