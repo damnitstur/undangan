@@ -105,7 +105,7 @@ export function InvitationClient({
         />
       ) : (
         <>
-          <div className="font-sans overflow-hidden pb-24">
+          <div className="relative min-h-dvh font-sans overflow-hidden pb-24">
             <MusicButton isPlaying={isPlaying} toggleMusic={toggleMusic} />
             <HeroIntroSection settings={settings} />
             <HeroSection settings={settings} invitation={invitation} timeLeft={timeLeft} />

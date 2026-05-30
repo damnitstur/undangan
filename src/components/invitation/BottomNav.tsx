@@ -25,11 +25,6 @@ const NAV_BOTTOM = 24;
 
 export function BottomNav() {
   const [activeSection, setActiveSection] = useState("hero");
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    (containerRef as any).current = document.body;
-  }, []);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -71,7 +66,6 @@ export function BottomNav() {
       padding="2px"
       mode="standard"
       elasticity={0}
-      mouseContainer={containerRef}
       style={{
         position: "fixed",
         left: "50%",
