@@ -204,7 +204,7 @@ export function HeroSection({ guest, settings }: HeroSectionProps) {
   return (
     <section
       id="event"
-      className="min-h-svh relative flex flex-col py-2.5 gap-2.5 items-center text-center px-4 text-foreground overflow-hidden"
+      className="min-h-svh relative flex flex-col py-2.5 gap-4 items-center text-center px-4 text-foreground overflow-hidden"
     >
       <div className="absolute inset-0 -z-10 select-none overflow-hidden">
         <Image
@@ -410,7 +410,7 @@ export function HeroSection({ guest, settings }: HeroSectionProps) {
           <span>REMEMBER ME</span>
         </Button>
       </div>
-      <div className="w-full text-left max-w-md">
+      <div className="w-full text-left max-w-md pt-4">
         <h1 className="text-6xl font-bold tracking-tighter text-foreground leading-none">
           The Long
         </h1>
