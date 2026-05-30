@@ -67,9 +67,11 @@ export function BottomNav() {
 
   return (
     <LiquidGlass
+      className="bottom-nav-glass"
       cornerRadius={32}
-      padding="0"
+      padding="2px"
       mode="standard"
+      elasticity={0}
       mouseContainer={containerRef}
       style={{
         position: "fixed",

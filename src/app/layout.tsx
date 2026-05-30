@@ -18,7 +18,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="id" className={cn("light font-sans", dmSans.variable)} style={{ colorScheme: "light" }}>
-      <body className="min-h-screen bg-background text-foreground antialiased">
+      <body className="min-h-screen bg-background relative text-foreground antialiased">
         <Providers>{children}</Providers>
       </body>
     </html>
