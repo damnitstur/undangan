@@ -19,16 +19,17 @@ export function InvitationClient({
   guest,
   settings,
   initialWishes,
-  hasRSVP,
+  initialRSVP,
 }: {
   guest: any;
   settings: any;
   initialWishes: any[];
-  hasRSVP: boolean;
+  initialRSVP: any | null;
 }) {
   const { invitation } = staticText;
   const [isOpen, setIsOpen] = useState(true); // DEV: skip welcome screen
   const [isPlaying, setIsPlaying] = useState(false);
+  const [rsvp, setRsvp] = useState<any | null>(initialRSVP);
 
   // Audio setup
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -113,8 +114,8 @@ export function InvitationClient({
             <HeroSection settings={settings} invitation={invitation} timeLeft={timeLeft} />
             <LocationSection settings={settings} invitation={invitation} />
             <MomentSection settings={settings} invitation={invitation} />
-            <RSVPSection guest={guest} settings={settings} invitation={invitation} />
-            <WishesSection guest={guest} settings={settings} invitation={invitation} initialWishes={initialWishes} hasRSVP={hasRSVP} />
+            <RSVPSection guest={guest} settings={settings} invitation={invitation} rsvp={rsvp} onRSVPChange={setRsvp} />
+            <WishesSection guest={guest} settings={settings} invitation={invitation} initialWishes={initialWishes} hasRSVP={!!rsvp} />
             <InvitationFooter />
             <MusicButton isPlaying={isPlaying} toggleMusic={toggleMusic} />
             <BottomNav />

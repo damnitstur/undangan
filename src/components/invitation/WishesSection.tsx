@@ -4,7 +4,7 @@ import React, { useState, useEffect, useTransition, useRef } from "react";
 import Image from "next/image";
 import { Heart, MessageCircle, Bookmark, X, Lock, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { addWishReply } from "@/lib/actions/wishes";
+import { addWishReply, toggleLikeWish } from "@/lib/actions/wishes";
 import { toast } from "sonner";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -320,13 +320,22 @@ export function WishesSection({ guest, settings, initialWishes, hasRSVP }: Wishe
 
   useEffect(() => {
     if (initialWishes) {
+      // Get liked wish IDs from localStorage to initialize isLiked
+      let likedIds: string[] = [];
+      try {
+        const stored = localStorage.getItem("wedding_liked_wishes");
+        if (stored) likedIds = JSON.parse(stored);
+      } catch (e) {
+        console.error("Failed to parse liked wishes from localStorage", e);
+      }
+
       setPosts(initialWishes.map((w) => ({
         id: w.id,
         name: w.name,
         message: w.message,
         createdAt: w.createdAt,
-        likes: w.likes ?? Math.floor(Math.random() * 200) + 10,
-        isLiked: w.isLiked ?? false,
+        likes: w.likesCount ?? 0,
+        isLiked: likedIds.includes(w.id),
         isSaved: false,
         replies: (w.replies ?? []).map((r: any) => ({
           id: r.id, name: r.name, message: r.message, isAdmin: r.isAdmin ?? false, createdAt: r.createdAt,
@@ -336,7 +345,59 @@ export function WishesSection({ guest, settings, initialWishes, hasRSVP }: Wishe
   }, [initialWishes]);
 
   const handleToggleLike = (id: string) => {
-    setPosts((prev) => prev.map((p) => p.id === id ? { ...p, isLiked: !p.isLiked, likes: p.isLiked ? p.likes - 1 : p.likes + 1 } : p));
+    const post = posts.find((p) => p.id === id);
+    if (!post) return;
+
+    const newIsLiked = !post.isLiked;
+    const newLikesCount = newIsLiked ? post.likes + 1 : Math.max(0, post.likes - 1);
+
+    // 1. Optimistic UI update on Client
+    setPosts((prev) =>
+      prev.map((p) =>
+        p.id === id
+          ? { ...p, isLiked: newIsLiked, likes: newLikesCount }
+          : p
+      )
+    );
+
+    // 2. Persist in localStorage
+    try {
+      const stored = localStorage.getItem("wedding_liked_wishes");
+      let likedIds: string[] = stored ? JSON.parse(stored) : [];
+      if (newIsLiked) {
+        if (!likedIds.includes(id)) likedIds.push(id);
+      } else {
+        likedIds = likedIds.filter((x) => x !== id);
+      }
+      localStorage.setItem("wedding_liked_wishes", JSON.stringify(likedIds));
+    } catch (e) {
+      console.error("Failed to persist liked wishes", e);
+    }
+
+    // 3. Call Server Action
+    startTransition(async () => {
+      const res = await toggleLikeWish(id, newIsLiked);
+      if (!res.success) {
+        // Fallback: revert if server failed
+        setPosts((prev) =>
+          prev.map((p) =>
+            p.id === id
+              ? { ...p, isLiked: post.isLiked, likes: post.likes }
+              : p
+          )
+        );
+        toast.error("Gagal menyukai ucapan");
+      } else if (res.likesCount !== undefined) {
+        // Sync with exact db count returned by server
+        setPosts((prev) =>
+          prev.map((p) =>
+            p.id === id
+              ? { ...p, likes: res.likesCount }
+              : p
+          )
+        );
+      }
+    });
   };
 
   const handleToggleSave = (id: string) => {

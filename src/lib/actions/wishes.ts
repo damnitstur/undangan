@@ -225,3 +225,29 @@ function getMockWishesWithReplies() {
       ],
     }));
 }
+
+export async function toggleLikeWish(wishId: string, isLiked: boolean) {
+  try {
+    const invitation = await getDefaultInvitation();
+    if (invitation.id === "mock-invitation-id" || wishId.startsWith("mock-")) {
+      return { success: true, likesCount: 0 };
+    }
+
+    const wish = await prisma.wish.update({
+      where: { id: wishId },
+      data: {
+        likesCount: {
+          [isLiked ? "increment" : "decrement"]: 1,
+        },
+      },
+      select: {
+        likesCount: true,
+      },
+    });
+
+    return { success: true, likesCount: wish.likesCount };
+  } catch (error) {
+    console.error("Failed to toggle wish like:", error);
+    return { success: false, error: "Gagal memproses like" };
+  }
+}

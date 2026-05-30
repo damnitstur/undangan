@@ -140,19 +140,23 @@ export default async function InvitationPage({
     return notFound();
   }
 
-  // 2. Cek RSVP status tamu (query ringan, hanya select id)
-  let hasRSVP = false;
+  // 2. Cek RSVP status tamu (ambil detail untuk prefill dan tampilan terkirim)
+  let initialRSVP: any = null;
   try {
     if (!guest.id.startsWith("mock-")) {
-      const rsvp = await prisma.rSVP.findUnique({
+      initialRSVP = await prisma.rSVP.findUnique({
         where: { guestId: guest.id },
-        select: { id: true },
+        select: {
+          id: true,
+          status: true,
+          guestsCount: true,
+          notes: true,
+        },
       });
-      hasRSVP = !!rsvp;
     }
   } catch (error) {
     console.error("Failed to check RSVP status:", error);
-    hasRSVP = false;
+    initialRSVP = null;
   }
 
   // 3. Fetch wishes dari DB (cached)
@@ -164,7 +168,7 @@ export default async function InvitationPage({
       guest={guest}
       settings={staticSettings}
       initialWishes={wishes}
-      hasRSVP={hasRSVP}
+      initialRSVP={initialRSVP}
     />
   );
 }
