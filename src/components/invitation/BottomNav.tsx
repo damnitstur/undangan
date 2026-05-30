@@ -21,8 +21,7 @@ const navItems: NavItem[] = [
 
 
 const NAV_HEIGHT = 64;
-const NAV_BOTTOM = 120;
-const NAV_TOP = `calc(100vh - ${NAV_BOTTOM + NAV_HEIGHT / 2}px)`;
+const NAV_BOTTOM = 24;
 
 export function BottomNav() {
   const [activeSection, setActiveSection] = useState("hero");
@@ -75,8 +74,8 @@ export function BottomNav() {
       mouseContainer={containerRef}
       style={{
         position: "fixed",
-        top: NAV_TOP,
         left: "50%",
+        bottom: `max(${NAV_BOTTOM}px, env(safe-area-inset-bottom))`,
         zIndex: 40,
       }}
     >

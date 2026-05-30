@@ -115,11 +115,3 @@
     opacity: 0;
   }
 }
-
-/* Fix LiquidGlass backdrop filter positioning bug on mobile scroll */
-.bottom-nav-glass>div,
-.bottom-nav-glass>span {
-  position: fixed !important;
-  top: auto !important;
-  bottom: 24px !important;
-}
