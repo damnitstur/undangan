@@ -13,7 +13,7 @@ export function InvitationFooter() {
       </div>
 
       {/* Credit block */}
-      <div className="text-center space-y-1">
+      <div className="text-center space-y-1.5">
         <p className="text-xs text-foreground font-sans tracking-wide">
           A digital experience by{" "}
           <Link
