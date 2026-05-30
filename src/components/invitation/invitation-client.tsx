@@ -113,8 +113,8 @@ export function InvitationClient({
             <MomentSection settings={settings} invitation={invitation} />
             <RSVPSection guest={guest} settings={settings} invitation={invitation} />
             <WishesSection guest={guest} settings={settings} invitation={invitation} initialWishes={initialWishes} />
+            <BottomNav />
           </div>
-          <BottomNav />
         </>
       )}
     </>
