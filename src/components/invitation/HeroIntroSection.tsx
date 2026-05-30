@@ -16,7 +16,7 @@ export function HeroIntroSection({ settings }: HeroIntroSectionProps) {
   return (
     <section
       id="hero"
-      className="min-h-screen relative flex flex-col items-center justify-between text-center px-4 py-6 text-primary-foreground overflow-hidden"
+      className="h-full min-h-svh relative flex flex-col items-center justify-between text-center px-4 text-primary-foreground overflow-hidden"
     >
       {/* Static background image */}
       <div className="absolute inset-0 -z-10 select-none overflow-hidden">
@@ -30,7 +30,6 @@ export function HeroIntroSection({ settings }: HeroIntroSectionProps) {
         />
         <div className="absolute inset-0 bg-black/45" />
       </div>
-
       {/* Top: "The wedding of" + names */}
       <div className="space-y-1.5 mt-2">
         <span className="font-mono text-sm tracking-wider text-primary-foreground/70 block">
@@ -45,8 +44,8 @@ export function HeroIntroSection({ settings }: HeroIntroSectionProps) {
       <div className="flex-1" />
 
       {/* Bottom: editorial headline + subtitle */}
-      <div className="w-full text-left max-w-md space-y-0.5 mb-28">
-        <h1 className="text-6xl font-bold tracking-tighter text-primary-foreground leading-none">
+      <div className="w-full text-left max-w-md space-y-0.5 mb-36">
+        <h1 className="text-6xl font-bold tracking-tighter text-primary-foreground leading-8">
           a new
         </h1>
         <h1 className="text-6xl font-bold tracking-tighter text-primary leading-none">
@@ -59,6 +58,7 @@ export function HeroIntroSection({ settings }: HeroIntroSectionProps) {
           a story years in the making
         </p>
       </div>
+
     </section>
   );
 }

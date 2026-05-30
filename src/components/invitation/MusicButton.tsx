@@ -15,7 +15,7 @@ export function MusicButton({ isPlaying, toggleMusic }: MusicButtonProps) {
       padding="0"
       mode="standard"
       elasticity={0}
-      style={{ position: 'fixed', top: '80%', left: '90%', zIndex: 50 }}
+      style={{ position: 'fixed', top: '85%', left: '90%', zIndex: 50 }}
       className="bg-primary-foreground/10 rounded-[32px]"
     >
       <Button

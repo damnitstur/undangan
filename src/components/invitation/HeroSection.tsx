@@ -153,13 +153,9 @@ export function HeroSection({ settings }: HeroSectionProps) {
               <LiquidGlass
                 cornerRadius={24}
                 padding="0"
-                displacementScale={40}
-                blurAmount={0.1}
-                saturation={160}
-                aberrationIntensity={2}
-                elasticity={0.25}
+                mode="standard"
                 style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%" }}
-                className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none cursor-pointer"
+                className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none cursor-pointer bg-white/10 rounded-[24px]"
               >
                 <div className="w-full h-full flex flex-col justify-between text-primary-foreground p-4">
                   <div className="flex justify-end w-full">
@@ -198,13 +194,9 @@ export function HeroSection({ settings }: HeroSectionProps) {
               <LiquidGlass
                 cornerRadius={24}
                 padding="0"
-                displacementScale={40}
-                blurAmount={0.1}
-                saturation={160}
-                aberrationIntensity={2}
-                elasticity={0.25}
+                mode="standard"
                 style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%" }}
-                className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none cursor-pointer bg-white/10"
+                className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none cursor-pointer bg-white/10 rounded-[24px]"
               >
                 <div className="w-full h-full flex flex-col justify-between text-primary-foreground p-4">
                   <div className="flex justify-end w-full">
@@ -231,7 +223,7 @@ export function HeroSection({ settings }: HeroSectionProps) {
                       {activeEvent.endTime || "09:00"}
                     </span>
                     <span className="text-xs text-primary-foreground/60 font-semibold tracking-wide block">
-                      {activeTab === 0 ? "Akad Alert" : "Resepsi Alert"}
+                      {activeTab === 0 ? "Akad" : "Resepsi"}
                     </span>
                   </div>
                 </div>
@@ -244,13 +236,9 @@ export function HeroSection({ settings }: HeroSectionProps) {
             <LiquidGlass
               cornerRadius={24}
               padding="0"
-              displacementScale={40}
-              blurAmount={0.1}
-              saturation={160}
-              aberrationIntensity={2}
-              elasticity={0.25}
+              mode="standard"
               style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%" }}
-              className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none"
+              className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none bg-white/10 rounded-[24px]"
             >
               <div className="w-full h-full flex flex-col justify-between text-primary-foreground p-4">
                 <div className="flex justify-between items-start">
@@ -310,8 +298,6 @@ export function HeroSection({ settings }: HeroSectionProps) {
           </div>
         </div>
       </div>
-
-      {/* REMEMBER ME Button */}
       <div className="w-full flex justify-center mt-6">
         <Button
           onClick={handleRememberMe}
@@ -321,12 +307,13 @@ export function HeroSection({ settings }: HeroSectionProps) {
           <span>REMEMBER ME</span>
         </Button>
       </div>
-
-      {/* Tagline bottom */}
       <div className="w-full text-left max-w-md mt-6 mb-4">
-        <p className="text-primary-foreground/60 text-xs font-medium tracking-widest uppercase pl-1">
-          The Long Story Short
-        </p>
+        <h1 className="text-6xl font-bold tracking-tighter text-primary-foreground leading-none">
+          The Long
+        </h1>
+        <h1 className="text-6xl font-bold tracking-tighter leading-none">
+          Story Short
+        </h1>
       </div>
     </section>
   );
