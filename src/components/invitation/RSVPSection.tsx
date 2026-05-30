@@ -77,10 +77,13 @@ export function RSVPSection({
       let wishRes = { success: true };
       const isNewNote = rsvpNotes.trim() && (!rsvp || rsvp.notes?.trim() !== rsvpNotes.trim());
       if (isNewNote) {
-        wishRes = await submitWish({
-          name: guest.name,
-          message: rsvpNotes,
-        });
+        wishRes = await submitWish(
+          {
+            name: guest.name,
+            message: rsvpNotes,
+          },
+          guest.id
+        );
       }
 
       if (rsvpRes.success && wishRes.success) {

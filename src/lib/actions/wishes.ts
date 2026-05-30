@@ -60,7 +60,7 @@ export async function getApprovedWishes() {
 // ─── WRITE ─────────────────────────────────────────────────────────────────
 
 // Tamu kirim ucapan baru — langsung APPROVED, tidak perlu moderasi
-export async function submitWish(data: any) {
+export async function submitWish(data: any, guestId?: string) {
   const parsed = WishSchema.safeParse(data);
   if (!parsed.success) {
     return { success: false, error: parsed.error.format() };
@@ -72,11 +72,19 @@ export async function submitWish(data: any) {
       return { success: true, message: "Demo Mode: Ucapan berhasil dikirim" };
     }
 
-    const wish = await prisma.wish.create({
-      data: {
+    const wish = await prisma.wish.upsert({
+      where: {
+        guestId: guestId || "non-existent-id",
+      },
+      update: {
+        message: parsed.data.message,
+        name: parsed.data.name,
+      },
+      create: {
         ...parsed.data,
         status: "APPROVED",
         invitationId: invitation.id,
+        guestId: guestId || null,
       },
     });
 
