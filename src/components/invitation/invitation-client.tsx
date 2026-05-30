@@ -105,8 +105,7 @@ export function InvitationClient({
         />
       ) : (
         <>
-          <div className="relative min-h-dvh font-sans overflow-hidden pb-24">
-            <MusicButton isPlaying={isPlaying} toggleMusic={toggleMusic} />
+          <div className="relative min-h-dvh font-sans overflow-x-hidden">
             <HeroIntroSection settings={settings} />
             <HeroSection settings={settings} invitation={invitation} timeLeft={timeLeft} />
             <LocationSection settings={settings} invitation={invitation} />
@@ -114,6 +113,7 @@ export function InvitationClient({
             <RSVPSection guest={guest} settings={settings} invitation={invitation} />
             <WishesSection guest={guest} settings={settings} invitation={invitation} initialWishes={initialWishes} />
           </div>
+          <MusicButton isPlaying={isPlaying} toggleMusic={toggleMusic} />
           <BottomNav />
         </>
       )}

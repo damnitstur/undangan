@@ -210,15 +210,6 @@ export function RSVPSection({ guest, settings, invitation, setLocalWishes }: RSV
         </div>
       </section>
 
-      {/* 2. Dotted divider line */}
-      <div className="flex items-center justify-between gap-4 text-xs font-serif py-4 w-full max-w-xs mx-auto text-primary-foreground/30">
-        <span className="flex-1 border-b border-dotted border-primary-foreground/20 h-1"></span>
-        <span className="uppercase tracking-[0.2em] text-[10px] text-primary-foreground font-bold">
-          {settings.groom?.nickname || "Pria"} &amp; {settings.bride?.nickname || "Nita"}
-        </span>
-        <span className="flex-1 border-b border-dotted border-primary-foreground/20 h-1"></span>
-      </div>
-
       {/* 3. Amplop Digital Gifts Section */}
       {settings.gifts?.length > 0 && (
         <section className="bg-foreground py-16 px-6 text-primary-foreground text-center border-t border-primary-foreground/5">
