@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import LiquidGlass from "liquid-glass-react";
 import { saveSubscription } from "@/lib/actions/push";
-import { motion, useInView } from "motion/react";
+import { motion, useInView, type Variants } from "motion/react";
 
 interface HeroSectionProps {
   guest?: any;
@@ -35,7 +35,7 @@ function urlBase64ToUint8Array(base64String: string) {
   return outputArray;
 }
 
-const containerVariants = {
+const containerVariants: Variants = {
   hidden: { opacity: 0 },
   show: {
     opacity: 1,
@@ -46,7 +46,7 @@ const containerVariants = {
   },
 };
 
-const itemVariants = {
+const itemVariants: Variants = {
   hidden: { opacity: 0, y: 35 },
   show: {
     opacity: 1,
