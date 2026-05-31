@@ -6,6 +6,7 @@ import { Heart, MessageCircle, Bookmark, X, Lock, ChevronDown, Loader2 } from "l
 import { cn } from "@/lib/utils";
 import { addWishReply, toggleLikeWish } from "@/lib/actions/wishes";
 import { toast } from "sonner";
+import { motion, useInView } from "motion/react";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -569,12 +570,20 @@ export function WishesSection({ guest, settings, initialWishes, hasRSVP, isVerif
 
   const openPost = posts.find((p) => p.id === openCommentPostId);
 
+  const sectionRef = useRef<HTMLElement>(null);
+  const isInView = useInView(sectionRef, { once: false, amount: 0.2 });
+
   return (
     <>
-      <section id="wishes" className="scroll-mt-20 pb-24">
+      <section id="wishes" className="scroll-mt-20 pb-24" ref={sectionRef}>
 
         {/* ── Section label ── */}
-        <div className="px-4 pt-10 pb-5 max-w-md mx-auto">
+        <motion.div
+          className="px-4 pt-10 pb-5 max-w-md mx-auto"
+          initial={{ opacity: 0, y: 16 }}
+          animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
+          transition={{ duration: 0.5, ease: "easeOut" }}
+        >
           <div className="flex items-center gap-2">
             <div className="h-px flex-1 bg-foreground/10" />
             <span className="text-[10px] font-extrabold tracking-[0.2em] uppercase text-foreground/30 font-sans">
@@ -582,17 +591,23 @@ export function WishesSection({ guest, settings, initialWishes, hasRSVP, isVerif
             </span>
             <div className="h-px flex-1 bg-foreground/10" />
           </div>
-        </div>
+        </motion.div>
 
         {/* ── Feed ── */}
         <div className="max-w-md mx-auto">
           {posts.length > 0 ? (
-            posts.map((post) => {
+            posts.map((post, postIndex) => {
               const [bg, border] = getCardGradient(post.name);
               const latestComment = post.replies[post.replies.length - 1];
 
               return (
-                <article key={post.id} className="mb-6">
+                <motion.article
+                  key={post.id}
+                  initial={{ opacity: 0, y: 32 }}
+                  animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 32 }}
+                  transition={{ duration: 0.5, ease: "easeOut", delay: Math.min(postIndex * 0.07, 0.3) }}
+                  className="mb-6"
+                >
 
                   {/* ── Post header: avatar + name ── */}
                   <div className="flex items-center gap-2.5 px-4 pb-2.5">
@@ -706,7 +721,7 @@ export function WishesSection({ guest, settings, initialWishes, hasRSVP, isVerif
                   {/* Divider */}
                   <div className="mx-4 mt-3 h-px bg-foreground/8" />
 
-                </article>
+                </motion.article>
               );
             })
           ) : (

@@ -56,6 +56,7 @@ const nextConfig: NextConfig = {
   },
   // Suppress warnings about missing React import in JSX (handled by tsconfig)
   reactStrictMode: true,
+  allowedDevOrigins: ["192.168.1.6"],
 };
 
 export default nextConfig;

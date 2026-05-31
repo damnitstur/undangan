@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useState, useTransition, useEffect } from "react";
+import React, { useState, useTransition, useEffect, useRef } from "react";
 import { Mail, Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { submitRSVP } from "@/lib/actions/rsvp";
 import { submitWish } from "@/lib/actions/wishes";
 import { PushNotificationRegister } from "./PushNotificationRegister";
 import { cn } from "@/lib/utils";
+import { motion, useInView } from "motion/react";
 
 // Import shadcn UI components
 import { Input } from "@/components/ui/input";
@@ -33,6 +34,29 @@ interface RSVPSectionProps {
   isVerified?: boolean;
 }
 
+function useTypewriter(text: string, speed = 75, startDelay = 80, trigger = false) {
+  const [displayed, setDisplayed] = useState("");
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (!trigger) { setDisplayed(""); setDone(false); return; }
+    let i = 0;
+    const timeout = setTimeout(() => {
+      const interval = setInterval(() => {
+        i++;
+        setDisplayed(text.slice(0, i));
+        if (i >= text.length) { clearInterval(interval); setDone(true); }
+      }, speed);
+      return () => clearInterval(interval);
+    }, startDelay);
+    return () => clearTimeout(timeout);
+  }, [trigger]);
+  return { displayed, done };
+}
+
+function Cursor() {
+  return <span className="inline-block w-[2px] h-[0.85em] bg-current ml-0.5 align-middle animate-pulse opacity-70" />;
+}
+
 export function RSVPSection({
   guest,
   settings,
@@ -48,6 +72,10 @@ export function RSVPSection({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const [isEditing, setIsEditing] = useState(false);
+
+  const sectionRef = useRef<HTMLDivElement>(null);
+  const isInView = useInView(sectionRef, { once: false, amount: 0.4 });
+  const headerType = useTypewriter("RSVP", 80, 100, isInView);
 
   // Sync state with existing rsvp
   useEffect(() => {
@@ -124,23 +152,36 @@ export function RSVPSection({
   };
 
   return (
-    <div id="rsvp" className="scroll-mt-20">
+    <div id="rsvp" className="scroll-mt-20" ref={sectionRef}>
 
-      {/* 1. Unified RSV & Doa Restu Form Section */}
+      {/* 1. Unified RSVP & Doa Restu Form Section */}
       <section className=" py-16 px-6 text-foreground text-center">
         <div className="max-w-md mx-auto space-y-8">
 
           {/* Section title header */}
-          <div className="flex items-center gap-3 justify-start">
+          <motion.div
+            className="flex items-center gap-3 justify-start"
+            initial={{ opacity: 0, y: 16 }}
+            animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
+            transition={{ duration: 0.5, ease: "easeOut" }}
+          >
             <Mail className="h-6 w-6 text-foreground stroke-[2]" />
-            <h3 className="text-2xl font-bold text-foreground tracking-wide font-sans">
-              RSV
+            <h3 className="text-2xl font-bold text-foreground tracking-wide font-sans min-h-[2rem] flex items-center">
+              <span>
+                {headerType.displayed}
+                {isInView && !headerType.done && <Cursor />}
+              </span>
             </h3>
-          </div>
+          </motion.div>
 
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
+            transition={{ duration: 0.5, ease: "easeOut", delay: 0.15 }}
+          >
           {!isVerified ? (
             /* Tampilan jika tautan tidak valid / tidak terverifikasi (Locked Mode) */
-            <div className="bg-card rounded-3xl p-6 border space-y-6 text-left max-w-sm mx-auto shadow-lg animate-in fade-in duration-300">
+            <div className="bg-card rounded-3xl p-6 border space-y-6 text-left max-w-sm mx-auto shadow-lg">
               <div className="flex items-center gap-3">
                 <div className="h-10 w-10 rounded-full bg-amber-500/10 flex items-center justify-center text-amber-500 shrink-0">
                   <Mail className="h-5 w-5 stroke-[2]" />
@@ -202,7 +243,6 @@ export function RSVPSection({
               </Button>
             </div>
           ) : (
-            /* Form container */
             <form onSubmit={handleRSVPSubmit} className="space-y-6 text-left max-w-sm mx-auto">
 
               <h4 className="text-xl font-bold text-foreground tracking-wide font-sans mb-6">
@@ -331,6 +371,7 @@ export function RSVPSection({
 
             </form>
           )}
+          </motion.div>
 
         </div>
       </section>
@@ -341,20 +382,28 @@ export function RSVPSection({
           <div className="max-w-md mx-auto space-y-8">
 
             {/* Title Block */}
-            <div className="space-y-2">
+            <motion.div
+              className="space-y-2"
+              initial={{ opacity: 0, y: 16 }}
+              animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
+              transition={{ duration: 0.5, ease: "easeOut" }}
+            >
               <h4 className="text-xl font-bold text-foreground tracking-wide font-sans">
                 Kado Pernikahan (Amplop Digital)
               </h4>
               <p className="text-xs text-foreground/60 leading-relaxed font-sans max-w-sm mx-auto">
                 Bagi bapak/ibu/rekan sekalian yang ingin mengirimkan kado amplop digital secara online dapat menggunakan opsi berikut:
               </p>
-            </div>
+            </motion.div>
 
             {/* Grid of Bank accounts */}
             <div className="grid grid-cols-2 gap-4 w-full text-left">
-              {settings.gifts.map((item: any) => (
-                <div
+              {settings.gifts.map((item: any, idx: number) => (
+                <motion.div
                   key={item.id}
+                  initial={{ opacity: 0, y: 24 }}
+                  animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
+                  transition={{ duration: 0.45, ease: "easeOut", delay: 0.1 + idx * 0.1 }}
                   className="bg-card rounded-3xl p-5 flex flex-col justify-between items-center text-center shadow-lg border border-primary-foreground/5 space-y-4 min-h-[190px]"
                 >
                   <span className="text-[9px] uppercase font-extrabold tracking-widest px-3 py-1  text-foreground rounded-full">
@@ -380,7 +429,7 @@ export function RSVPSection({
                     {copiedId === item.id ? <Check className="h-3 w-3 stroke-[3]" /> : null}
                     <span>{copiedId === item.id ? "tersalin" : "salin"}</span>
                   </Button>
-                </div>
+                </motion.div>
               ))}
             </div>
 
