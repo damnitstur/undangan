@@ -57,6 +57,14 @@ const nextConfig: NextConfig = {
   // Suppress warnings about missing React import in JSX (handled by tsconfig)
   reactStrictMode: true,
   allowedDevOrigins: ["192.168.1.6"],
+  async rewrites() {
+    return [
+      {
+        source: "/audio-proxy/:path*",
+        destination: "https://uleman.villapuncak.store/audio/:path*",
+      },
+    ];
+  },
 };
 
 export default nextConfig;

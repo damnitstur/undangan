@@ -30,6 +30,9 @@ interface MomentSectionProps {
   settings: any;
   invitation: any;
   onRegisterPause?: (id: string, isPaused: boolean) => void;
+  isPlaying?: boolean;
+  beatCount?: number;
+  detectedBpmRef?: React.RefObject<number>;
 }
 
 function useTypewriter(text: string, speed = 75, startDelay = 80, trigger = false) {
@@ -66,7 +69,7 @@ function Cursor() {
   );
 }
 
-export function MomentSection({ settings, invitation, onRegisterPause }: MomentSectionProps) {
+export function MomentSection({ settings, invitation, onRegisterPause, isPlaying = false, beatCount = 0, detectedBpmRef }: MomentSectionProps) {
   const galleries = settings.galleries || [];
 
   // Guarantee a minimum of 6 high-fidelity photos by combining database galleries with curated fallbacks
@@ -92,8 +95,19 @@ export function MomentSection({ settings, invitation, onRegisterPause }: MomentS
 
   const sectionRef = useRef<HTMLElement>(null);
   const isInView = useInView(sectionRef, { once: false, amount: 0.15 });
-  // Typewriter speed terkunci ke 1/8 beat = 72.6ms, delay 1/2 beat = 290ms
-  const headerType = useTypewriter("Our Moments", 72.6, 290, isInView);
+
+  // ── Sync BPM ref → state on each beat (no ref reads during render) ───────────
+  const [detectedBpm, setDetectedBpm] = useState(103.334);
+  useEffect(() => {
+    if (detectedBpmRef?.current && detectedBpmRef.current > 0) {
+      setDetectedBpm(detectedBpmRef.current);
+    }
+  }, [beatCount]);
+  const beatMs       = (60 / detectedBpm) * 1000;
+  const eighthBeatMs = beatMs / 8;  // 1/8 beat per char
+  const halfBeatMs   = beatMs / 2;  // 1/2 beat inter-phrase delay
+
+  const headerType = useTypewriter("Our Moments", eighthBeatMs, halfBeatMs, isInView);
 
   useEffect(() => {
     if (isInView && !headerType.done) {

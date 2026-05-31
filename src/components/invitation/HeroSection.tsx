@@ -24,6 +24,7 @@ interface HeroSectionProps {
   onRegisterPause?: (id: string, isPaused: boolean) => void;
   isPlaying?: boolean;
   beatCount?: number;
+  detectedBpmRef?: React.RefObject<number>;
 }
 
 function urlBase64ToUint8Array(base64String: string) {
@@ -142,6 +143,7 @@ export function HeroSection({
   onRegisterPause,
   isPlaying = false,
   beatCount = 0,
+  detectedBpmRef,
 }: HeroSectionProps) {
   const [activeTab, setActiveTab] = useState(0); // 0: Akad, 1: Resepsi
   const [alarm1Active, setAlarm1Active] = useState(false);
@@ -256,9 +258,20 @@ export function HeroSection({
   const buttonRef = React.useRef<HTMLDivElement>(null);
   const isButtonInView = useInView(buttonRef, { once: false, margin: "-20% 0px -20% 0px" });
 
-  const btnType = useTypewriter("REMEMBER ME", 80, 200, isButtonInView);
-  const longType = useTypewriter("The Long", 80, 100, btnType.done);
-  const shortType = useTypewriter("Story Short", 80, 100, longType.done);
+  // ── Sync BPM ref → state on each beat (no ref reads during render) ───────────
+  const [detectedBpm, setDetectedBpm] = React.useState(103.334);
+  useEffect(() => {
+    if (detectedBpmRef?.current && detectedBpmRef.current > 0) {
+      setDetectedBpm(detectedBpmRef.current);
+    }
+  }, [beatCount]);
+  const beatMs       = (60 / detectedBpm) * 1000;
+  const eighthBeatMs = beatMs / 8;  // 1/8 beat per char
+  const halfBeatMs   = beatMs / 2;  // 1/2 beat inter-phrase delay
+
+  const btnType  = useTypewriter("REMEMBER ME", eighthBeatMs, halfBeatMs, isButtonInView);
+  const longType = useTypewriter("The Long", eighthBeatMs, halfBeatMs, btnType.done);
+  const shortType = useTypewriter("Story Short", eighthBeatMs, halfBeatMs, longType.done);
 
   useEffect(() => {
     if (isButtonInView && !shortType.done) {

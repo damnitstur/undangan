@@ -14,6 +14,7 @@ interface LocationSectionProps {
   onRegisterPause?: (id: string, isPaused: boolean) => void;
   isPlaying?: boolean;
   beatCount?: number;
+  detectedBpmRef?: React.RefObject<number>;
 }
 
 function useTypewriter(text: string, speed = 65, startDelay = 80, trigger = false) {
@@ -56,6 +57,7 @@ export function LocationSection({
   onRegisterPause,
   isPlaying = false,
   beatCount = 0,
+  detectedBpmRef,
 }: LocationSectionProps) {
   // Retrieve venue details from first event or fall back to mock data
   const mainEvent = settings.events?.[0];
@@ -73,24 +75,34 @@ export function LocationSection({
   const mapRef = useRef<HTMLElement>(null);
   const isMapInView = useInView(mapRef, { once: false, amount: 0.15 });
 
-  const quoteRef = useRef<HTMLElement>(null);
-  const isQuoteInView = useInView(quoteRef, { once: false, amount: 0.15 });
+  // ── Sync BPM ref → state on each beat (no ref reads during render) ─────
+  const [detectedBpm, setDetectedBpm] = useState(103.334);
+  useEffect(() => {
+    if (detectedBpmRef?.current && detectedBpmRef.current > 0) {
+      setDetectedBpm(detectedBpmRef.current);
+    }
+  }, [beatCount]);
 
-  // Typewriter hooks for Location details locked perfectly to a calm, relaxed pacing (1/8 beat = 72.6ms, 1/12 beat = 48.4ms)
-  const headerType = useTypewriter("Location", 72.6, 290, isMapInView); // 290ms = 1/2 beat delay
-  const btnType = useTypewriter("Lihat di google maps", 72.6, 290, headerType.done); // 290ms = 1/2 beat delay
+  // ── Derive timing from live BPM ───────────────────────────────────────────
+  const beatMs         = (60 / detectedBpm) * 1000;
+  const sixteenthBeatMs = beatMs / 16;  // 1/16 beat — snappy char speed for long text
+  const halfBeatMs     = beatMs / 2;    // 1/2 beat inter-phrase delay
 
-  // Typewriter hook for Quote details (locked to a smooth 1/12 triplet beat = 48.4ms)
+  // Typewriter hooks — all triggered from isMapInView (section snap in)
+  const headerType = useTypewriter("Location", sixteenthBeatMs, halfBeatMs, isMapInView);
+  const btnType    = useTypewriter("Lihat di google maps", sixteenthBeatMs, halfBeatMs, headerType.done);
+
+  // Quote runs in parallel with header chain — both start when section snaps in
   const quoteText = "Setiap perjalanan memiliki cerita. Hari ini, kami ingin berbagi salah satu cerita terindah kami bersama orang-orang yang berarti.";
-  const quoteType = useTypewriter(quoteText, 48.4, 580, isQuoteInView); // 580ms = 1 beat delay
+  const quoteType = useTypewriter(quoteText, sixteenthBeatMs, halfBeatMs, isMapInView);
 
   useEffect(() => {
-    const shouldPause = (isMapInView && !btnType.done) || (isQuoteInView && !quoteType.done);
+    const shouldPause = isMapInView && !quoteType.done;
     onRegisterPause?.("location-section", shouldPause);
     return () => {
       onRegisterPause?.("location-section", false);
     };
-  }, [isMapInView, btnType.done, isQuoteInView, quoteType.done, onRegisterPause]);
+  }, [isMapInView, quoteType.done, onRegisterPause]);
 
   return (
     <section
@@ -178,17 +190,17 @@ export function LocationSection({
           <div className="absolute inset-0 bg-black/65 z-0" />
         </div>
 
-        <div ref={quoteRef as any} className="space-y-4 pb-2 w-full max-w-md z-10">
+        <div className="space-y-4 pb-2 w-full max-w-md z-10">
           {/* Quote text with custom Typewriter */}
           <p className="text-white/95 font-serif italic text-xs sm:text-sm leading-relaxed px-4 min-h-[4.5rem]">
             "{quoteType.displayed}
-            {isQuoteInView && !quoteType.done && <Cursor />}"
+            {isMapInView && !quoteType.done && <Cursor />}"
           </p>
 
           {/* Dotted border split couple header with smooth scroll transition */}
           <motion.div
             initial={{ opacity: 0, y: 12 }}
-            animate={(isQuoteInView && quoteType.done) ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
+            animate={(isMapInView && quoteType.done) ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
             transition={{ duration: 0.58, ease: "easeOut" }} // 1 beat transition
             className="flex items-center justify-between gap-4 text-[10px] font-serif w-full max-w-xs mx-auto text-white/50"
           >

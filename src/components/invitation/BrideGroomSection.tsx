@@ -71,6 +71,9 @@ interface BrideGroomSectionProps {
   settings: any;
   invitation: any;
   onRegisterPause?: (id: string, isPaused: boolean) => void;
+  isPlaying?: boolean;
+  beatCount?: number;
+  detectedBpmRef?: React.RefObject<number>;
 }
 
 function useTypewriter(text: string, speed = 75, startDelay = 80, trigger = false) {
@@ -107,7 +110,7 @@ function Cursor() {
   );
 }
 
-export function BrideGroomSection({ settings, invitation, onRegisterPause }: BrideGroomSectionProps) {
+export function BrideGroomSection({ settings, invitation, onRegisterPause, isPlaying = false, beatCount = 0, detectedBpmRef }: BrideGroomSectionProps) {
   const bgImage =
     settings.galleries?.[1]?.imageUrl ||
     settings.galleries?.[0]?.imageUrl ||
@@ -137,12 +140,21 @@ export function BrideGroomSection({ settings, invitation, onRegisterPause }: Bri
 
   const sectionRef = useRef<HTMLElement>(null);
   const isInView = useInView(sectionRef, { once: false, amount: 0.15 });
-  // Typewriter speed terkunci ke 1/8 beat = 72.6ms, delay 1/2 beat = 290ms
-  const headerType = useTypewriter("Bride & Groom", 72.6, 290, isInView);
 
-  // Bottom Typewriter text like in Hero
-  const line1 = useTypewriter("Two Hearts", 72.6, 290, headerType.done);
-  const line2 = useTypewriter("One Journey", 72.6, 290, line1.done);
+  // ── Sync BPM ref → state on each beat (no ref reads during render) ───────────
+  const [detectedBpm, setDetectedBpm] = useState(103.334);
+  useEffect(() => {
+    if (detectedBpmRef?.current && detectedBpmRef.current > 0) {
+      setDetectedBpm(detectedBpmRef.current);
+    }
+  }, [beatCount]);
+  const beatMs       = (60 / detectedBpm) * 1000;
+  const eighthBeatMs = beatMs / 8;  // 1/8 beat per char
+  const halfBeatMs   = beatMs / 2;  // 1/2 beat inter-phrase delay
+
+  const headerType = useTypewriter("Bride & Groom", eighthBeatMs, halfBeatMs, isInView);
+  const line1 = useTypewriter("Two Hearts", eighthBeatMs, halfBeatMs, headerType.done);
+  const line2 = useTypewriter("One Journey", eighthBeatMs, halfBeatMs, line1.done);
 
   useEffect(() => {
     const shouldPause = (isInView && !headerType.done) || (isInView && !line2.done);

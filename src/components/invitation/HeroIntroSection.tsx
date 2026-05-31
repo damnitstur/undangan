@@ -10,6 +10,7 @@ interface HeroIntroSectionProps {
   onAllDone?: () => void;
   isPlaying?: boolean;
   beatCount?: number;
+  detectedBpmRef?: React.RefObject<number>;
 }
 
 function useTypewriter(text: string, speed = 75, startDelay = 80, trigger = false) {
@@ -51,6 +52,7 @@ export function HeroIntroSection({
   onAllDone,
   isPlaying = false,
   beatCount = 0,
+  detectedBpmRef,
 }: HeroIntroSectionProps) {
   const bgImage =
     settings.galleries?.[0]?.imageUrl ||
@@ -62,17 +64,57 @@ export function HeroIntroSection({
   const sectionRef = useRef<HTMLElement>(null);
   const isInView = useInView(sectionRef, { once: false, margin: "-20% 0px -20% 0px" });
 
-  const [isFirstTime, setIsFirstTime] = useState(true);
+  // ── BPM-driven animation gate ────────────────────────────────────────────
+  // Track the beatCount value at the moment audio starts playing.
+  // Animations are gated: they will NOT start until audio plays AND
+  // at least 1 full bar (4 beats) has elapsed since playback began.
+  const startBeatRef = useRef<number | null>(null);
+  const [animationReady, setAnimationReady] = useState(false);
 
-  // Typewriter speeds and start delays locked perfectly to a calm, relaxed musical pacing (1/8 beat = 72.6ms, 1 beat = 580ms)
-  const initialDelay = isFirstTime ? 2320 : 0;
-  const label = useTypewriter("The wedding of", 72.6, initialDelay, isInView); // 2320ms = 4 beats (1 Bar) music breathing space only on first load
-  const name = useTypewriter(coupleName, 72.6, 580, label.done); // 580ms = 1 beat delay
+  useEffect(() => {
+    if (isPlaying && startBeatRef.current === null) {
+      // Audio just started — capture the current beat as the baseline
+      startBeatRef.current = beatCount;
+    }
+    if (!isPlaying) {
+      // Audio stopped — reset so next play gets a fresh 1-bar wait
+      startBeatRef.current = null;
+      setAnimationReady(false);
+    }
+  }, [isPlaying]);
+
+  useEffect(() => {
+    if (!isPlaying || startBeatRef.current === null || animationReady) return;
+    const beatsElapsed = beatCount - startBeatRef.current;
+    if (beatsElapsed >= 4) {
+      // 1 bar (4 beats) has elapsed — unlock animations
+      setAnimationReady(true);
+    }
+  }, [beatCount, isPlaying, animationReady]);
+
+  // ── Sync BPM ref → state (safe: no ref reads during render) ────────────
+  // detectedBpmRef is a mutable ref; we sync its value into state on every
+  // beat tick so components can read it during render without lint errors.
+  const [detectedBpm, setDetectedBpm] = useState(103.334);
+  useEffect(() => {
+    if (detectedBpmRef?.current && detectedBpmRef.current > 0) {
+      setDetectedBpm(detectedBpmRef.current);
+    }
+  }, [beatCount]); // re-read on every beat update
+
+  // ── Derive per-beat timing from synced BPM state ──────────────────────────
+  const beatMs = (60 / detectedBpm) * 1000;
+  const eighthBeatMs = beatMs / 8;   // 1/8 beat — smooth char speed
+  const halfBeatMs   = beatMs / 2;   // 1/2 beat delay between phrases
+
+  // The animation trigger: section must be in view AND audio gate must be open
+  const canAnimate = isInView && animationReady;
+
+  const label = useTypewriter("The wedding of", eighthBeatMs, 0, canAnimate);
+  const name = useTypewriter(coupleName, eighthBeatMs, beatMs, label.done);
   const topDone = label.done && name.done;
 
   const [showBottom, setShowBottom] = useState(false);
-
-
 
   useEffect(() => {
     if (!isInView) {
@@ -80,16 +122,34 @@ export function HeroIntroSection({
     }
   }, [isInView]);
 
-  const line1 = useTypewriter("a new", 72.6, 580, showBottom); // 580ms = 1 beat delay
-  const line2 = useTypewriter("chapter", 72.6, 290, line1.done); // 290ms = 1/2 beat delay
-  const line3 = useTypewriter("begins", 72.6, 290, line2.done); // 290ms = 1/2 beat delay
-  const tagline = useTypewriter("a story years in the making", 72.6, 580, line3.done); // 580ms = 1 beat delay
+  // ── Local beat counter for the bottom word-per-beat reveal ────────────────
+  // Tracks how many beats have elapsed since showBottom became true.
+  // Beat 1 → "a", Beat 2 → "new", Beat 3 → "chapter", Beat 4 → "begins"
+  const showBottomBeatRef = useRef<number | null>(null);
+  const [localBeat, setLocalBeat] = useState(0);
+
+  useEffect(() => {
+    if (showBottom && showBottomBeatRef.current === null) {
+      showBottomBeatRef.current = beatCount; // snapshot beat at reveal start
+    }
+    if (!showBottom) {
+      showBottomBeatRef.current = null;
+      setLocalBeat(0);
+    }
+  }, [showBottom]);
+
+  useEffect(() => {
+    if (!showBottom || showBottomBeatRef.current === null) return;
+    setLocalBeat(beatCount - showBottomBeatRef.current);
+  }, [beatCount, showBottom]);
+
+  // Tagline still typed, but gated on localBeat >= 4 ("begins" already visible)
+  const tagline = useTypewriter("a story years in the making", eighthBeatMs, 0, localBeat >= 4);
 
   // Fire onAllDone once tagline finishes
   const onAllDoneCalledRef = useRef(false);
   useEffect(() => {
     if (tagline.done) {
-      setIsFirstTime(false);
       if (!onAllDoneCalledRef.current) {
         onAllDoneCalledRef.current = true;
         onAllDone?.();
@@ -100,10 +160,12 @@ export function HeroIntroSection({
     }
   }, [tagline.done, isInView]);
 
-  const slideUp = (triggered: boolean) => ({
+  const beatDurationSec = 60 / detectedBpm;
+  const halfBeatSec = beatDurationSec / 2; // snappy reveal duration per word
+  const wordReveal = (minBeat: number) => ({
     initial: { opacity: 0, y: 28 },
-    animate: (isInView && triggered) ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 },
-    transition: { duration: 0.58, ease: "easeOut" as const }, // 0.58s = 1 beat duration
+    animate: (isInView && localBeat >= minBeat) ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 },
+    transition: { duration: halfBeatSec, ease: [0.22, 1, 0.36, 1] as const },
   });
 
   return (
@@ -166,32 +228,46 @@ export function HeroIntroSection({
         <div className="flex-1" />
 
         <div className="w-full text-left max-w-md space-y-0.5 mb-36 pointer-events-auto">
-          {/* Tagline block remains static and peaceful (no blinking pulsing) */}
-          <motion.h1
-            {...slideUp(showBottom)}
-            className="text-6xl font-bold tracking-tighter text-foreground leading-8"
-          >
-            {line1.displayed}
-            {showBottom && !line1.done && <Cursor />}
-          </motion.h1>
 
+          {/* Beat 1 → "a" │ Beat 2 → "new"  (same line, one beat apart) */}
+          <h1 className="text-6xl font-bold tracking-tighter text-foreground leading-8 overflow-hidden">
+            <motion.span
+              initial={{ opacity: 0, y: 28 }}
+              animate={(isInView && localBeat >= 1) ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 }}
+              transition={{ duration: halfBeatSec, ease: [0.22, 1, 0.36, 1] as const }}
+              className="inline-block mr-3"
+            >
+              a
+            </motion.span>
+            <motion.span
+              initial={{ opacity: 0, y: 28 }}
+              animate={(isInView && localBeat >= 2) ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 }}
+              transition={{ duration: halfBeatSec, ease: [0.22, 1, 0.36, 1] as const }}
+              className="inline-block"
+            >
+              new
+            </motion.span>
+          </h1>
+
+          {/* Beat 3 → "chapter" */}
           <motion.h1
-            {...slideUp(line1.done)}
+            {...wordReveal(3)}
             className="text-6xl font-bold tracking-tighter text-primary leading-none"
           >
-            {line2.displayed}
-            {line1.done && !line2.done && <Cursor />}
+            chapter
           </motion.h1>
 
+          {/* Beat 4 → "begins" */}
           <motion.h1
-            {...slideUp(line2.done)}
+            {...wordReveal(4)}
             className="text-6xl font-bold tracking-tighter text-foreground leading-none"
           >
-            {line3.displayed}
-            {line2.done && !line3.done && <Cursor />}
+            begins
           </motion.h1>
+
+          {/* Tagline: container slides in at beat 4, text types inside it */}
           <motion.p
-            {...slideUp(line3.done)}
+            {...wordReveal(4)}
             className="text-foreground/70 border-l-4 border-foreground/70 pl-2.5 text-xs sm:text-sm font-medium tracking-wide py-2"
           >
             {tagline.displayed}

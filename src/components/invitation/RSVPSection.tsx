@@ -35,6 +35,9 @@ interface RSVPSectionProps {
   setLocalWishes?: React.Dispatch<React.SetStateAction<any[]>>;
   isVerified?: boolean;
   onRegisterPause?: (id: string, isPaused: boolean) => void;
+  isPlaying?: boolean;
+  beatCount?: number;
+  detectedBpmRef?: React.RefObject<number>;
 }
 
 function useTypewriter(text: string, speed = 75, startDelay = 80, trigger = false) {
@@ -69,6 +72,9 @@ export function RSVPSection({
   setLocalWishes,
   isVerified = false,
   onRegisterPause,
+  isPlaying = false,
+  beatCount = 0,
+  detectedBpmRef,
 }: RSVPSectionProps) {
   const [rsvpStatus, setRsvpStatus] = useState<"HADIR" | "TIDAK_HADIR">("HADIR");
   const [rsvpCount, setRsvpCount] = useState(2);
@@ -79,8 +85,19 @@ export function RSVPSection({
 
   const sectionRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(sectionRef, { once: false, margin: "-20% 0px -20% 0px" });
-  // Typewriter speed terkunci ke 1/8 beat = 72.6ms, delay 1/2 beat = 290ms
-  const headerType = useTypewriter("RSVP", 72.6, 290, isInView);
+
+  // ── Sync BPM ref → state on each beat (no ref reads during render) ───────────
+  const [detectedBpm, setDetectedBpm] = useState(103.334);
+  useEffect(() => {
+    if (detectedBpmRef?.current && detectedBpmRef.current > 0) {
+      setDetectedBpm(detectedBpmRef.current);
+    }
+  }, [beatCount]);
+  const beatMs       = (60 / detectedBpm) * 1000;
+  const eighthBeatMs = beatMs / 8;  // 1/8 beat per char
+  const halfBeatMs   = beatMs / 2;  // 1/2 beat inter-phrase delay
+
+  const headerType = useTypewriter("RSVP", eighthBeatMs, halfBeatMs, isInView);
 
   const giftsRef = useRef<HTMLElement>(null);
   const isGiftsInView = useInView(giftsRef, { once: false, amount: 0.15 });
