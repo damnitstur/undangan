@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars, react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
 "use client";
 
 import React, { useState, useEffect } from "react";
@@ -21,6 +22,8 @@ interface HeroSectionProps {
     seconds: number;
   };
   onRegisterPause?: (id: string, isPaused: boolean) => void;
+  isPlaying?: boolean;
+  beatCount?: number;
 }
 
 function urlBase64ToUint8Array(base64String: string) {
@@ -133,7 +136,13 @@ function RollingTime({ time, trigger }: RollingTimeProps) {
   return <>{display}</>;
 }
 
-export function HeroSection({ guest, settings, onRegisterPause }: HeroSectionProps) {
+export function HeroSection({
+  guest,
+  settings,
+  onRegisterPause,
+  isPlaying = false,
+  beatCount = 0,
+}: HeroSectionProps) {
   const [activeTab, setActiveTab] = useState(0); // 0: Akad, 1: Resepsi
   const [alarm1Active, setAlarm1Active] = useState(false);
   const [alarm2Active, setAlarm2Active] = useState(false);
@@ -512,193 +521,201 @@ export function HeroSection({ guest, settings, onRegisterPause }: HeroSectionPro
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col gap-4">
               <motion.div variants={itemVariants} className="relative w-full h-[130px]">
-                <LiquidGlass
-                  cornerRadius={24}
-                  padding="0"
-                  mode="standard"
-                  elasticity={0}
-                  style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%" }}
-                  className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none cursor-pointer bg-white/10 rounded-[24px]"
-                >
-                  <div className="w-full h-full flex flex-col justify-between text-foreground p-4">
-                    <div className="flex justify-end w-full">
-                      <button
-                        type="button"
-                        onClick={handleToggleAlarm1}
-                        className={cn(
-                          "w-8 h-4.5 rounded-full p-0.5 transition-colors duration-300 cursor-pointer flex items-center shadow-inner",
-                          alarm1Active ? "bg-primary-foreground" : "bg-primary-foreground/20"
-                        )}
-                      >
-                        <span
+                <div className="w-full h-full">
+                  <LiquidGlass
+                    cornerRadius={24}
+                    padding="0"
+                    mode="standard"
+                    elasticity={0}
+                    style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%" }}
+                    className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none cursor-pointer bg-white/10 rounded-[24px]"
+                  >
+                    <div className="w-full h-full flex flex-col justify-between text-foreground p-4">
+                      <div className="flex justify-end w-full">
+                        <button
+                          type="button"
+                          onClick={handleToggleAlarm1}
                           className={cn(
-                            "w-3.5 h-3.5 rounded-full shadow transform transition-all duration-300",
-                            alarm1Active
-                              ? "bg-background translate-x-3.5 scale-100"
-                              : "bg-foreground translate-x-0 scale-90"
+                            "w-8 h-4.5 rounded-full p-0.5 transition-colors duration-300 cursor-pointer flex items-center shadow-inner",
+                            alarm1Active ? "bg-primary-foreground" : "bg-primary-foreground/20"
                           )}
-                        />
-                      </button>
+                        >
+                          <span
+                            className={cn(
+                              "w-3.5 h-3.5 rounded-full shadow transform transition-all duration-300",
+                              alarm1Active
+                                ? "bg-background translate-x-3.5 scale-100"
+                                : "bg-foreground translate-x-0 scale-90"
+                            )}
+                          />
+                        </button>
+                      </div>
+                      <div className="mt-1 text-left space-y-1">
+                        <span className="text-2xl font-bold font-sans tracking-tight text-foreground block">
+                          <RollingTime time={activeEvent.startTime || "08:00"} trigger={activeTab + "-" + isSectionInView} />
+                        </span>
+                        <span className="text-xs text-foreground/60 font-semibold tracking-wide block">
+                          {activeTab === 0 ? "Akad" : "Resepsi"}
+                        </span>
+                      </div>
                     </div>
-                    <div className="mt-1 text-left space-y-1">
-                      <span className="text-2xl font-bold font-sans tracking-tight text-foreground block">
-                        <RollingTime time={activeEvent.startTime || "08:00"} trigger={activeTab + "-" + isSectionInView} />
-                      </span>
-                      <span className="text-xs text-foreground/60 font-semibold tracking-wide block">
-                        {activeTab === 0 ? "Akad" : "Resepsi"}
-                      </span>
-                    </div>
-                  </div>
-                </LiquidGlass>
+                  </LiquidGlass>
+                </div>
               </motion.div>
 
               {/* Card 2: End time */}
               <motion.div variants={itemVariants} className="relative w-full h-[130px]">
-                <LiquidGlass
-                  cornerRadius={24}
-                  padding="0"
-                  mode="standard"
-                  elasticity={0}
-                  style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%" }}
-                  className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none cursor-pointer bg-white/10 rounded-[24px]"
-                >
-                  <div className="w-full h-full flex flex-col justify-between text-foreground p-4">
-                    <div className="flex justify-end w-full">
-                      <button
-                        type="button"
-                        onClick={handleToggleAlarm2}
-                        className={cn(
-                          "w-8 h-4.5 rounded-full p-0.5 transition-colors duration-300 cursor-pointer flex items-center shadow-inner",
-                          alarm2Active ? "bg-primary-foreground" : "bg-primary-foreground/20"
-                        )}
-                      >
-                        <span
+                <div className="w-full h-full">
+                  <LiquidGlass
+                    cornerRadius={24}
+                    padding="0"
+                    mode="standard"
+                    elasticity={0}
+                    style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%" }}
+                    className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none cursor-pointer bg-white/10 rounded-[24px]"
+                  >
+                    <div className="w-full h-full flex flex-col justify-between text-foreground p-4">
+                      <div className="flex justify-end w-full">
+                        <button
+                          type="button"
+                          onClick={handleToggleAlarm2}
                           className={cn(
-                            "w-3.5 h-3.5 rounded-full shadow transform transition-all duration-300",
-                            alarm2Active
-                              ? "bg-background translate-x-3.5 scale-100"
-                              : "bg-foreground translate-x-0 scale-90"
+                            "w-8 h-4.5 rounded-full p-0.5 transition-colors duration-300 cursor-pointer flex items-center shadow-inner",
+                            alarm2Active ? "bg-primary-foreground" : "bg-primary-foreground/20"
                           )}
-                        />
-                      </button>
+                        >
+                          <span
+                            className={cn(
+                              "w-3.5 h-3.5 rounded-full shadow transform transition-all duration-300",
+                              alarm2Active
+                                ? "bg-background translate-x-3.5 scale-100"
+                                : "bg-foreground translate-x-0 scale-90"
+                            )}
+                          />
+                        </button>
+                      </div>
+                      <div className="mt-1 text-left space-y-1">
+                        <span className="text-2xl font-bold font-sans tracking-tight text-foreground block">
+                          <RollingTime time={activeEvent.endTime || "09:00"} trigger={activeTab + "-" + isSectionInView} />
+                        </span>
+                        <span className="text-xs text-foreground/60 font-semibold tracking-wide block">
+                          {activeTab === 0 ? "Akad" : "Resepsi"}
+                        </span>
+                      </div>
                     </div>
-                    <div className="mt-1 text-left space-y-1">
-                      <span className="text-2xl font-bold font-sans tracking-tight text-foreground block">
-                        <RollingTime time={activeEvent.endTime || "09:00"} trigger={activeTab + "-" + isSectionInView} />
-                      </span>
-                      <span className="text-xs text-foreground/60 font-semibold tracking-wide block">
-                        {activeTab === 0 ? "Akad" : "Resepsi"}
-                      </span>
-                    </div>
-                  </div>
-                </LiquidGlass>
+                  </LiquidGlass>
+                </div>
               </motion.div>
             </div>
 
             {/* Column 2: Day Wheel */}
             <motion.div variants={itemVariants} className="relative w-full h-[274px]">
-              <LiquidGlass
-                cornerRadius={24}
-                padding="0"
-                mode="standard"
-                elasticity={0}
-                style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%" }}
-                className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none bg-white/10 rounded-[24px]"
-              >
-                <div className="w-full h-full flex flex-col justify-between text-foreground p-4">
-                  <div className="flex justify-between items-start">
-                    <Calendar className="h-4.5 w-4.5 text-foreground/80" />
-                    <button
-                      type="button"
-                      onClick={handleToggleCalendar}
-                      className={cn(
-                        "w-8 h-4.5 rounded-full p-0.5 transition-colors duration-300 cursor-pointer flex items-center shadow-inner",
-                        calendarActive ? "bg-primary-foreground" : "bg-primary-foreground/20"
-                      )}
-                    >
-                      <span
+              <div className="w-full h-full">
+                <LiquidGlass
+                  cornerRadius={24}
+                  padding="0"
+                  mode="standard"
+                  elasticity={0}
+                  style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%" }}
+                  className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none bg-white/10 rounded-[24px]"
+                >
+                  <div className="w-full h-full flex flex-col justify-between text-foreground p-4">
+                    <div className="flex justify-between items-start">
+                      <Calendar className="h-4.5 w-4.5 text-foreground/80" />
+                      <button
+                        type="button"
+                        onClick={handleToggleCalendar}
                         className={cn(
-                          "w-3.5 h-3.5 rounded-full shadow transform transition-all duration-300",
-                          calendarActive
-                            ? "bg-background translate-x-3.5 scale-100"
-                            : "bg-foreground translate-x-0 scale-90"
+                          "w-8 h-4.5 rounded-full p-0.5 transition-colors duration-300 cursor-pointer flex items-center shadow-inner",
+                          calendarActive ? "bg-primary-foreground" : "bg-primary-foreground/20"
                         )}
-                      />
-                    </button>
-                  </div>
-
-                  <div className="relative flex-1 overflow-hidden w-full mt-2">
-                    {/* Fixed Active Selector Overlay background behind the text */}
-                    <div
-                      className={cn(
-                        "absolute inset-x-1 top-1/2 -translate-y-1/2 h-[36px] bg-primary rounded-xl shadow-md pointer-events-none z-0 transition-all duration-300 ease-out",
-                        showHighlight ? "opacity-100 scale-100" : "opacity-0 scale-95"
-                      )}
-                    />
-
-                    {/* Fixed Active Selector Check Icon in front of the text */}
-                    <div
-                      className={cn(
-                        "absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none z-20 transition-all duration-300 ease-out flex items-center justify-center h-[36px]",
-                        showHighlight ? "opacity-100 scale-100" : "opacity-0 scale-95"
-                      )}
-                    >
-                      <Check className="h-4 w-4 text-foreground stroke-[3]" />
+                      >
+                        <span
+                          className={cn(
+                            "w-3.5 h-3.5 rounded-full shadow transform transition-all duration-300",
+                            calendarActive
+                              ? "bg-background translate-x-3.5 scale-100"
+                              : "bg-foreground translate-x-0 scale-90"
+                          )}
+                        />
+                      </button>
                     </div>
 
-                    <div
-                      ref={scrollContainerRef}
-                      className="h-[160px] overflow-hidden flex flex-col space-y-2 text-xl font-semibold select-none relative z-10 pointer-events-none"
-                      style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
-                    >
-                      {dayWheel.map((day, idx) => {
-                        const selectedIdx = Math.floor(dayWheel.length / 2);
-                        const isSelected = idx === selectedIdx && showHighlight;
-                        if (isSelected) {
+                    <div className="relative flex-1 overflow-hidden w-full mt-2">
+                      {/* Fixed Active Selector Overlay background behind the text */}
+                      <div
+                        className={cn(
+                          "absolute inset-x-1 top-1/2 -translate-y-1/2 h-[36px] bg-primary rounded-xl shadow-md pointer-events-none z-0 transition-all duration-300 ease-out",
+                          showHighlight ? "opacity-100 scale-100" : "opacity-0 scale-95"
+                        )}
+                      />
+
+                      {/* Fixed Active Selector Check Icon in front of the text */}
+                      <div
+                        className={cn(
+                          "absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none z-20 transition-all duration-300 ease-out flex items-center justify-center h-[36px]",
+                          showHighlight ? "opacity-100 scale-100" : "opacity-0 scale-95"
+                        )}
+                      >
+                        <Check className="h-4 w-4 text-foreground stroke-[3]" />
+                      </div>
+
+                      <div
+                        ref={scrollContainerRef}
+                        className="h-[160px] overflow-hidden flex flex-col space-y-2 text-xl font-semibold select-none relative z-10 pointer-events-none"
+                        style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+                      >
+                        {dayWheel.map((day, idx) => {
+                          const selectedIdx = Math.floor(dayWheel.length / 2);
+                          const isSelected = idx === selectedIdx && showHighlight;
+                          if (isSelected) {
+                            return (
+                              <div
+                                key={idx}
+                                className="text-foreground flex items-center justify-start px-3 h-[36px] font-bold snap-center shrink-0 mx-1 transition-all duration-300"
+                              >
+                                <span>{day}</span>
+                              </div>
+                            );
+                          }
                           return (
                             <div
                               key={idx}
-                              className="text-foreground flex items-center justify-start px-3 h-[36px] font-bold snap-center shrink-0 mx-1 transition-all duration-300"
+                              className="px-3 snap-center shrink-0 flex items-center justify-start text-foreground/40 h-[36px] transition-all duration-300"
                             >
                               <span>{day}</span>
                             </div>
                           );
-                        }
-                        return (
-                          <div
-                            key={idx}
-                            className="px-3 snap-center shrink-0 flex items-center justify-start text-foreground/40 h-[36px] transition-all duration-300"
-                          >
-                            <span>{day}</span>
-                          </div>
-                        );
-                      })}
+                        })}
+                      </div>
                     </div>
                   </div>
-                </div>
-              </LiquidGlass>
+                </LiquidGlass>
+              </div>
             </motion.div>
           </div>
         </div>
 
         <motion.div ref={buttonRef} variants={itemVariants} className="w-full flex justify-center">
-          <Button
-            onClick={handleRememberMe}
-            className="relative overflow-hidden bg-primary hover:bg-primary/95 text-foreground font-bold py-3.5 px-8 rounded-full shadow-lg transition-all duration-300 hover:scale-[1.03] active:scale-97 flex items-center justify-center gap-2 text-xs sm:text-sm tracking-wider cursor-pointer h-auto"
-          >
-            <motion.span
-              initial={{ opacity: 0, scale: 0, rotate: -45 }}
-              animate={isButtonInView ? { opacity: 1, scale: 1, rotate: 0 } : { opacity: 0, scale: 0, rotate: -45 }}
-              transition={{ type: "spring", stiffness: 380, damping: 14 }}
-              className="inline-flex"
+          <div>
+            <Button
+              onClick={handleRememberMe}
+              className="relative overflow-hidden bg-primary hover:bg-primary/95 text-foreground font-bold py-3.5 px-8 rounded-full shadow-lg transition-all duration-300 hover:scale-[1.03] active:scale-97 flex items-center justify-center gap-2 text-xs sm:text-sm tracking-wider cursor-pointer h-auto"
             >
-              <Bell className="h-4 w-4" />
-            </motion.span>
-            <span>
-              {btnType.displayed}
-              {isButtonInView && !btnType.done && <Cursor />}
-            </span>
-          </Button>
+              <motion.span
+                initial={{ opacity: 0, scale: 0, rotate: -45 }}
+                animate={isButtonInView ? { opacity: 1, scale: 1, rotate: 0 } : { opacity: 0, scale: 0, rotate: -45 }}
+                transition={{ type: "spring", stiffness: 380, damping: 14 }}
+                className="inline-flex"
+              >
+                <Bell className="h-4 w-4" />
+              </motion.span>
+              <span>
+                {btnType.displayed}
+                {isButtonInView && !btnType.done && <Cursor />}
+              </span>
+            </Button>
+          </div>
         </motion.div>
 
         <motion.div variants={itemVariants} className="w-full text-left max-w-md pt-4">

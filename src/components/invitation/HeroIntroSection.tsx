@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars, react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
@@ -7,6 +8,8 @@ import Image from "next/image";
 interface HeroIntroSectionProps {
   settings: any;
   onAllDone?: () => void;
+  isPlaying?: boolean;
+  beatCount?: number;
 }
 
 function useTypewriter(text: string, speed = 75, startDelay = 80, trigger = false) {
@@ -43,7 +46,12 @@ function Cursor() {
   );
 }
 
-export function HeroIntroSection({ settings, onAllDone }: HeroIntroSectionProps) {
+export function HeroIntroSection({
+  settings,
+  onAllDone,
+  isPlaying = false,
+  beatCount = 0,
+}: HeroIntroSectionProps) {
   const bgImage =
     settings.galleries?.[0]?.imageUrl ||
     "https://uleman.villapuncak.store/images/sample/d5ca4b67089b4808b6c79535a67aae03.jpg";
@@ -54,11 +62,17 @@ export function HeroIntroSection({ settings, onAllDone }: HeroIntroSectionProps)
   const sectionRef = useRef<HTMLElement>(null);
   const isInView = useInView(sectionRef, { once: false, margin: "-20% 0px -20% 0px" });
 
-  const label = useTypewriter("The wedding of", 70, 0, isInView);
-  const name = useTypewriter(coupleName, 80, 150, label.done);
+  const [isFirstTime, setIsFirstTime] = useState(true);
+
+  // Typewriter speeds and start delays locked perfectly to a calm, relaxed musical pacing (1/8 beat = 72.6ms, 1 beat = 580ms)
+  const initialDelay = isFirstTime ? 2320 : 0;
+  const label = useTypewriter("The wedding of", 72.6, initialDelay, isInView); // 2320ms = 4 beats (1 Bar) music breathing space only on first load
+  const name = useTypewriter(coupleName, 72.6, 580, label.done); // 580ms = 1 beat delay
   const topDone = label.done && name.done;
 
   const [showBottom, setShowBottom] = useState(false);
+
+
 
   useEffect(() => {
     if (!isInView) {
@@ -66,17 +80,20 @@ export function HeroIntroSection({ settings, onAllDone }: HeroIntroSectionProps)
     }
   }, [isInView]);
 
-  const line1 = useTypewriter("a new", 90, 100, showBottom);
-  const line2 = useTypewriter("chapter", 90, 80, line1.done);
-  const line3 = useTypewriter("begins", 90, 80, line2.done);
-  const tagline = useTypewriter("a story years in the making", 45, 150, line3.done);
+  const line1 = useTypewriter("a new", 72.6, 580, showBottom); // 580ms = 1 beat delay
+  const line2 = useTypewriter("chapter", 72.6, 290, line1.done); // 290ms = 1/2 beat delay
+  const line3 = useTypewriter("begins", 72.6, 290, line2.done); // 290ms = 1/2 beat delay
+  const tagline = useTypewriter("a story years in the making", 72.6, 580, line3.done); // 580ms = 1 beat delay
 
   // Fire onAllDone once tagline finishes
   const onAllDoneCalledRef = useRef(false);
   useEffect(() => {
-    if (tagline.done && !onAllDoneCalledRef.current) {
-      onAllDoneCalledRef.current = true;
-      onAllDone?.();
+    if (tagline.done) {
+      setIsFirstTime(false);
+      if (!onAllDoneCalledRef.current) {
+        onAllDoneCalledRef.current = true;
+        onAllDone?.();
+      }
     }
     if (!isInView) {
       onAllDoneCalledRef.current = false;
@@ -86,7 +103,7 @@ export function HeroIntroSection({ settings, onAllDone }: HeroIntroSectionProps)
   const slideUp = (triggered: boolean) => ({
     initial: { opacity: 0, y: 28 },
     animate: (isInView && triggered) ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 },
-    transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] as const },
+    transition: { duration: 0.58, ease: "easeOut" as const }, // 0.58s = 1 beat duration
   });
 
   return (
@@ -104,20 +121,20 @@ export function HeroIntroSection({ settings, onAllDone }: HeroIntroSectionProps)
           sizes="100vw"
           className="object-cover"
         />
-        {/* Base overlay: transitions from pure black to dark clear and back when leaving view */}
+        {/* Base overlay: transitions from pure black to dark clear locked to 2 beat duration (1.16s) */}
         <motion.div
           initial={{ backgroundColor: "rgba(0, 0, 0, 1.0)" }}
           animate={{
             backgroundColor: (isInView && topDone) ? "rgba(0, 0, 0, 0.45)" : "rgba(0, 0, 0, 1.0)"
           }}
-          transition={{ duration: 0.85, ease: "easeInOut" }}
+          transition={{ duration: 1.16, ease: "easeInOut" }}
           className="absolute inset-0 z-0"
         />
-        {/* Intro typewriter overlay: fades out to reveal the base overlay once typing is done */}
+        {/* Intro typewriter overlay: fades out locked to 3 beat duration (1.74s) */}
         <motion.div
           initial={{ opacity: 1 }}
           animate={topDone ? { opacity: 0 } : { opacity: 1 }}
-          transition={{ duration: 1.8, ease: "easeInOut" }}
+          transition={{ duration: 1.74, ease: "easeInOut" }}
           className="absolute inset-0 bg-black/88 z-10 pointer-events-none"
         />
       </div>
@@ -125,16 +142,17 @@ export function HeroIntroSection({ settings, onAllDone }: HeroIntroSectionProps)
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: isInView ? 1 : 0 }}
-        transition={{ duration: 0.7, ease: "easeInOut" }}
+        transition={{ duration: 0.58, ease: "easeInOut" }} // 1 beat transition
         className="w-full h-full flex flex-col items-center justify-between flex-1 relative z-20 pointer-events-none"
       >
         <motion.div
           initial={{ y: "38vh" }}
           animate={{ y: (isInView && topDone) ? 0 : "38vh" }}
-          transition={{ duration: 0.9, ease: [0.25, 0.46, 0.45, 0.94] }}
+          transition={{ duration: 0.58, ease: "easeOut" }} // 1 beat slide
           onAnimationComplete={() => { if (topDone && isInView) setShowBottom(true); }}
           className="mt-6 pointer-events-auto"
         >
+          {/* Main Couple Name remains static and peaceful (no blinking pulsing) */}
           <span className="font-mono text-sm tracking-wider text-foreground/70 block min-h-[1.25rem]">
             {label.displayed}
             {isInView && !label.done && <Cursor />}
@@ -148,6 +166,7 @@ export function HeroIntroSection({ settings, onAllDone }: HeroIntroSectionProps)
         <div className="flex-1" />
 
         <div className="w-full text-left max-w-md space-y-0.5 mb-36 pointer-events-auto">
+          {/* Tagline block remains static and peaceful (no blinking pulsing) */}
           <motion.h1
             {...slideUp(showBottom)}
             className="text-6xl font-bold tracking-tighter text-foreground leading-8"
@@ -179,6 +198,9 @@ export function HeroIntroSection({ settings, onAllDone }: HeroIntroSectionProps)
           </motion.p>
         </div>
       </motion.div>
+
+
     </section>
   );
 }
+

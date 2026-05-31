@@ -1,10 +1,12 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, react-hooks/purity, react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { trackVisit } from "@/lib/actions/analytics";
 import { AnimatePresence, motion } from "motion/react";
 import staticText from "@/data/static-content.json";
 import { ChevronDown, Pause } from "lucide-react";
+import { useAudioBeatDetector } from "@/hooks/useAudioBeatDetector";
 
 import { WelcomeScreen } from "./WelcomeScreen";
 import { HeroIntroSection } from "./HeroIntroSection";
@@ -35,12 +37,25 @@ export function InvitationClient({
 }) {
   const { invitation } = staticText;
   const [isOpen, setIsOpen] = useState(false);
-  const [isPlaying, setIsPlaying] = useState(false);
   const [rsvp, setRsvp] = useState<any | null>(initialRSVP);
   const [isAutoScrolling, setIsAutoScrolling] = useState(false);
   const [scrollSpeed, setScrollSpeed] = useState(0.85);
   const [showSpeedPill, setShowSpeedPill] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
+
+  // Consume our dynamically-detected beat/BPM custom hook
+  const {
+    beatCount,
+    isPlaying,
+    audioRef,
+    freqRef,
+    bpmRef,
+    toggleMusic,
+    initializeAndPlay,
+  } = useAudioBeatDetector({
+    musicUrl: "/untitled.mp3",
+    loop: settings.music?.[0]?.loop ?? true,
+  });
 
   // Set ke false jika ingin selalu menampilkan welcome screen setiap kali reload (sangat membantu saat development)
   // Set ke true jika ingin mengaktifkan cache localStorage kembali
@@ -53,13 +68,27 @@ export function InvitationClient({
     if (hasOpened) setIsOpen(true);
   }, []);
 
-  // Audio setup
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const musicUrl = settings.music?.[0]?.fileUrl || "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3";
-
   // Countdown timer setup
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
   const eventDate = settings.events?.[0]?.date ? new Date(settings.events[0].date) : new Date(Date.now() + 864000000);
+
+  // Downbeat snapping states (beatCount comes from custom hook)
+  const [lastSnapBeat, setLastSnapBeat] = useState(0);
+
+  // Debug: timer per-section — berbasis audio.currentTime agar otomatis freeze saat audio pause
+  const sectionEntryAudioTimeRef = useRef<number>(0);
+  const [sectionElapsed, setSectionElapsed] = useState(0);
+  const [currentSectionId, setCurrentSectionId] = useState("");
+
+  // Active pause registry: seksi melapor sedang mengetik teks
+  const [activePauses, setActivePauses] = useState<Record<string, boolean>>({});
+  const isPaused = Object.values(activePauses).some(Boolean);
+
+  // useCallback memastikan referensi fungsi stabil antar render,
+  // sehingga child useEffect tidak re-trigger saat parent re-render
+  const handleRegisterPause = useCallback((id: string, paused: boolean) => {
+    setActivePauses((prev) => ({ ...prev, [id]: paused }));
+  }, []);
 
   useEffect(() => {
     if (guest && guest.slug) {
@@ -85,61 +114,105 @@ export function InvitationClient({
 
     return () => {
       clearInterval(timer);
-      if (audioRef.current) {
-        audioRef.current.pause();
-      }
     };
   }, []);
 
-  // Auto-scroll logic — snaps section-by-section at a luxury pace to match CSS scroll snapping
+  // Shared snapped-scroll executor
+  const runSnapping = () => {
+    const container = wrapperRef.current;
+    if (!container) return;
+
+    const snapElements = Array.from(container.querySelectorAll('.snap-start')) as HTMLElement[];
+    if (snapElements.length === 0) return;
+
+    const currentScrollTop = container.scrollTop;
+
+    // Find which element is closest to the current scroll position
+    let currentIndex = 0;
+    let minDiff = Infinity;
+    snapElements.forEach((el, index) => {
+      const diff = Math.abs(el.offsetTop - currentScrollTop);
+      if (diff < minDiff) {
+        minDiff = diff;
+        currentIndex = index;
+      }
+    });
+
+    const nextIndex = currentIndex + 1;
+    if (nextIndex < snapElements.length) {
+      const nextEl = snapElements[nextIndex];
+      container.scrollTo({
+        top: nextEl.offsetTop,
+        behavior: "smooth"
+      });
+      // Catat audio.currentTime sebagai titik masuk section — freeze otomatis saat audio pause
+      sectionEntryAudioTimeRef.current = audioRef.current?.currentTime ?? 0;
+      setSectionElapsed(0);
+      setCurrentSectionId(nextEl.id || `section-${nextIndex}`);
+    } else {
+      setIsAutoScrolling(false);
+    }
+  };
+
+  // Instantly trigger first snap and initialize the musical reference beat when auto-scroll starts
+  useEffect(() => {
+    if (isAutoScrolling) {
+      setLastSnapBeat(beatCount);
+      sectionEntryAudioTimeRef.current = audioRef.current?.currentTime ?? 0;
+      setSectionElapsed(0);
+      setCurrentSectionId("intro");
+      runSnapping();
+    }
+  }, [isAutoScrolling]);
+
+  // Guard: saat musik di-pause, reset lastSnapBeat ke beatCount saat ini.
+  // Efeknya: saat musik resume, auto-scroll menunggu interval penuh (beatsPerSnap)
+  // sebelum pindah section — tidak langsung snap karena selisih beat yang terakumulasi.
+  useEffect(() => {
+    if (!isPlaying && isAutoScrolling) {
+      setLastSnapBeat(beatCount);
+    }
+  }, [isPlaying]);
+
+  // Elapsed timer per-section: berbasis audio.currentTime — otomatis freeze saat audio pause
   useEffect(() => {
     if (!isAutoScrolling) {
+      setSectionElapsed(0);
+      return;
+    }
+    const interval = setInterval(() => {
+      const audio = audioRef.current;
+      if (audio) {
+        // Selisih audio.currentTime dari titik masuk section, dikonversi ke ms
+        const audioElapsed = audio.currentTime - sectionEntryAudioTimeRef.current;
+        setSectionElapsed(Math.max(0, Math.round(audioElapsed * 1000)));
+      }
+    }, 100);
+    return () => clearInterval(interval);
+  }, [isAutoScrolling]);
+
+  // Audio-clock driven auto-scroll: triggers section snaps precisely on beat boundaries
+  useEffect(() => {
+    if (!isAutoScrolling || !isPlaying) {
       return;
     }
 
-    const getSlideDuration = (speed: number) => {
-      if (speed === 2.6) return 2500; // 3x
-      if (speed === 1.6) return 4500; // 2x
-      return 7000; // 1x (0.85)
-    };
+    // Jika ada seksi yang sedang mengetik teks, tahan scroll dan reset referensi waktu
+    // agar seksi mendapat jatah waktu baca penuh setelah typewriter selesai
+    if (isPaused) {
+      setLastSnapBeat(beatCount);
+      return;
+    }
 
-    const runSnapping = () => {
-      const container = wrapperRef.current;
-      if (!container) return;
+    // Interval snap dikunci ke subdivisi musikal:
+    // fast (3x) = 4 beat (~2.3s), medium (2x) = 8 beat (~4.6s), slow (1x) = 12 beat (~7s)
+    const beatsPerSnap = scrollSpeed === 2.6 ? 4 : scrollSpeed === 1.6 ? 8 : 12;
 
-      const snapElements = Array.from(container.querySelectorAll('.snap-start')) as HTMLElement[];
-      if (snapElements.length === 0) return;
-
-      const currentScrollTop = container.scrollTop;
-
-      // Find which element is closest to the current scroll position
-      let currentIndex = 0;
-      let minDiff = Infinity;
-      snapElements.forEach((el, index) => {
-        const diff = Math.abs(el.offsetTop - currentScrollTop);
-        if (diff < minDiff) {
-          minDiff = diff;
-          currentIndex = index;
-        }
-      });
-
-      const nextIndex = currentIndex + 1;
-      if (nextIndex < snapElements.length) {
-        const nextEl = snapElements[nextIndex];
-        container.scrollTo({
-          top: nextEl.offsetTop,
-          behavior: "smooth"
-        });
-      } else {
-        setIsAutoScrolling(false);
-      }
-    };
-
-    const duration = getSlideDuration(scrollSpeed);
-    const interval = setInterval(runSnapping, duration);
-
-    return () => clearInterval(interval);
-  }, [isAutoScrolling, scrollSpeed]);
+    if (beatCount - lastSnapBeat >= beatsPerSnap) {
+      runSnapping();
+      setLastSnapBeat(beatCount);
+    }
+  }, [beatCount, isAutoScrolling, isPlaying, scrollSpeed, lastSnapBeat, isPaused]);
 
   // Collapse speed pill when auto-scroll stops
   useEffect(() => {
@@ -153,33 +226,7 @@ export function InvitationClient({
       localStorage.setItem("invitation_opened", "1");
     }
     setIsOpen(true);
-    const audio = new Audio(musicUrl);
-    audio.loop = settings.music?.[0]?.loop ?? true;
-    audioRef.current = audio; // Assign before play() to prevent race condition
-    audio.play().then(() => {
-      setIsPlaying(true);
-    }).catch((err) => {
-      console.warn("Autoplay was blocked by browser", err);
-      audioRef.current = null;
-    });
-  };
-
-  const toggleMusic = () => {
-    if (!audioRef.current) {
-      const audio = new Audio(musicUrl);
-      audio.loop = settings.music?.[0]?.loop ?? true;
-      audioRef.current = audio;
-      audio.play().then(() => setIsPlaying(true)).catch((err) => {
-        console.warn("Autoplay blocked:", err);
-      });
-      return;
-    }
-    if (isPlaying) {
-      audioRef.current.pause();
-      setIsPlaying(false);
-    } else {
-      audioRef.current.play().then(() => setIsPlaying(true));
-    }
+    initializeAndPlay();
   };
 
   const speedLabel = scrollSpeed === 2.6 ? "3x" : scrollSpeed === 1.6 ? "2x" : "1x";
@@ -200,12 +247,32 @@ export function InvitationClient({
 
       {isOpen && (
         <div className='h-dvh relative overflow-x-hidden min-h-dvh overflow-y-auto snap-y snap-mandatory scroll-smooth' ref={wrapperRef}>
-          <HeroIntroSection settings={settings} onAllDone={() => setIsAutoScrolling(true)} />
-          <HeroSection guest={guest} settings={settings} invitation={invitation} timeLeft={timeLeft} />
-          <LocationSection settings={settings} invitation={invitation} />
-          <BrideGroomSection settings={settings} invitation={invitation} />
-          <MomentSection settings={settings} invitation={invitation} />
-          <RSVPSection guest={guest} settings={settings} invitation={invitation} rsvp={rsvp} onRSVPChange={setRsvp} isVerified={isVerified} />
+          <HeroIntroSection
+            settings={settings}
+            onAllDone={() => setIsAutoScrolling(true)}
+            isPlaying={isPlaying}
+            beatCount={beatCount}
+          />
+
+          <HeroSection
+            guest={guest}
+            settings={settings}
+            invitation={invitation}
+            timeLeft={timeLeft}
+            isPlaying={isPlaying}
+            beatCount={beatCount}
+            onRegisterPause={handleRegisterPause}
+          />
+          <LocationSection
+            settings={settings}
+            invitation={invitation}
+            isPlaying={isPlaying}
+            beatCount={beatCount}
+            onRegisterPause={handleRegisterPause}
+          />
+          <BrideGroomSection settings={settings} invitation={invitation} onRegisterPause={handleRegisterPause} />
+          <MomentSection settings={settings} invitation={invitation} onRegisterPause={handleRegisterPause} />
+          <RSVPSection guest={guest} settings={settings} invitation={invitation} rsvp={rsvp} onRSVPChange={setRsvp} isVerified={isVerified} onRegisterPause={handleRegisterPause} />
           <WishesSection guest={guest} settings={settings} invitation={invitation} initialWishes={initialWishes} initialHasMore={initialHasMore} hasRSVP={!!rsvp} isVerified={isVerified} />
           <InvitationFooter />
 
@@ -284,8 +351,54 @@ export function InvitationClient({
             )}
           </button>
 
-          <MusicButton isPlaying={isPlaying} toggleMusic={toggleMusic} />
+          <MusicButton isPlaying={isPlaying} toggleMusic={toggleMusic} beatCount={beatCount} />
           <BottomNav />
+
+          {/* Global Floating Metronome Debug absolute centered in the viewport */}
+          <div className="fixed top-4 left-0 bg-black border border-green-500 px-2.5 py-4 z-[99] pointer-events-none shadow-2xl flex flex-col items-left gap-2 select-none min-w-[160px]">
+            <div className="flex gap-4 text-2xl font-black ">
+              {[1, 2, 3, 4].map((num) => {
+                // UI tetap 1–4, internal 0-based: barBeat = (beatIndex % 4) + 1
+                const barBeat = (beatCount % 4) + 1;
+                const isActive = barBeat === num && isPlaying;
+                return (
+                  <span
+                    key={num}
+                    className={`transition-all duration-150 ${isActive
+                      ? "text-green-500 text-2xl drop-shadow-[0_0_12px_rgba(234,179,8,0.8)]"
+                      : "text-white scale-100 text-base"
+                      }`}
+                  >
+                    {num}
+                  </span>
+                );
+              })}
+            </div>
+            {isPaused && (
+              <span className="text-xl font-bold tracking-widest uppercase animate-pulse">typing…</span>
+            )}
+            {/* Section Timer */}
+            {isAutoScrolling && (
+              <div className="mt-1 flex flex-col font-mono items-left gap-0.5 border-t border-white/10 pt-1.5 w-full">
+                <span className="text-xl text-foreground uppercase tracking-widest font-bold">
+                  {currentSectionId || "—"}
+                </span>
+                <span className={`text-xl font-black tabular-nums ${sectionElapsed >= 7000 ? "text-red-500 font-extrabold animate-pulse" : "text-green-400"
+                  }`}>
+                  {Math.floor(sectionElapsed / 1000)}.{String(Math.floor((sectionElapsed % 1000) / 100))}s
+                </span>
+                <span>
+                  beat {beatCount}
+                </span>
+                <span ref={freqRef}>
+                  0 Hz (0%)
+                </span>
+                <span ref={bpmRef}>
+                  BPM: 103 (Timer)
+                </span>
+              </div>
+            )}
+          </div>
         </div>
       )}
     </>

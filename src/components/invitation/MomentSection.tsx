@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars, react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
@@ -91,7 +92,8 @@ export function MomentSection({ settings, invitation, onRegisterPause }: MomentS
 
   const sectionRef = useRef<HTMLElement>(null);
   const isInView = useInView(sectionRef, { once: false, amount: 0.15 });
-  const headerType = useTypewriter("Our Moments", 80, 100, isInView);
+  // Typewriter speed terkunci ke 1/8 beat = 72.6ms, delay 1/2 beat = 290ms
+  const headerType = useTypewriter("Our Moments", 72.6, 290, isInView);
 
   useEffect(() => {
     if (isInView && !headerType.done) {

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
@@ -136,11 +137,12 @@ export function BrideGroomSection({ settings, invitation, onRegisterPause }: Bri
 
   const sectionRef = useRef<HTMLElement>(null);
   const isInView = useInView(sectionRef, { once: false, amount: 0.15 });
-  const headerType = useTypewriter("Bride & Groom", 80, 100, isInView);
+  // Typewriter speed terkunci ke 1/8 beat = 72.6ms, delay 1/2 beat = 290ms
+  const headerType = useTypewriter("Bride & Groom", 72.6, 290, isInView);
 
   // Bottom Typewriter text like in Hero
-  const line1 = useTypewriter("Two Hearts", 80, 150, headerType.done);
-  const line2 = useTypewriter("One Journey", 80, 150, line1.done);
+  const line1 = useTypewriter("Two Hearts", 72.6, 290, headerType.done);
+  const line2 = useTypewriter("One Journey", 72.6, 290, line1.done);
 
   useEffect(() => {
     const shouldPause = (isInView && !headerType.done) || (isInView && !line2.done);

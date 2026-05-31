@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars, react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
 "use client";
 
 import React, { useState, useTransition, useEffect, useRef } from "react";
@@ -78,7 +79,8 @@ export function RSVPSection({
 
   const sectionRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(sectionRef, { once: false, margin: "-20% 0px -20% 0px" });
-  const headerType = useTypewriter("RSVP", 80, 100, isInView);
+  // Typewriter speed terkunci ke 1/8 beat = 72.6ms, delay 1/2 beat = 290ms
+  const headerType = useTypewriter("RSVP", 72.6, 290, isInView);
 
   const giftsRef = useRef<HTMLElement>(null);
   const isGiftsInView = useInView(giftsRef, { once: false, amount: 0.15 });

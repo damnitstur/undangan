@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars, react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
 "use client";
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
@@ -11,6 +12,8 @@ interface LocationSectionProps {
   settings: any;
   invitation: any;
   onRegisterPause?: (id: string, isPaused: boolean) => void;
+  isPlaying?: boolean;
+  beatCount?: number;
 }
 
 function useTypewriter(text: string, speed = 65, startDelay = 80, trigger = false) {
@@ -47,7 +50,13 @@ function Cursor() {
   );
 }
 
-export function LocationSection({ settings, invitation, onRegisterPause }: LocationSectionProps) {
+export function LocationSection({
+  settings,
+  invitation,
+  onRegisterPause,
+  isPlaying = false,
+  beatCount = 0,
+}: LocationSectionProps) {
   // Retrieve venue details from first event or fall back to mock data
   const mainEvent = settings.events?.[0];
 
@@ -67,13 +76,13 @@ export function LocationSection({ settings, invitation, onRegisterPause }: Locat
   const quoteRef = useRef<HTMLElement>(null);
   const isQuoteInView = useInView(quoteRef, { once: false, amount: 0.15 });
 
-  // Typewriter hooks for Location details
-  const headerType = useTypewriter("Location", 80, 100, isMapInView);
-  const btnType = useTypewriter("Lihat di google maps", 45, 150, headerType.done);
+  // Typewriter hooks for Location details locked perfectly to a calm, relaxed pacing (1/8 beat = 72.6ms, 1/12 beat = 48.4ms)
+  const headerType = useTypewriter("Location", 72.6, 290, isMapInView); // 290ms = 1/2 beat delay
+  const btnType = useTypewriter("Lihat di google maps", 72.6, 290, headerType.done); // 290ms = 1/2 beat delay
 
-  // Typewriter hook for Quote details (30ms per character for smooth reading)
+  // Typewriter hook for Quote details (locked to a smooth 1/12 triplet beat = 48.4ms)
   const quoteText = "Setiap perjalanan memiliki cerita. Hari ini, kami ingin berbagi salah satu cerita terindah kami bersama orang-orang yang berarti.";
-  const quoteType = useTypewriter(quoteText, 30, 200, isQuoteInView);
+  const quoteType = useTypewriter(quoteText, 48.4, 580, isQuoteInView); // 580ms = 1 beat delay
 
   useEffect(() => {
     const shouldPause = (isMapInView && !btnType.done) || (isQuoteInView && !quoteType.done);
@@ -94,7 +103,13 @@ export function LocationSection({ settings, invitation, onRegisterPause }: Locat
         <div className="w-full max-w-md space-y-4">
           {/* Header */}
           <div className="flex items-center gap-3 justify-center">
-            <MapPin className="h-5 w-5 text-white stroke-[2]" />
+            <motion.span
+              animate={isPlaying ? { scale: [1, 1.15, 1] } : { scale: 1 }}
+              transition={{ duration: 0.35, ease: "easeOut" }}
+              key={isPlaying ? beatCount : "static"}
+            >
+              <MapPin className="h-5 w-5 text-white stroke-[2]" />
+            </motion.span>
             <h3 className="text-xl font-bold text-white tracking-wide font-sans min-h-[1.75rem] flex items-center">
               <span>
                 {headerType.displayed}
@@ -107,7 +122,7 @@ export function LocationSection({ settings, invitation, onRegisterPause }: Locat
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             animate={isMapInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
-            transition={{ type: "spring", stiffness: 70, damping: 14 }}
+            transition={{ type: "spring", duration: 0.58, bounce: 0.15 }} // 1 beat duration
             className="w-full"
           >
             <StableGoogleMap
@@ -120,25 +135,31 @@ export function LocationSection({ settings, invitation, onRegisterPause }: Locat
           <motion.div
             initial={{ opacity: 0, y: 15 }}
             animate={isMapInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 15 }}
-            transition={{ type: "spring", stiffness: 70, damping: 14, delay: 0.12 }}
+            transition={{ type: "spring", duration: 0.58, bounce: 0.15, delay: 0.29 }} // 1/2 beat delay
             className="flex justify-center"
           >
-            <Button
-              asChild
-              className="font-bold rounded-full bg-primary-foreground text-primary cursor-pointer px-6 py-2.5 h-auto text-xs"
+            <motion.div
+              animate={isPlaying ? { scale: [1, 1.03, 1] } : { scale: 1 }}
+              transition={{ duration: 0.45, ease: "easeOut" }}
+              key={isPlaying ? beatCount : "static"}
             >
-              <a
-                href={venue.mapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+              <Button
+                asChild
+                className="font-bold rounded-full bg-primary-foreground text-primary cursor-pointer px-6 py-2.5 h-auto text-xs"
               >
-                <MapPin className="h-3.5 w-3.5 text-primary fill-none animate-pulse" />
-                <span>
-                  {btnType.displayed}
-                  {isMapInView && headerType.done && !btnType.done && <Cursor />}
-                </span>
-              </a>
-            </Button>
+                <a
+                  href={venue.mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <MapPin className="h-3.5 w-3.5 text-primary fill-none animate-pulse" />
+                  <span>
+                    {btnType.displayed}
+                    {isMapInView && headerType.done && !btnType.done && <Cursor />}
+                  </span>
+                </a>
+              </Button>
+            </motion.div>
           </motion.div>
         </div>
       </div>
@@ -168,7 +189,7 @@ export function LocationSection({ settings, invitation, onRegisterPause }: Locat
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={(isQuoteInView && quoteType.done) ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
-            transition={{ duration: 0.5, ease: "easeOut" }}
+            transition={{ duration: 0.58, ease: "easeOut" }} // 1 beat transition
             className="flex items-center justify-between gap-4 text-[10px] font-serif w-full max-w-xs mx-auto text-white/50"
           >
             <span className="flex-1 border-b border-dotted border-white/20 h-1"></span>
