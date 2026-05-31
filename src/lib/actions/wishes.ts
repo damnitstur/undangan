@@ -45,7 +45,10 @@ export async function getApprovedWishesWithReplies() {
           orderBy: { createdAt: "asc" },
         },
       },
-      orderBy: { createdAt: "desc" },
+      orderBy: [
+        { isPinned: "desc" },
+        { createdAt: "desc" },
+      ],
     });
   } catch (error) {
     console.error("Failed to fetch approved wishes with replies:", error);
@@ -248,6 +251,143 @@ export async function deleteWish(id: string) {
   } catch (error) {
     console.error("Failed to delete wish:", error);
     return { success: false, error: "Gagal menghapus ucapan" };
+  }
+}
+
+export async function updateWish(message: string, guestId: string, slug: string) {
+  if (!message.trim()) {
+    return { success: false, error: "Ucapan tidak boleh kosong" };
+  }
+
+  try {
+    const invitation = await getDefaultInvitation();
+    if (invitation.id === "mock-invitation-id") {
+      return { success: true, message: "Demo Mode: Ucapan berhasil diperbarui" };
+    }
+
+    if (!guestId || !slug) {
+      return { success: false, error: "Akses ditolak: Identitas tidak lengkap" };
+    }
+
+    // Validasi server-side pasangan slug + guestId yang aman (CUID)
+    const guest = await prisma.guest.findFirst({
+      where: {
+        id: guestId,
+        slug,
+      },
+    });
+
+    if (!guest) {
+      return { success: false, error: "Akses ditolak: Identitas tamu tidak valid" };
+    }
+
+    // 1. Update Wish (Prisma otomatis memperbarui updatedAt)
+    const wish = await prisma.wish.update({
+      where: {
+        guestId: guest.id,
+      },
+      data: {
+        message: message.trim(),
+      },
+    });
+
+    // 2. Sinkronkan ke rsvp.notes jika ada, agar form RSVP ikut terupdate
+    await prisma.rSVP.update({
+      where: {
+        guestId: guest.id,
+      },
+      data: {
+        notes: message.trim(),
+      },
+    }).catch(() => {
+      // Hiraukan error jika tamu belum memiliki data RSVP
+      console.log("No RSVP record to sync notes for guest:", guest.id);
+    });
+
+    revalidateTag("wishes");
+    revalidatePath("/admin/wishes");
+    revalidatePath("/invitation/[slug]");
+    return { success: true, data: wish };
+  } catch (error) {
+    console.error("Failed to update wish:", error);
+    return { success: false, error: "Gagal memperbarui ucapan" };
+  }
+}
+
+export async function getApprovedWishesPaginated(page: number, limit: number = 5) {
+  try {
+    const invitation = await getDefaultInvitation();
+    
+    // Penanganan Mock Mode
+    if (invitation.id === "mock-invitation-id") {
+      const allWishes = getMockWishesWithReplies();
+      const start = page * limit;
+      const sliced = allWishes.slice(start, start + limit);
+      return {
+        success: true,
+        data: sliced,
+        hasMore: start + limit < allWishes.length,
+      };
+    }
+
+    // Ambil data dengan offset pagination & pengurutan pin terlebih dahulu
+    const wishes = await prisma.wish.findMany({
+      where: {
+        invitationId: invitation.id,
+        status: "APPROVED",
+      },
+      include: {
+        replies: {
+          orderBy: { createdAt: "asc" },
+        },
+      },
+      orderBy: [
+        { isPinned: "desc" },
+        { createdAt: "desc" },
+      ],
+      skip: page * limit,
+      take: limit,
+    });
+
+    // Hitung total ucapan untuk mengetahui hasMore
+    const totalCount = await prisma.wish.count({
+      where: {
+        invitationId: invitation.id,
+        status: "APPROVED",
+      },
+    });
+
+    return {
+      success: true,
+      data: wishes,
+      hasMore: (page + 1) * limit < totalCount,
+    };
+  } catch (error) {
+    console.error("Failed to fetch paginated wishes:", error);
+    return { success: false, error: "Gagal memuat ucapan", data: [], hasMore: false };
+  }
+}
+
+export async function togglePinWish(id: string, isPinned: boolean) {
+  try {
+    const invitation = await getDefaultInvitation();
+    if (invitation.id === "mock-invitation-id" || id.startsWith("mock-")) {
+      return { success: true, isPinned };
+    }
+
+    const wish = await prisma.wish.update({
+      where: { id },
+      data: { isPinned },
+    });
+
+    revalidateTag("wishes");
+    revalidatePath("/admin/wishes");
+    revalidatePath("/invitation/[slug]");
+    revalidatePath("/invitation/admin");
+    return { success: true, isPinned: wish.isPinned };
+  } catch (error) {
+    console.error("Failed to toggle pin wish:", error);
+    return { success: false, error: "Gagal menyematkan ucapan" };
   }
 }
 

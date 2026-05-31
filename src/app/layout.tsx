@@ -9,6 +9,14 @@ const dmSans = DM_Sans({subsets:['latin'],variable:'--font-sans'});
 export const metadata: Metadata = {
   title: "Undangan Pernikahan Digital",
   description: "Undangan Pernikahan Digital Elegan dan Modern",
+  icons: {
+    icon: [
+      { url: "/favicon-96x96.png", sizes: "96x96", type: "image/png" },
+      { url: "/favicon.svg", type: "image/svg+xml" },
+    ],
+    apple: "/apple-touch-icon.png",
+  },
+  manifest: "/site.webmanifest",
 };
 
 export default function RootLayout({

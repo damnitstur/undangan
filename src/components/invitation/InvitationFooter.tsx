@@ -10,7 +10,7 @@ export function InvitationFooter() {
   const isInView = useInView(ref, { once: false, amount: 0.5 });
 
   return (
-    <footer ref={ref} className="w-full py-10 px-6 flex flex-col items-center gap-3 select-none">
+    <footer ref={ref} className="w-full py-16 px-6 flex flex-col items-center gap-3 select-none snap-start snap-always bg-black/90 border-t border-white/5 text-white">
 
       {/* Divider with heart */}
       <motion.div
@@ -19,38 +19,39 @@ export function InvitationFooter() {
         animate={isInView ? { opacity: 1, scaleX: 1 } : { opacity: 0, scaleX: 0.6 }}
         transition={{ duration: 0.6, ease: "easeOut" }}
       >
-        <div className="flex-1 h-px bg-foreground/8" />
-        <Heart className="h-3 w-3 text-foreground/20 fill-foreground/20" />
-        <div className="flex-1 h-px bg-foreground/8" />
+        <div className="flex-1 h-px bg-white/10" />
+        <Heart className="h-3 w-3 text-white/20 fill-white/20" />
+        <div className="flex-1 h-px bg-white/10" />
       </motion.div>
 
       {/* Credit block */}
       <motion.div
-        className="text-center space-y-1.5"
+        className="text-center space-y-1"
         initial={{ opacity: 0, y: 12 }}
         animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
         transition={{ duration: 0.5, ease: "easeOut", delay: 0.15 }}
       >
-        <p className="text-xs text-foreground font-sans tracking-wide">
+        <p className="text-xs text-white/80 font-sans tracking-wide">Graphic & Web Designer</p>
+        <p className="text-xs text-white/80 font-sans tracking-wide">
           A digital experience by{" "}
           <Link
             href="https://instagram.com/damnitstur"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-bold text-foreground hover:text-foreground/80 transition-colors"
+            className="font-bold text-green-500 hover:text-green-500 transition-colors"
           >
             it's Tur
           </Link>
         </p>
-        <p className="text-xs text-foreground font-sans tracking-wide">
-          Developer @{" "}
+        <p className="text-xs text-white/60 font-sans tracking-wide">
+          2026 ©{" "}
           <Link
             href="https://vilarian.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-semibold text-foreground/40 hover:text-foreground/70 transition-colors"
+            className="font-semibold text-white/40 hover:text-white/70 transition-colors"
           >
-            vilarian.com
+            Team V.R
           </Link>
         </p>
       </motion.div>

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
-import { Image as ImageIcon } from "lucide-react";
+import { Camera } from "lucide-react";
 import { motion, useInView } from "motion/react";
 
 interface GalleryImageProps {
@@ -25,50 +25,10 @@ function GalleryImage({ src, alt, className = "" }: GalleryImageProps) {
   );
 }
 
-interface ProfileCardProps {
-  name: string;
-  photoUrl: string;
-  alt: string;
-  parentLabel: string;
-  fatherName?: string;
-  motherName?: string;
-}
-
-function ProfileCard({
-  name,
-  photoUrl,
-  alt,
-  parentLabel,
-  fatherName,
-  motherName,
-}: ProfileCardProps) {
-  return (
-    <div className="space-y-4">
-      <GalleryImage
-        src={photoUrl}
-        alt={alt}
-        className="w-full aspect-[0.75] shadow-md"
-      />
-      <div className="space-y-1 text-left">
-        <h4 className="text-lg font-bold font-sans tracking-wide text-foreground leading-tight">
-          {name}
-        </h4>
-        <p className="text-xs text-foreground/60 font-mono uppercase tracking-wider">
-          {parentLabel}
-        </p>
-        {(fatherName || motherName) && (
-          <p className="text-xs text-foreground/60 font-mono leading-relaxed">
-            {fatherName} &amp; {motherName}
-          </p>
-        )}
-      </div>
-    </div>
-  );
-}
-
 interface MomentSectionProps {
   settings: any;
   invitation: any;
+  onRegisterPause?: (id: string, isPaused: boolean) => void;
 }
 
 function useTypewriter(text: string, speed = 75, startDelay = 80, trigger = false) {
@@ -105,7 +65,7 @@ function Cursor() {
   );
 }
 
-export function MomentSection({ settings, invitation }: MomentSectionProps) {
+export function MomentSection({ settings, invitation, onRegisterPause }: MomentSectionProps) {
   const galleries = settings.galleries || [];
 
   // Guarantee a minimum of 6 high-fidelity photos by combining database galleries with curated fallbacks
@@ -124,35 +84,46 @@ export function MomentSection({ settings, invitation }: MomentSectionProps) {
     weddingPhotos = [...weddingPhotos, ...fallbackPhotos.slice(0, needed)];
   }
 
-  // Create profiles array to render Groom & Bride cards completely DRY
-  const profiles = [
-    {
-      id: "groom",
-      name: settings.groom?.name || "Pria Ganteng",
-      photoUrl: settings.groom?.photoUrl || "https://images.unsplash.com/photo-1519741497674-611481863552?w=500",
-      alt: "Groom Portrait",
-      parentLabel: invitation.mempelai.groomParentLabel || "anak pungut dari",
-      fatherName: settings.groom?.fatherName,
-      motherName: settings.groom?.motherName,
-    },
-    {
-      id: "bride",
-      name: settings.bride?.name || "Tipu daya wanita",
-      photoUrl: settings.bride?.photoUrl || "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?w=500",
-      alt: "Bride Portrait",
-      parentLabel: invitation.mempelai.brideParentLabel || "anak kedua dari",
-      fatherName: settings.bride?.fatherName,
-      motherName: settings.bride?.motherName,
-    }
-  ];
+  const bgImage =
+    settings.galleries?.[2]?.imageUrl ||
+    settings.galleries?.[0]?.imageUrl ||
+    "https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?w=1600";
 
   const sectionRef = useRef<HTMLElement>(null);
-  const isInView = useInView(sectionRef, { once: false, amount: 0.4 });
-  const headerType = useTypewriter("Moment", 80, 100, isInView);
+  const isInView = useInView(sectionRef, { once: false, amount: 0.15 });
+  const headerType = useTypewriter("Our Moments", 80, 100, isInView);
+
+  useEffect(() => {
+    if (isInView && !headerType.done) {
+      onRegisterPause?.("moment-section", true);
+    } else {
+      onRegisterPause?.("moment-section", false);
+    }
+    return () => {
+      onRegisterPause?.("moment-section", false);
+    };
+  }, [isInView, headerType.done, onRegisterPause]);
 
   return (
-    <section ref={sectionRef} id="mempelai" className="py-16 px-6 text-foreground scroll-mt-20">
-      <div className="max-w-md mx-auto space-y-10">
+    <section
+      ref={sectionRef}
+      id="moment"
+      className="h-full min-h-svh relative flex flex-col justify-start py-4 px-6 text-white overflow-hidden snap-start snap-always w-full"
+    >
+      {/* Background Image with Dark Overlay */}
+      <div className="absolute inset-0 -z-10 select-none overflow-hidden">
+        <Image
+          src={bgImage}
+          alt="Wedding Backdrop"
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover"
+        />
+        <div className="absolute inset-0 bg-black/80 z-0" />
+      </div>
+
+      <div className="max-w-md mx-auto space-y-8 w-full z-10">
 
         {/* 1. Section Header */}
         <motion.div
@@ -161,8 +132,8 @@ export function MomentSection({ settings, invitation }: MomentSectionProps) {
           animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
           transition={{ duration: 0.5, ease: "easeOut" }}
         >
-          <ImageIcon className="h-6 w-6 text-foreground stroke-[2]" />
-          <h3 className="text-2xl font-bold text-foreground tracking-wide font-sans min-h-[2rem] flex items-center">
+          <Camera className="h-6 w-6 text-white stroke-[2]" />
+          <h3 className="text-2xl font-bold text-white tracking-wide font-sans min-h-[2rem] flex items-center">
             <span>
               {headerType.displayed}
               {isInView && !headerType.done && <Cursor />}
@@ -182,7 +153,7 @@ export function MomentSection({ settings, invitation }: MomentSectionProps) {
                   className="flex-1"
                   initial={{ opacity: 0, x: -30 }}
                   animate={isInView ? { opacity: 1, x: 0 } : { opacity: 0, x: -30 }}
-                  transition={{ duration: 0.55, ease: "easeOut", delay: i * 0.12 }}
+                  transition={{ duration: 0.55, ease: "easeOut", delay: 0.2 + i * 0.12 }}
                 >
                   <GalleryImage
                     src={pic.imageUrl}
@@ -200,7 +171,7 @@ export function MomentSection({ settings, invitation }: MomentSectionProps) {
                 className="h-full"
                 initial={{ opacity: 0, x: 30 }}
                 animate={isInView ? { opacity: 1, x: 0 } : { opacity: 0, x: 30 }}
-                transition={{ duration: 0.55, ease: "easeOut", delay: 0.2 }}
+                transition={{ duration: 0.55, ease: "easeOut", delay: 0.3 }}
               >
                 <GalleryImage
                   src={pic.imageUrl}
@@ -217,7 +188,7 @@ export function MomentSection({ settings, invitation }: MomentSectionProps) {
             style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
             initial={{ opacity: 0, y: 24 }}
             animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
-            transition={{ duration: 0.55, ease: "easeOut", delay: 0.3 }}
+            transition={{ duration: 0.55, ease: "easeOut", delay: 0.4 }}
           >
             {weddingPhotos.slice(3).map((pic: any, idx: number) => {
               const widths = ["w-48", "w-56", "w-52", "w-60"];
@@ -232,41 +203,6 @@ export function MomentSection({ settings, invitation }: MomentSectionProps) {
               );
             })}
           </motion.div>
-        </div>
-
-        {/* 3. Dotted border split couple header */}
-        <motion.div
-          className="flex items-center justify-between gap-4 text-xs font-serif py-4 w-full max-w-xs mx-auto text-foreground/60"
-          initial={{ opacity: 0 }}
-          animate={isInView ? { opacity: 1 } : { opacity: 0 }}
-          transition={{ duration: 0.6, ease: "easeOut", delay: 0.4 }}
-        >
-          <span className="flex-1 border-b border-dotted border-primary-foreground/30 h-1"></span>
-          <span className="uppercase tracking-[0.2em] text-[10px] text-foreground/90 font-bold">
-            {settings.groom?.nickname || "Pria"} &amp; {settings.bride?.nickname || "Nita"}
-          </span>
-          <span className="flex-1 border-b border-dotted border-primary-foreground/30 h-1"></span>
-        </motion.div>
-
-        {/* 4. Groom & Bride detailed portraits & textual bios */}
-        <div className="grid grid-cols-2 gap-5 w-full">
-          {profiles.map((profile, i) => (
-            <motion.div
-              key={profile.id}
-              initial={{ opacity: 0, y: 28 }}
-              animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 }}
-              transition={{ duration: 0.55, ease: "easeOut", delay: 0.45 + i * 0.1 }}
-            >
-              <ProfileCard
-                name={profile.name}
-                photoUrl={profile.photoUrl}
-                alt={profile.alt}
-                parentLabel={profile.parentLabel}
-                fatherName={profile.fatherName}
-                motherName={profile.motherName}
-              />
-            </motion.div>
-          ))}
         </div>
 
       </div>

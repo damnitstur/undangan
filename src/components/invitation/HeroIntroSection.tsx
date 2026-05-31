@@ -52,7 +52,7 @@ export function HeroIntroSection({ settings, onAllDone }: HeroIntroSectionProps)
   const coupleName = `${groomName} & ${brideName}`;
 
   const sectionRef = useRef<HTMLElement>(null);
-  const isInView = useInView(sectionRef, { once: false, amount: 0.4 });
+  const isInView = useInView(sectionRef, { once: false, margin: "-20% 0px -20% 0px" });
 
   const label = useTypewriter("The wedding of", 70, 0, isInView);
   const name = useTypewriter(coupleName, 80, 150, label.done);
@@ -93,7 +93,7 @@ export function HeroIntroSection({ settings, onAllDone }: HeroIntroSectionProps)
     <section
       id="hero"
       ref={sectionRef}
-      className="h-full min-h-svh relative flex flex-col items-center justify-between text-center px-4 text-foreground overflow-hidden"
+      className="h-full min-h-svh relative flex flex-col items-center justify-between text-center px-4 text-foreground overflow-hidden snap-start snap-always"
     >
       <div className="absolute inset-0 -z-10 select-none overflow-hidden">
         <Image
@@ -104,59 +104,81 @@ export function HeroIntroSection({ settings, onAllDone }: HeroIntroSectionProps)
           sizes="100vw"
           className="object-cover"
         />
-        <div className="absolute inset-0 bg-black/45" />
+        {/* Base overlay: transitions from pure black to dark clear and back when leaving view */}
+        <motion.div
+          initial={{ backgroundColor: "rgba(0, 0, 0, 1.0)" }}
+          animate={{
+            backgroundColor: (isInView && topDone) ? "rgba(0, 0, 0, 0.45)" : "rgba(0, 0, 0, 1.0)"
+          }}
+          transition={{ duration: 0.85, ease: "easeInOut" }}
+          className="absolute inset-0 z-0"
+        />
+        {/* Intro typewriter overlay: fades out to reveal the base overlay once typing is done */}
+        <motion.div
+          initial={{ opacity: 1 }}
+          animate={topDone ? { opacity: 0 } : { opacity: 1 }}
+          transition={{ duration: 1.8, ease: "easeInOut" }}
+          className="absolute inset-0 bg-black/88 z-10 pointer-events-none"
+        />
       </div>
 
       <motion.div
-        initial={{ y: "38vh" }}
-        animate={{ y: (isInView && topDone) ? 0 : "38vh" }}
-        transition={{ duration: 0.9, ease: [0.25, 0.46, 0.45, 0.94] }}
-        onAnimationComplete={() => { if (topDone && isInView) setShowBottom(true); }}
-        className="mt-6 z-10"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: isInView ? 1 : 0 }}
+        transition={{ duration: 0.7, ease: "easeInOut" }}
+        className="w-full h-full flex flex-col items-center justify-between flex-1 relative z-20 pointer-events-none"
       >
-        <span className="font-mono text-sm tracking-wider text-foreground/70 block min-h-[1.25rem]">
-          {label.displayed}
-          {isInView && !label.done && <Cursor />}
-        </span>
-        <h2 className="font-serif text-3xl tracking-[0.3em] uppercase text-foreground drop-shadow-md min-h-[2.5rem]">
-          {name.displayed}
-          {label.done && !name.done && <Cursor />}
-        </h2>
+        <motion.div
+          initial={{ y: "38vh" }}
+          animate={{ y: (isInView && topDone) ? 0 : "38vh" }}
+          transition={{ duration: 0.9, ease: [0.25, 0.46, 0.45, 0.94] }}
+          onAnimationComplete={() => { if (topDone && isInView) setShowBottom(true); }}
+          className="mt-6 pointer-events-auto"
+        >
+          <span className="font-mono text-sm tracking-wider text-foreground/70 block min-h-[1.25rem]">
+            {label.displayed}
+            {isInView && !label.done && <Cursor />}
+          </span>
+          <h2 className="font-serif text-3xl tracking-[0.3em] uppercase text-foreground drop-shadow-md min-h-[2.5rem]">
+            {name.displayed}
+            {label.done && !name.done && <Cursor />}
+          </h2>
+        </motion.div>
+
+        <div className="flex-1" />
+
+        <div className="w-full text-left max-w-md space-y-0.5 mb-36 pointer-events-auto">
+          <motion.h1
+            {...slideUp(showBottom)}
+            className="text-6xl font-bold tracking-tighter text-foreground leading-8"
+          >
+            {line1.displayed}
+            {showBottom && !line1.done && <Cursor />}
+          </motion.h1>
+
+          <motion.h1
+            {...slideUp(line1.done)}
+            className="text-6xl font-bold tracking-tighter text-primary leading-none"
+          >
+            {line2.displayed}
+            {line1.done && !line2.done && <Cursor />}
+          </motion.h1>
+
+          <motion.h1
+            {...slideUp(line2.done)}
+            className="text-6xl font-bold tracking-tighter text-foreground leading-none"
+          >
+            {line3.displayed}
+            {line2.done && !line3.done && <Cursor />}
+          </motion.h1>
+          <motion.p
+            {...slideUp(line3.done)}
+            className="text-foreground/70 border-l-4 border-foreground/70 pl-2.5 text-xs sm:text-sm font-medium tracking-wide py-2"
+          >
+            {tagline.displayed}
+          </motion.p>
+        </div>
       </motion.div>
-
-      <div className="flex-1" />
-
-      <div className="w-full text-left max-w-md space-y-0.5 mb-36 z-10">
-        <motion.h1
-          {...slideUp(showBottom)}
-          className="text-6xl font-bold tracking-tighter text-foreground leading-8"
-        >
-          {line1.displayed}
-          {showBottom && !line1.done && <Cursor />}
-        </motion.h1>
-
-        <motion.h1
-          {...slideUp(line1.done)}
-          className="text-6xl font-bold tracking-tighter text-primary leading-none"
-        >
-          {line2.displayed}
-          {line1.done && !line2.done && <Cursor />}
-        </motion.h1>
-
-        <motion.h1
-          {...slideUp(line2.done)}
-          className="text-6xl font-bold tracking-tighter text-foreground leading-none"
-        >
-          {line3.displayed}
-          {line2.done && !line3.done && <Cursor />}
-        </motion.h1>
-        <motion.p
-          {...slideUp(line3.done)}
-          className="text-foreground/70 border-l-4 border-foreground/70 pl-2.5 text-xs sm:text-sm font-medium tracking-wide py-2"
-        >
-          {tagline.displayed}
-        </motion.p>
-      </div>
     </section>
   );
 }

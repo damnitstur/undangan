@@ -20,6 +20,7 @@ interface HeroSectionProps {
     minutes: number;
     seconds: number;
   };
+  onRegisterPause?: (id: string, isPaused: boolean) => void;
 }
 
 function urlBase64ToUint8Array(base64String: string) {
@@ -69,7 +70,11 @@ function useTypewriter(text: string, speed = 75, startDelay = 80, trigger = fals
   const [done, setDone] = useState(false);
 
   useEffect(() => {
-    if (!trigger) return;
+    if (!trigger) {
+      setDisplayed("");
+      setDone(false);
+      return;
+    }
     let i = 0;
     setDisplayed("");
     setDone(false);
@@ -128,12 +133,14 @@ function RollingTime({ time, trigger }: RollingTimeProps) {
   return <>{display}</>;
 }
 
-export function HeroSection({ guest, settings }: HeroSectionProps) {
+export function HeroSection({ guest, settings, onRegisterPause }: HeroSectionProps) {
   const [activeTab, setActiveTab] = useState(0); // 0: Akad, 1: Resepsi
   const [alarm1Active, setAlarm1Active] = useState(false);
   const [alarm2Active, setAlarm2Active] = useState(false);
   const [calendarActive, setCalendarActive] = useState(false);
   const [showHighlight, setShowHighlight] = useState(true);
+  const [autoTabDone, setAutoTabDone] = useState(false);
+  const autoSeqRef = React.useRef<NodeJS.Timeout[]>([]);
 
   useEffect(() => {
     if ("Notification" in window && Notification.permission === "granted") {
@@ -234,12 +241,26 @@ export function HeroSection({ guest, settings }: HeroSectionProps) {
   const isAnimatingRef = React.useRef<boolean>(false);
 
   // Track if section and day wheel are in viewport
-  const isSectionInView = useInView(sectionRef, { once: false, amount: 0.4 });
+  const isSectionInView = useInView(sectionRef, { once: false, margin: "-20% 0px -20% 0px" });
   const isWheelInView = useInView(scrollContainerRef, { once: false, amount: 0.25 });
 
-  const btnType = useTypewriter("REMEMBER ME", 80, 200, isSectionInView);
+  const buttonRef = React.useRef<HTMLDivElement>(null);
+  const isButtonInView = useInView(buttonRef, { once: false, margin: "-20% 0px -20% 0px" });
+
+  const btnType = useTypewriter("REMEMBER ME", 80, 200, isButtonInView);
   const longType = useTypewriter("The Long", 80, 100, btnType.done);
   const shortType = useTypewriter("Story Short", 80, 100, longType.done);
+
+  useEffect(() => {
+    if (isButtonInView && !shortType.done) {
+      onRegisterPause?.("hero-section", true);
+    } else {
+      onRegisterPause?.("hero-section", false);
+    }
+    return () => {
+      onRegisterPause?.("hero-section", false);
+    };
+  }, [isButtonInView, shortType.done, onRegisterPause]);
 
   const events = settings.events || [];
   const activeEvent = events[activeTab] || events[0] || {
@@ -364,31 +385,53 @@ export function HeroSection({ guest, settings }: HeroSectionProps) {
     animationFrameRef.current = requestAnimationFrame(animate);
   };
 
-  // Spin slot machine on activeTab change OR when section scrolls into view
+  // Spin slot machine when activeTab changes (only while in view)
   useEffect(() => {
-    if (isSectionInView) {
-      const timer = setTimeout(() => {
-        spinSlotMachine();
-      }, 350); // Slight delay to coordinate nicely with entrance animations
-      return () => {
-        clearTimeout(timer);
-        if (animationFrameRef.current) {
-          cancelAnimationFrame(animationFrameRef.current);
-        }
-      };
-    } else {
-      scrollToSelected("instant" as ScrollBehavior);
-    }
+    if (!isSectionInView) return;
+    const timer = setTimeout(() => {
+      spinSlotMachine();
+    }, 350);
+    return () => {
+      clearTimeout(timer);
+      if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
+    };
   }, [activeTab, isSectionInView]);
+
+  // Auto-sequence: Akad spin → switch to Resepsi → Resepsi spin → start typewriter
+  useEffect(() => {
+    if (!isSectionInView) {
+      // Reset everything when section leaves view
+      autoSeqRef.current.forEach(clearTimeout);
+      autoSeqRef.current = [];
+      setAutoTabDone(false);
+      setActiveTab(0);
+      return;
+    }
+
+    // Tab 0 (Akad) spin is already triggered by the effect above.
+    // After it completes (~3.35s), switch to tab 1 (Resepsi).
+    const t1 = setTimeout(() => {
+      setActiveTab(1); // triggers the spin effect above
+      // After Resepsi spin completes (~3.35s more), unlock typewriter
+      const t2 = setTimeout(() => {
+        setAutoTabDone(true);
+      }, 3500);
+      autoSeqRef.current.push(t2);
+    }, 3500); // 350ms delay + 3000ms spin + 150ms buffer
+
+    autoSeqRef.current = [t1];
+    return () => {
+      autoSeqRef.current.forEach(clearTimeout);
+      autoSeqRef.current = [];
+    };
+  }, [isSectionInView]);
 
   useEffect(() => {
     const handleResize = () => scrollToSelected("instant" as ScrollBehavior);
     window.addEventListener("resize", handleResize);
     return () => {
       window.removeEventListener("resize", handleResize);
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-      }
+      if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
     };
   }, []);
 
@@ -403,7 +446,7 @@ export function HeroSection({ guest, settings }: HeroSectionProps) {
     <section
       id="event"
       ref={sectionRef}
-      className="min-h-svh relative flex flex-col py-2.5 gap-4 items-center text-center px-4 text-foreground overflow-hidden"
+      className="min-h-svh relative flex flex-col py-2.5 gap-4 items-center text-center px-4 text-foreground overflow-hidden snap-start snap-always"
     >
       <div className="absolute inset-0 -z-10 select-none overflow-hidden">
         <Image
@@ -413,14 +456,21 @@ export function HeroSection({ guest, settings }: HeroSectionProps) {
           sizes="100vw"
           className="object-cover grayscale"
         />
-        <div className="absolute inset-0 bg-black/55" />
+        {/* Viewport-driven background overlay transition */}
+        <motion.div
+          initial={{ backgroundColor: "rgba(0, 0, 0, 1.0)" }}
+          animate={{
+            backgroundColor: isSectionInView ? "rgba(0, 0, 0, 0.55)" : "rgba(0, 0, 0, 1.0)"
+          }}
+          transition={{ duration: 0.85, ease: "easeInOut" }}
+          className="absolute inset-0"
+        />
       </div>
       <div />
       <motion.div
         variants={containerVariants}
         initial="hidden"
-        whileInView="show"
-        viewport={{ once: false, amount: 0.15 }}
+        animate={isSectionInView ? "show" : "hidden"}
         className="w-full flex flex-col items-center gap-4 relative z-10"
       >
         <motion.div
@@ -598,8 +648,7 @@ export function HeroSection({ guest, settings }: HeroSectionProps) {
 
                     <div
                       ref={scrollContainerRef}
-                      onScroll={handleScroll}
-                      className="h-[160px] overflow-y-auto snap-y snap-mandatory scrollbar-none flex flex-col space-y-2 text-xl font-semibold select-none relative z-10"
+                      className="h-[160px] overflow-hidden flex flex-col space-y-2 text-xl font-semibold select-none relative z-10 pointer-events-none"
                       style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
                     >
                       {dayWheel.map((day, idx) => {
@@ -632,15 +681,22 @@ export function HeroSection({ guest, settings }: HeroSectionProps) {
           </div>
         </div>
 
-        <motion.div variants={itemVariants} className="w-full flex justify-center">
+        <motion.div ref={buttonRef} variants={itemVariants} className="w-full flex justify-center">
           <Button
             onClick={handleRememberMe}
             className="relative overflow-hidden bg-primary hover:bg-primary/95 text-foreground font-bold py-3.5 px-8 rounded-full shadow-lg transition-all duration-300 hover:scale-[1.03] active:scale-97 flex items-center justify-center gap-2 text-xs sm:text-sm tracking-wider cursor-pointer h-auto"
           >
-            <Bell className="h-4 w-4" />
+            <motion.span
+              initial={{ opacity: 0, scale: 0, rotate: -45 }}
+              animate={isButtonInView ? { opacity: 1, scale: 1, rotate: 0 } : { opacity: 0, scale: 0, rotate: -45 }}
+              transition={{ type: "spring", stiffness: 380, damping: 14 }}
+              className="inline-flex"
+            >
+              <Bell className="h-4 w-4" />
+            </motion.span>
             <span>
               {btnType.displayed}
-              {isSectionInView && !btnType.done && <Cursor />}
+              {isButtonInView && !btnType.done && <Cursor />}
             </span>
           </Button>
         </motion.div>

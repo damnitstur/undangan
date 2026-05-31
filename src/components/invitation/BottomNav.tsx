@@ -27,8 +27,11 @@ export function BottomNav() {
   const [activeSection, setActiveSection] = useState("hero");
 
   useEffect(() => {
+    const container = document.querySelector('.snap-y');
+    if (!container) return;
+
     const handleScroll = () => {
-      const scrollPosition = window.scrollY + window.innerHeight / 2;
+      const scrollPosition = container.scrollTop + container.clientHeight / 2;
 
       for (const item of navItems) {
         const element = document.getElementById(item.targetId);
@@ -44,10 +47,10 @@ export function BottomNav() {
       }
     };
 
-    window.addEventListener("scroll", handleScroll, { passive: true });
+    container.addEventListener("scroll", handleScroll, { passive: true });
     handleScroll();
 
-    return () => window.removeEventListener("scroll", handleScroll);
+    return () => container.removeEventListener("scroll", handleScroll);
   }, []);
 
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string, targetId: string) => {

@@ -1,9 +1,10 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import React, { useState, useEffect, useTransition } from "react";
-import { Heart, MessageCircle, LogOut, ShieldCheck, Bookmark, Search, X } from "lucide-react";
+import { Heart, MessageCircle, LogOut, ShieldCheck, Bookmark, Search, X, Pin } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { addWishReply, toggleLikeWish } from "@/lib/actions/wishes";
+import { addWishReply, toggleLikeWish, togglePinWish } from "@/lib/actions/wishes";
 import { toast } from "sonner";
 import { signOut } from "next-auth/react";
 import { PushNotificationRegister } from "./PushNotificationRegister";
@@ -28,6 +29,7 @@ interface WishPost {
   isLiked: boolean;
   isSaved: boolean;
   replies: WishReply[];
+  isPinned?: boolean;
 }
 
 interface AdminWishViewProps {
@@ -227,6 +229,7 @@ export function AdminWishView({ wishes, adminName }: AdminWishViewProps) {
         isAdmin: r.isAdmin ?? false,
         createdAt: r.createdAt,
       })),
+      isPinned: w.isPinned,
     }))
   );
   const [activeCommentId, setActiveCommentId] = useState<string | null>(null);
@@ -243,6 +246,7 @@ export function AdminWishView({ wishes, adminName }: AdminWishViewProps) {
       console.error("Failed to parse liked wishes from localStorage", e);
     }
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPosts((prev) =>
       prev.map((p) => ({
         ...p,
@@ -309,6 +313,32 @@ export function AdminWishView({ wishes, adminName }: AdminWishViewProps) {
 
   const handleToggleSave = (id: string) => {
     setPosts((prev) => prev.map((p) => p.id === id ? { ...p, isSaved: !p.isSaved } : p));
+  };
+
+  const handleTogglePin = (id: string) => {
+    const post = posts.find((p) => p.id === id);
+    if (!post) return;
+
+    const newIsPinned = !post.isPinned;
+
+    // 1. Client-side optimistic update
+    setPosts((prev) =>
+      prev.map((p) => (p.id === id ? { ...p, isPinned: newIsPinned } : p))
+    );
+
+    // 2. Call server action
+    startTransition(async () => {
+      const res = await togglePinWish(id, newIsPinned);
+      if (res.success) {
+        toast.success(newIsPinned ? "Ucapan disematkan!" : "Sematkan ucapan dilepas.");
+      } else {
+        toast.error(res.error || "Gagal menyematkan ucapan");
+        // Fallback: rollback optimistic update
+        setPosts((prev) =>
+          prev.map((p) => (p.id === id ? { ...p, isPinned: post.isPinned } : p))
+        );
+      }
+    });
   };
 
   const filteredPosts = posts.filter((post) =>
@@ -424,9 +454,21 @@ export function AdminWishView({ wishes, adminName }: AdminWishViewProps) {
                     <p className="text-[10px] text-foreground/40 font-sans">{formatRelativeTime(post.createdAt)}</p>
                   </div>
                 </div>
-                <div className="flex gap-1">
-                  {[0, 1, 2].map((i) => <div key={i} className="w-1 h-1 rounded-full bg-foreground/30" />)}
-                </div>
+                <button
+                  onClick={() => handleTogglePin(post.id)}
+                  disabled={isPending}
+                  className="p-1.5 hover:bg-foreground/5 rounded-full transition-colors cursor-pointer"
+                  title={post.isPinned ? "Lepas sematan" : "Sematkan di atas"}
+                >
+                  <Pin
+                    className={cn(
+                      "h-4 w-4 transition-all duration-200",
+                      post.isPinned
+                        ? "fill-primary text-primary rotate-45"
+                        : "text-foreground/30 hover:text-foreground/75"
+                    )}
+                  />
+                </button>
               </div>
 
               {/* Message */}

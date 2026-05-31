@@ -273,6 +273,7 @@ model Wish {
   message      String
   status       WishStatus  @default(PENDING)
   likesCount   Int         @default(0)
+  isPinned     Boolean     @default(false)
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
   invitation   Invitation  @relation(fields: [invitationId], references: [id], onDelete: Cascade)

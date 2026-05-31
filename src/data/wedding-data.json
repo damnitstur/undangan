@@ -1,19 +1,19 @@
 {
   "groom": {
-    "id": "cmpp9u5ck000104l6t8f25r88",
-    "name": "Rizki Tarwiansyah",
-    "nickname": "Bicot",
-    "fatherName": "Hedri",
-    "motherName": "Siti Rutibah",
-    "photoUrl": "https://uleman.villapuncak.store/images/1779959318925-0usa3u.webp"
+    "id": "dev-groom",
+    "name": "Pria Ganteng",
+    "nickname": "Pria",
+    "fatherName": "Pria solo itu",
+    "motherName": "ibu puan",
+    "photoUrl": "https://uleman.villapuncak.store/images/sample/fdbf49cbf3214553286e0d106d7740d6.jpg"
   },
   "bride": {
-    "id": "cmpp9u3fu000004l64tlh1670",
-    "name": "Nur Zahro",
-    "nickname": "Ara",
-    "fatherName": "Omay",
-    "motherName": "Omah",
-    "photoUrl": "https://uleman.villapuncak.store/images/1779959274240-lo0qig.webp"
+    "id": "dev-bride",
+    "name": "Tipu daya wanita",
+    "nickname": "Nita",
+    "fatherName": "Bpk MBG",
+    "motherName": "Ibu wati",
+    "photoUrl": "https://uleman.villapuncak.store/images/sample/fdbf49cbf3214553286e0d106d7740d6.jpg"
   },
   "events": [
     {
@@ -75,20 +75,18 @@
   ],
   "gifts": [
     {
-      "id": "cmppa788j000204lhtd4navxy",
+      "id": "dev-gift-1",
       "bankName": "Mandiri",
-      "accountNumber": "1330026197632",
-      "accountHolder": "Rizki Tarwiansyah",
-      "qrCodeUrl": "",
+      "accountNumber": "123456789",
+      "accountHolder": "Pria solo itu",
       "type": "BANK"
     },
     {
-      "id": "cmppa7po6000304lhwia529ny",
-      "bankName": "OVO",
-      "accountNumber": "085156756431",
-      "accountHolder": "Rizki Tarwiansyah",
-      "qrCodeUrl": "",
-      "type": "EWALLET"
+      "id": "dev-gift-2",
+      "bankName": "Mandiri",
+      "accountNumber": "123456789",
+      "accountHolder": "Pria solo itu",
+      "type": "BANK"
     }
   ],
   "stories": []

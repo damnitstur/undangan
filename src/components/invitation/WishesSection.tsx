@@ -1,12 +1,13 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import React, { useState, useEffect, useTransition, useRef } from "react";
 import Image from "next/image";
-import { Heart, MessageCircle, Bookmark, X, Lock, ChevronDown, Loader2 } from "lucide-react";
+import { Heart, MessageCircle, Bookmark, X, Lock, Loader2, MoreHorizontal, Edit2, ChevronDown, Pin } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { addWishReply, toggleLikeWish } from "@/lib/actions/wishes";
+import { addWishReply, toggleLikeWish, updateWish, getApprovedWishesPaginated } from "@/lib/actions/wishes";
 import { toast } from "sonner";
-import { motion, useInView } from "motion/react";
+import { motion, useInView, AnimatePresence } from "motion/react";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -26,10 +27,13 @@ interface WishPost {
   name: string;
   message: string;
   createdAt: Date | string;
+  updatedAt?: Date | string;
   likes: number;
   isLiked: boolean;
   isSaved: boolean;
   replies: WishReply[];
+  guestId?: string | null;
+  isPinned?: boolean;
 }
 
 interface WishesSectionProps {
@@ -37,6 +41,7 @@ interface WishesSectionProps {
   settings: any;
   invitation: any;
   initialWishes: any[];
+  initialHasMore?: boolean;
   hasRSVP: boolean;
   isVerified?: boolean;
 }
@@ -429,10 +434,16 @@ function CommentDrawer({ post, guest, hasRSVP, coupleHandle, onClose, onAddReply
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
-export function WishesSection({ guest, settings, initialWishes, hasRSVP, isVerified = false }: WishesSectionProps) {
+export function WishesSection({ guest, settings, initialWishes, initialHasMore = false, hasRSVP, isVerified = false }: WishesSectionProps) {
   const [posts, setPosts] = useState<WishPost[]>([]);
   const [openCommentPostId, setOpenCommentPostId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [activeMenuPostId, setActiveMenuPostId] = useState<string | null>(null);
+  const [editingWishPost, setEditingWishPost] = useState<WishPost | null>(null);
+
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(initialHasMore);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
 
   const coverImage = settings.galleries?.[0]?.imageUrl || null;
 
@@ -453,11 +464,13 @@ export function WishesSection({ guest, settings, initialWishes, hasRSVP, isVerif
         console.error("Failed to parse liked wishes from localStorage", e);
       }
 
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setPosts(initialWishes.map((w) => ({
         id: w.id,
         name: w.name,
         message: w.message,
         createdAt: w.createdAt,
+        updatedAt: w.updatedAt,
         likes: w.likesCount ?? 0,
         isLiked: likedIds.includes(w.id),
         isSaved: false,
@@ -470,9 +483,13 @@ export function WishesSection({ guest, settings, initialWishes, hasRSVP, isVerif
           isAdmin: r.isAdmin ?? false, 
           createdAt: r.createdAt,
         })),
+        guestId: w.guestId,
+        isPinned: w.isPinned,
       })));
+      setPage(0);
+      setHasMore(initialHasMore);
     }
-  }, [initialWishes]);
+  }, [initialWishes, initialHasMore]);
 
   const handleToggleLike = (id: string) => {
     const post = posts.find((p) => p.id === id);
@@ -568,14 +585,89 @@ export function WishesSection({ guest, settings, initialWishes, hasRSVP, isVerif
     });
   };
 
+  const handleSaveWish = async (postId: string, newMessage: string) => {
+    if (!guest) return;
+
+    // 1. Optimistic UI update
+    const previousPosts = [...posts];
+    setPosts((prev) =>
+      prev.map((p) =>
+        p.id === postId
+          ? {
+              ...p,
+              message: newMessage,
+              updatedAt: new Date(), // Set updatedAt to now to trigger "(disunting)"
+            }
+          : p
+      )
+    );
+
+    // 2. Call Server Action to update the database
+    startTransition(async () => {
+      const res = await updateWish(newMessage, guest.id, guest.slug);
+      if (res.success) {
+        toast.success("Ucapan berhasil diperbarui!");
+      } else {
+        toast.error(res.error || "Gagal memperbarui ucapan");
+        // Fallback: revert optimistic update
+        setPosts(previousPosts);
+      }
+    });
+  };
+
+  const handleLoadMore = async () => {
+    if (isLoadingMore) return;
+    setIsLoadingMore(true);
+    const nextPage = page + 1;
+    const res = await getApprovedWishesPaginated(nextPage, 5);
+    if (res.success && res.data) {
+      let likedIds: string[] = [];
+      try {
+        const stored = localStorage.getItem("wedding_liked_wishes");
+        if (stored) likedIds = JSON.parse(stored);
+      } catch (e) {
+        console.error("Failed to parse liked wishes", e);
+      }
+
+      const newPosts = res.data.map((w: any) => ({
+        id: w.id,
+        name: w.name,
+        message: w.message,
+        createdAt: w.createdAt,
+        updatedAt: w.updatedAt,
+        likes: w.likesCount ?? 0,
+        isLiked: likedIds.includes(w.id),
+        isSaved: false,
+        replies: (w.replies ?? []).map((r: any) => ({
+          id: r.id,
+          wishId: r.wishId,
+          parentId: r.parentId,
+          name: r.name,
+          message: r.message,
+          isAdmin: r.isAdmin ?? false,
+          createdAt: r.createdAt,
+        })),
+        guestId: w.guestId,
+        isPinned: w.isPinned,
+      }));
+
+      setPosts((prev) => [...prev, ...newPosts]);
+      setPage(nextPage);
+      setHasMore(res.hasMore ?? false);
+    } else {
+      toast.error("Gagal memuat lebih banyak ucapan");
+    }
+    setIsLoadingMore(false);
+  };
+
   const openPost = posts.find((p) => p.id === openCommentPostId);
 
   const sectionRef = useRef<HTMLElement>(null);
-  const isInView = useInView(sectionRef, { once: false, amount: 0.2 });
+  const isInView = useInView(sectionRef, { once: false, margin: "-20% 0px -20% 0px" });
 
   return (
     <>
-      <section id="wishes" className="scroll-mt-20 pb-24" ref={sectionRef}>
+      <section id="wishes" className="scroll-mt-20 pb-24 snap-start snap-always" ref={sectionRef}>
 
         {/* ── Section label ── */}
         <motion.div
@@ -614,11 +706,73 @@ export function WishesSection({ guest, settings, initialWishes, hasRSVP, isVerif
                     <Avatar name={post.name} size="md" hasStory={post.isLiked} />
                     <div className="flex-1">
                       <p className="text-xs font-bold text-foreground font-sans leading-none">{toTitleCase(post.name)}</p>
-                      <p className="text-[10px] text-foreground/40 font-sans mt-0.5">{formatTime(post.createdAt)}</p>
+                      <p className="text-[10px] text-foreground/40 font-sans mt-0.5 flex items-center gap-1">
+                        {post.isPinned && (
+                          <span className="flex items-center gap-0.5 text-primary font-bold mr-1 shrink-0">
+                            <Pin className="h-2.5 w-2.5 fill-primary text-primary rotate-45 shrink-0" />
+                            <span>Disematkan</span>
+                            <span className="text-foreground/20 font-normal ml-1">•</span>
+                          </span>
+                        )}
+                        <span>{formatTime(post.createdAt)}</span>
+                        {post.updatedAt && (new Date(post.updatedAt).getTime() - new Date(post.createdAt).getTime() > 10000) && (
+                          <span className="text-[9px] text-foreground/35 font-medium ml-1.5 font-sans italic">
+                            • (disunting)
+                          </span>
+                        )}
+                      </p>
                     </div>
-                    <div className="flex gap-[3px] items-center">
-                      {[0, 1, 2].map((i) => <div key={i} className="w-1 h-1 rounded-full bg-foreground/25" />)}
-                    </div>
+                    {isVerified && guest && post.guestId === guest.id ? (
+                      <div className="relative">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveMenuPostId(activeMenuPostId === post.id ? null : post.id);
+                          }}
+                          className="p-1.5 hover:bg-foreground/5 rounded-full cursor-pointer transition-colors"
+                        >
+                          <MoreHorizontal className="h-4 w-4 text-foreground/60 hover:text-foreground" />
+                        </button>
+                        
+                        <AnimatePresence>
+                          {activeMenuPostId === post.id && (
+                            <>
+                              {/* Backdrop to close dropdown */}
+                              <div
+                                className="fixed inset-0 z-30"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setActiveMenuPostId(null);
+                                }}
+                              />
+                              <motion.div
+                                initial={{ opacity: 0, scale: 0.95, y: -5 }}
+                                animate={{ opacity: 1, scale: 1, y: 0 }}
+                                exit={{ opacity: 0, scale: 0.95, y: -5 }}
+                                transition={{ duration: 0.15 }}
+                                className="absolute right-0 mt-1 w-28 rounded-xl bg-background/95 border border-foreground/10 shadow-lg py-1 z-40 backdrop-blur-md"
+                              >
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setActiveMenuPostId(null);
+                                    setEditingWishPost(post);
+                                  }}
+                                  className="w-full px-3 py-2 text-left text-xs font-semibold text-foreground/80 hover:text-foreground hover:bg-foreground/5 flex items-center gap-2 cursor-pointer font-sans"
+                                >
+                                  <Edit2 className="h-3.5 w-3.5" />
+                                  Sunting
+                                </button>
+                              </motion.div>
+                            </>
+                          )}
+                        </AnimatePresence>
+                      </div>
+                    ) : (
+                      <div className="flex gap-[3px] items-center">
+                        {[0, 1, 2].map((i) => <div key={i} className="w-1 h-1 rounded-full bg-foreground/25" />)}
+                      </div>
+                    )}
                   </div>
 
                   {/* ── "Foto" = gradient card dengan pesan ── */}
@@ -735,6 +889,28 @@ export function WishesSection({ guest, settings, initialWishes, hasRSVP, isVerif
           )}
         </div>
 
+        {hasMore && (
+          <div className="flex justify-center pt-2 pb-8">
+            <button
+              onClick={handleLoadMore}
+              disabled={isLoadingMore}
+              className="flex items-center gap-2 px-6 py-2.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-white/80 hover:text-white transition-all text-xs font-semibold font-sans tracking-wide shadow-lg shadow-black/20 cursor-pointer disabled:opacity-50"
+            >
+              {isLoadingMore ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <span>Memuat...</span>
+                </>
+              ) : (
+                <>
+                  <ChevronDown className="h-3.5 w-3.5" />
+                  <span>Muat Lebih Banyak</span>
+                </>
+              )}
+            </button>
+          </div>
+        )}
+
       </section>
 
       {/* ── Comment Drawer ── */}
@@ -750,6 +926,121 @@ export function WishesSection({ guest, settings, initialWishes, hasRSVP, isVerif
           isVerified={isVerified}
         />
       )}
+
+      {/* ── Edit Wish Modal ── */}
+      <AnimatePresence>
+        {editingWishPost && (
+          <EditWishModal
+            post={editingWishPost}
+            onClose={() => setEditingWishPost(null)}
+            onSave={async (newMessage) => {
+              await handleSaveWish(editingWishPost.id, newMessage);
+            }}
+          />
+        )}
+      </AnimatePresence>
     </>
+  );
+}
+
+interface EditWishModalProps {
+  post: WishPost;
+  onClose: () => void;
+  onSave: (message: string) => Promise<void>;
+}
+
+function EditWishModal({ post, onClose, onSave }: EditWishModalProps) {
+  const [message, setMessage] = useState(post.message);
+  const [isSaving, setIsSaving] = useState(false);
+  const maxChars = 200;
+
+  const handleSave = async () => {
+    if (!message.trim()) {
+      toast.error("Ucapan tidak boleh kosong!");
+      return;
+    }
+    setIsSaving(true);
+    try {
+      await onSave(message.trim());
+      onClose();
+    } catch (err) {
+      console.error(err);
+      toast.error("Gagal menyimpan perubahan");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
+      {/* Premium blur backdrop overlay */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        onClick={onClose}
+        className="fixed inset-0 bg-black/60 backdrop-blur-md"
+      />
+      
+      {/* Modal Container */}
+      <motion.div
+        initial={{ opacity: 0, scale: 0.9, y: 20 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.9, y: 20 }}
+        transition={{ type: "spring", damping: 25, stiffness: 350 }}
+        className="relative w-full max-w-sm overflow-hidden rounded-3xl border border-white/10 bg-black/40 p-6 shadow-2xl backdrop-blur-xl z-10"
+      >
+        <button
+          onClick={onClose}
+          className="absolute top-4 right-4 text-white/50 hover:text-white transition-colors cursor-pointer"
+        >
+          <X className="h-5 w-5" />
+        </button>
+
+        <div className="flex flex-col items-center text-center mt-2 mb-5">
+          <Avatar name={post.name} size="lg" />
+          <h3 className="text-sm font-bold text-white mt-3 font-sans">Sunting Doa & Ucapan</h3>
+          <p className="text-[10px] text-white/40 font-sans mt-0.5">Ubah ucapan indah Anda untuk kedua mempelai</p>
+        </div>
+
+        <div className="space-y-4">
+          <div className="relative">
+            <textarea
+              value={message}
+              onChange={(e) => setMessage(e.target.value.slice(0, maxChars))}
+              placeholder="Tulis ucapan selamat dan doa terbaik..."
+              className="w-full h-32 bg-white/5 border border-white/10 rounded-2xl p-4 text-xs text-white placeholder:text-white/20 focus:outline-none focus:border-primary/50 transition-all font-sans resize-none"
+            />
+            <div className="absolute bottom-3 right-3 text-[9px] text-white/30 font-sans font-bold">
+              {message.length}/{maxChars}
+            </div>
+          </div>
+
+          <div className="flex gap-3">
+            <button
+              onClick={onClose}
+              disabled={isSaving}
+              className="flex-1 py-3 rounded-2xl bg-white/5 hover:bg-white/10 text-xs font-bold text-white border border-white/5 transition-colors cursor-pointer disabled:opacity-50 font-sans"
+            >
+              Batal
+            </button>
+            <button
+              onClick={handleSave}
+              disabled={isSaving || !message.trim()}
+              className="flex-1 py-3 rounded-2xl bg-primary hover:bg-primary-hover text-xs font-extrabold text-white flex items-center justify-center gap-1.5 shadow-lg shadow-primary/20 transition-colors cursor-pointer disabled:opacity-50 font-sans"
+            >
+              {isSaving ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <span>Menyimpan...</span>
+                </>
+              ) : (
+                <span>Simpan</span>
+              )}
+            </button>
+          </div>
+        </div>
+      </motion.div>
+    </div>
   );
 }

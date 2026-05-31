@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { getApprovedWishesWithReplies } from "@/lib/actions/wishes";
+import { getApprovedWishesWithReplies, getApprovedWishesPaginated } from "@/lib/actions/wishes";
 import { InvitationClient } from "@/components/invitation/invitation-client";
 import { unstable_cache } from "next/cache";
 import type { Metadata, ResolvingMetadata } from "next";
@@ -13,12 +13,16 @@ export const dynamicParams = true;
 // Static settings — selalu dari JSON, tidak query DB
 const staticSettings = weddingData;
 
-// Cache wishes dengan tag revalidation
-const getCachedWishes = unstable_cache(
+// Cache hanya 5 wishes pertama untuk pemuatan awal yang ringan
+const getCachedInitialWishes = unstable_cache(
   async () => {
-    return await getApprovedWishesWithReplies();
+    const res = await getApprovedWishesPaginated(0, 5);
+    return {
+      wishes: res.success ? res.data : [],
+      hasMore: res.success ? res.hasMore : false,
+    };
   },
-  ["approved-wishes-key"],
+  ["approved-initial-wishes-key"],
   {
     tags: ["wishes"],
     revalidate: 300, // 5 menit, lebih sering karena wishes lebih dinamis
@@ -115,6 +119,7 @@ export default async function InvitationPage({
         guest={guest}
         settings={staticSettings}
         initialWishes={mockWeddingData.wishes as any[]}
+        initialHasMore={false}
         initialRSVP={null}
         isVerified={isVerified}
       />
@@ -164,8 +169,8 @@ export default async function InvitationPage({
     initialRSVP = null;
   }
 
-  // 3. Fetch wishes dari DB (cached)
-  const wishes = await getCachedWishes();
+  // 3. Fetch wishes awal dari DB (cached & limited)
+  const { wishes, hasMore } = await getCachedInitialWishes();
 
   // Cek validitas guest id (unguessable token berbasis CUID)
   const isVerified = Boolean(guest && t && guest.id === t);
@@ -176,6 +181,7 @@ export default async function InvitationPage({
       guest={guest}
       settings={staticSettings}
       initialWishes={wishes}
+      initialHasMore={hasMore}
       initialRSVP={initialRSVP}
       isVerified={isVerified}
     />
