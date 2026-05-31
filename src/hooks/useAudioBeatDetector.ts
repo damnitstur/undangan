@@ -158,7 +158,7 @@ export function useAudioBeatDetector({
         const totalBytes = parseInt(contentLength, 10);
         const reader = response.body.getReader();
         let loadedBytes = 0;
-        const chunks: Uint8Array[] = [];
+        const chunks: Uint8Array<ArrayBuffer>[] = [];
 
         while (true) {
           const { done, value } = await reader.read();
