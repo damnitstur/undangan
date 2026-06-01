@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useTransition, useEffect, useRef } from "react";
-import { Mail, Check, Loader2 } from "lucide-react";
+import { Mail, Check, Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
 import { submitRSVP } from "@/lib/actions/rsvp";
 import { submitWish } from "@/lib/actions/wishes";
@@ -420,7 +420,10 @@ export const RSVPSection = React.memo(function RSVPSection({
                         <span>Mengirim...</span>
                       </span>
                     ) : (
-                      <span>Kirim RSV</span>
+                      <span className="flex items-center gap-1.5">
+                        <Send className="h-5 w-4" />
+                        <span>Kirim RSV</span>
+                      </span>
                     )}
                   </Button>
 

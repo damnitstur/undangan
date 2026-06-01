@@ -30,6 +30,11 @@
       "openButton": "Buka Undangan",
       "footer": "Created with Vows & Hearts"
     },
+    "heroIntro": {
+      "label": "The wedding of",
+      "tagline": "a story years in the making",
+      "fallbackImage": "https://uleman.villapuncak.store/images/sample/d5ca4b67089b4808b6c79535a67aae03.jpg"
+    },
     "hero": {
       "subtitle": "Walimatul Ursy",
       "countdown": {

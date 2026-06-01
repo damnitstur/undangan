@@ -6,6 +6,7 @@ import { getDefaultInvitation } from "./settings";
 import { revalidateTag as nextRevalidateTag, revalidatePath } from "next/cache";
 const revalidateTag = nextRevalidateTag as any;
 import { notifyGuestOfReply } from "./push";
+import mockWeddingData from "@/data/mock-wedding-data.json";
 
 // ─── READ ──────────────────────────────────────────────────────────────────
 
@@ -392,56 +393,39 @@ export async function togglePinWish(id: string, isPinned: boolean) {
 }
 
 // ─── MOCK DATA ─────────────────────────────────────────────────────────────
+// Data bersumber dari @/data/mock-wedding-data.json
 
 function getMockWishes() {
-  return [
-    {
-      id: "mock-wish-1",
-      name: "Budi Santoso",
-      message: "Selamat ya! Semoga samawa selalu, dilimpahi berkah dan cepat dapet momongan.",
-      status: "APPROVED",
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      invitationId: "mock-invitation-id",
-    },
-    {
-      id: "mock-wish-2",
-      name: "Ahmad Subarjo",
-      message: "Happy wedding day! Wishing you a lifetime of love and happiness together.",
-      status: "APPROVED",
-      createdAt: new Date(Date.now() - 1800000),
-      updatedAt: new Date(Date.now() - 1800000),
-      invitationId: "mock-invitation-id",
-    },
-    {
-      id: "mock-wish-3",
-      name: "Rini Safitri",
-      message: "Keren undangannya digital gini! Selamat ya guys, sorry belum bisa mampir nih.",
-      status: "PENDING",
-      createdAt: new Date(Date.now() - 3600000),
-      updatedAt: new Date(Date.now() - 3600000),
-      invitationId: "mock-invitation-id",
-    },
-  ];
+  return mockWeddingData.wishes.map((w) => ({
+    id: w.id,
+    name: w.name,
+    message: w.message,
+    status: "APPROVED" as const,
+    createdAt: new Date(w.createdAt),
+    updatedAt: new Date(w.createdAt),
+    invitationId: "mock-invitation-id",
+  }));
 }
 
 function getMockWishesWithReplies() {
-  return getMockWishes()
-    .filter((w) => w.status === "APPROVED")
-    .map((w) => ({
-      ...w,
-      replies: [
-        {
-          id: `mock-reply-${w.id}`,
-          wishId: w.id,
-          parentId: null as string | null,
-          name: "Admin",
-          message: "Aamiin YRA, terima kasih banyak atas doa restu dan kehadirannya ya!",
-          isAdmin: true,
-          createdAt: new Date(w.createdAt.getTime() + 1800000),
-        },
-      ],
-    }));
+  return mockWeddingData.wishes.map((w) => ({
+    id: w.id,
+    name: w.name,
+    message: w.message,
+    status: "APPROVED" as const,
+    createdAt: new Date(w.createdAt),
+    updatedAt: new Date(w.createdAt),
+    invitationId: "mock-invitation-id",
+    replies: (w.replies ?? []).map((r, ri) => ({
+      id: `mock-reply-${w.id}-${ri}`,
+      wishId: w.id,
+      parentId: null as string | null,
+      name: r.name,
+      message: r.message,
+      isAdmin: r.name === "Admin",
+      createdAt: new Date(r.createdAt),
+    })),
+  }));
 }
 
 export async function toggleLikeWish(wishId: string, isLiked: boolean) {

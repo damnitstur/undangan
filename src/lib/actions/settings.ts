@@ -7,6 +7,15 @@ import mockWeddingData from "@/data/mock-wedding-data.json";
 
 // Helper to get or create default invitation
 export async function getDefaultInvitation() {
+  // Dev mode: skip all DB calls, use mock data
+  if (process.env.NODE_ENV === "development") {
+    return {
+      id: "mock-invitation-id",
+      title: "The Wedding of Groom & Bride (Dev)",
+      slug: "groom-bride",
+    };
+  }
+
   try {
     let invitation = await prisma.invitation.findFirst();
     if (!invitation) {

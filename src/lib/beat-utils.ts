@@ -36,3 +36,108 @@ export function parseBeatMs(notation: string, bpm: number): number {
   const scalar = Number(notation);
   return isNaN(scalar) ? beatMs : beatMs * scalar;
 }
+
+/**
+ * Parse a beat notation string or number into a fractional beat value.
+ *
+ * Examples:
+ *   parseBeat("0")    → 0
+ *   parseBeat("1")    → 1
+ *   parseBeat("1/2")  → 0.5
+ *   parseBeat("1/16") → 0.0625
+ */
+export function parseBeat(value: string | number): number {
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : 0;
+  }
+
+  if (value === "0") return 0;
+
+  if (value.includes("/")) {
+    const [rawNum, rawDen] = value.split("/");
+    const num = Number(rawNum);
+    const den = Number(rawDen);
+    if (!Number.isFinite(num) || !Number.isFinite(den) || den === 0) return 0;
+    return num / den;
+  }
+
+  const scalar = Number(value);
+  return Number.isFinite(scalar) ? scalar : 0;
+}
+
+/**
+ * Convert an absolute beat index to wall-clock seconds within the audio file.
+ *
+ * Formula: beatOffset + beatIndex * (60 / bpm)
+ *
+ * Examples at bpm=103.338, beatOffset=2.32:
+ *   beatToSeconds(0) → 2.320s  (bar 1, beat 1)
+ *   beatToSeconds(1) → 2.901s  (bar 1, beat 2)
+ *   beatToSeconds(4) → 4.642s  (bar 2, beat 1)
+ */
+export function beatToSeconds(beatIndex: number, bpm: number, beatOffset: number): number {
+  return beatOffset + beatIndex * (60 / bpm);
+}
+
+/**
+ * Get the absolute start time (seconds) of an element in the audio file.
+ *
+ * @param sectionStartBeat - The beat index where the section starts (0-based)
+ * @param startDelay       - Beat notation for the delay within the section (e.g. "1", "1/2")
+ * @param bpm              - Beats per minute
+ * @param beatOffset       - Seconds from audio start to beat 0 (bar 1, beat 1)
+ *
+ * Formula: beatOffset + (sectionStartBeat + parseBeat(startDelay)) * secondsPerBeat
+ *
+ * Examples at bpm=103.338, beatOffset=2.32, sectionStartBeat=0:
+ *   getStartTime(0, "0",   103.338, 2.32) → 2.320s  (tagline)
+ *   getStartTime(0, "1",   103.338, 2.32) → 2.901s  (label / name)
+ *   getStartTime(0, "1/2", 103.338, 2.32) → 2.610s
+ */
+export function getStartTime(
+  sectionStartBeat: number,
+  startDelay: string | number,
+  bpm: number,
+  beatOffset: number,
+): number {
+  return beatToSeconds(sectionStartBeat + parseBeat(startDelay), bpm, beatOffset);
+}
+
+/**
+ * Get bar number and beat-in-bar from an absolute beat index.
+ *
+ * Examples (beatsPerBar = 4):
+ *   getBeatPosition(0)  → { bar: 1, beat: 1 }
+ *   getBeatPosition(3)  → { bar: 1, beat: 4 }
+ *   getBeatPosition(4)  → { bar: 2, beat: 1 }
+ *   getBeatPosition(7)  → { bar: 2, beat: 4 }
+ */
+export function getBeatPosition(
+  beatIndex: number,
+  beatsPerBar = 4,
+): { bar: number; beat: number } {
+  return {
+    bar:  Math.floor(beatIndex / beatsPerBar) + 1,
+    beat: (beatIndex % beatsPerBar) + 1,
+  };
+}
+
+/**
+ * Convert audio.currentTime (seconds) back to an absolute beat index.
+ * Inverse of beatToSeconds().
+ *
+ * Formula: max(0, floor((currentTime - beatOffset) / secondsPerBeat))
+ *
+ * Examples at bpm=103.338, beatOffset=2.32:
+ *   secondsToBeatIndex(2.320) → 0   (bar 1, beat 1)
+ *   secondsToBeatIndex(2.901) → 1   (bar 1, beat 2)
+ *   secondsToBeatIndex(4.642) → 4   (bar 2, beat 1)
+ */
+export function secondsToBeatIndex(
+  currentTime: number,
+  bpm: number,
+  beatOffset: number,
+): number {
+  const secondsPerBeat = 60 / bpm;
+  return Math.max(0, Math.floor((currentTime - beatOffset) / secondsPerBeat));
+}

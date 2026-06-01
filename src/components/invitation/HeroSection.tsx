@@ -25,6 +25,7 @@ interface HeroSectionProps {
   };
   onRegisterPause?: (id: string, isPaused: boolean) => void;
   isPlaying?: boolean;
+  beatCount?: number;
   detectedBpm?: number;
 }
 
@@ -143,22 +144,69 @@ export const HeroSection = React.memo(function HeroSection({
   settings,
   onRegisterPause,
   isPlaying = false,
+  beatCount = 0,
   detectedBpm = 103.334,
 }: HeroSectionProps) {
   const [activeTab, setActiveTab] = useState(0); // 0: Akad, 1: Resepsi
-  const [alarm1Active, setAlarm1Active] = useState(false);
-  const [alarm2Active, setAlarm2Active] = useState(false);
-  const [calendarActive, setCalendarActive] = useState(false);
-  const [showHighlight, setShowHighlight] = useState(true);
-  const [autoTabDone, setAutoTabDone] = useState(false);
-  const autoSeqRef = React.useRef<NodeJS.Timeout[]>([]);
+  const [pendingTab, setPendingTab] = useState<number | null>(null);
+  const pendingTabTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Beat-synced tab switch:
+  // 1. Poll every 100ms until the slot machine animation finishes (isAnimatingRef = false).
+  // 2. Then wait 1 bar (4 beats) before switching — so the transition lands on a downbeat.
+  // 3. If music is off, switch immediately after animation ends (no extra bar wait).
+  const handleTabClick = (tabIndex: number) => {
+    if (activeTab === tabIndex) return;
+
+    setPendingTab(tabIndex);
+    if (pendingTabTimerRef.current) clearTimeout(pendingTabTimerRef.current);
+
+    const barMs = isPlaying ? 4 * (60 / detectedBpm) * 1000 : 0;
+
+    const scheduleSwitch = () => {
+      if (isAnimatingRef.current) {
+        // Spin still running — check again in 100ms (no React state touch, just a ref read)
+        pendingTabTimerRef.current = setTimeout(scheduleSwitch, 100);
+      } else {
+        // Animation done — wait 1 bar then switch
+        pendingTabTimerRef.current = setTimeout(() => {
+          setActiveTab(tabIndex);
+          setPendingTab(null);
+        }, barMs);
+      }
+    };
+
+    scheduleSwitch();
+  };
+
+  // Semua 3 toggle card selalu aktif — visual indicator saja, tidak interaktif.
+  // Push notification subscription di-trigger via handleRememberMe (tombol REMEMBER ME).
+  const alarm1Active = true;
+  const alarm2Active = true;
+  const calendarActive = true;
+  const [showHighlight, setShowHighlight] = useState(true);
+
+  // ── Auto-sequence state (HeroIntroSection pattern) ───────────────────────────────
+  type SeqPhase = "idle" | "akad-spinning" | "waiting-switch" | "resepsi-spinning" | "done";
+  const [seqPhase, setSeqPhase] = useState<SeqPhase>("idle");
+  const seqBeatStartRef = React.useRef(0);
+  // beatCountRef: holds latest beatCount without adding to effect deps
+  const beatCountRef = React.useRef(beatCount);
+  useEffect(() => { beatCountRef.current = beatCount; }, [beatCount]);
+
+  // Local beat fallback — used when !isPlaying so the sequence still advances
+  const [localBeat, setLocalBeat] = useState(0);
   useEffect(() => {
-    if ("Notification" in window && Notification.permission === "granted") {
-      setAlarm1Active(true);
-      setCalendarActive(true);
+    if (isPlaying || seqPhase === "idle" || seqPhase === "done") {
+      setLocalBeat(0);
+      return;
     }
-  }, []);
+    const beatMs = 60000 / detectedBpm;
+    const t = setInterval(() => setLocalBeat(b => b + 1), beatMs);
+    return () => clearInterval(t);
+  }, [isPlaying, seqPhase, detectedBpm]);
+
+  const effectiveBeat = isPlaying ? beatCount : localBeat;
 
   const triggerPushSubscription = async (onSuccess: () => void, onError: () => void) => {
     if (!("serviceWorker" in navigator && "PushManager" in window)) {
@@ -209,41 +257,6 @@ export const HeroSection = React.memo(function HeroSection({
     }
   };
 
-  const handleToggleAlarm1 = async () => {
-    if (!alarm1Active) {
-      await triggerPushSubscription(
-        () => setAlarm1Active(true),
-        () => setAlarm1Active(false)
-      );
-    } else {
-      setAlarm1Active(false);
-      toast.success("Pengingat Akad dinonaktifkan.");
-    }
-  };
-
-  const handleToggleAlarm2 = async () => {
-    if (!alarm2Active) {
-      await triggerPushSubscription(
-        () => setAlarm2Active(true),
-        () => setAlarm2Active(false)
-      );
-    } else {
-      setAlarm2Active(false);
-      toast.success("Pengingat Resepsi dinonaktifkan.");
-    }
-  };
-
-  const handleToggleCalendar = async () => {
-    if (!calendarActive) {
-      await triggerPushSubscription(
-        () => setCalendarActive(true),
-        () => setCalendarActive(false)
-      );
-    } else {
-      setCalendarActive(false);
-      toast.success("Pengingat Kalender dinonaktifkan.");
-    }
-  };
 
   const sectionRef = React.useRef<HTMLElement>(null);
   const scrollContainerRef = React.useRef<HTMLDivElement>(null);
@@ -272,24 +285,27 @@ export const HeroSection = React.memo(function HeroSection({
     settings.galleries?.[0]?.imageUrl ||
     "https://uleman.villapuncak.store/images/sample/fdbf49cbf3214553286e0d106d7740d6.jpg";
   const eventDateObj = new Date(activeEvent.date);
-  const dd   = String(eventDateObj.getDate()).padStart(2, "0");
-  const mm   = String(eventDateObj.getMonth() + 1).padStart(2, "0");
-  const yyyy = eventDateObj.getFullYear();
-  const eventDateFormatted = `${dd}/${mm}/${yyyy}`;
+  // Indonesian long date format: "28 April 2026"
+  const eventDateFormatted = eventDateObj.toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
   const indonesianDays = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
 
   const btnType   = useTypewriter("REMEMBER ME",       parseBeatMs(cfg.button.charSpeed, detectedBpm), parseBeatMs(cfg.button.startDelay, detectedBpm), isButtonInView);
   const longType  = useTypewriter("The Long",           parseBeatMs(cfg.long.charSpeed,   detectedBpm), parseBeatMs(cfg.long.startDelay,   detectedBpm), btnType.done);
   const shortType = useTypewriter("Story Short",        parseBeatMs(cfg.short.charSpeed,  detectedBpm), parseBeatMs(cfg.short.startDelay,  detectedBpm), longType.done);
 
-  // dateReady resets when activeTab changes so dateType retypes the new event date.
-  // Kept separate from shortType.done so the hook deps array stays size-1 ([trigger]).
+  // dateReady: triggers dateType when buttonRef enters view, resets on tab change.
+  // Tied to isButtonInView so the date types at the SAME time as other elements,
+  // not at the end of the btnType→longType→shortType chain.
   const [dateReady, setDateReady] = React.useState(false);
   useEffect(() => {
-    setDateReady(false);                                   // reset: trigger = false
-    const t = setTimeout(() => setDateReady(shortType.done), 30); // then restore
+    setDateReady(false);
+    const t = setTimeout(() => setDateReady(isButtonInView), 30);
     return () => clearTimeout(t);
-  }, [activeTab, shortType.done]);
+  }, [activeTab, isButtonInView]);
 
   const dateType  = useTypewriter(eventDateFormatted,   parseBeatMs(cfg.date.charSpeed,   detectedBpm), parseBeatMs(cfg.date.startDelay,   detectedBpm), dateReady);
 
@@ -421,34 +437,46 @@ export const HeroSection = React.memo(function HeroSection({
     };
   }, [activeTab, isSectionInView]);
 
-  // Auto-sequence: Akad spin → switch to Resepsi → Resepsi spin → start typewriter
+  // ── Auto-sequence: beat-counting phases (same pattern as HeroIntroSection) ──────────
+  // Phase order: idle → akad-spinning → waiting-switch → resepsi-spinning → done
+
+  // 1. Reset when section leaves view
   useEffect(() => {
-    if (!isSectionInView) {
-      // Reset everything when section leaves view
-      autoSeqRef.current.forEach(clearTimeout);
-      autoSeqRef.current = [];
-      setAutoTabDone(false);
-      setActiveTab(0);
+    if (isSectionInView) return;
+    setSeqPhase("idle");
+    setActiveTab(0);
+    setLocalBeat(0);
+  }, [isSectionInView]);
+
+  // 2. Start sequence when section enters view
+  useEffect(() => {
+    if (!isSectionInView || seqPhase !== "idle") return;
+    seqBeatStartRef.current = beatCountRef.current;
+    setSeqPhase("akad-spinning");
+  }, [isSectionInView, seqPhase]);
+
+  // 3. Advance phases on every beat
+  //    spinBeats = beats needed to complete spin (3000ms) + initial delay (350ms)
+  useEffect(() => {
+    if (seqPhase === "idle" || seqPhase === "done") return;
+    const spinBeats = Math.ceil(3350 * detectedBpm / 60000); // dynamic per BPM
+    const elapsed = effectiveBeat - seqBeatStartRef.current;
+
+    if (seqPhase === "akad-spinning" && elapsed >= spinBeats) {
+      seqBeatStartRef.current = effectiveBeat;
+      setSeqPhase("waiting-switch");
       return;
     }
-
-    // Tab 0 (Akad) spin is already triggered by the effect above.
-    // After it completes (~3.35s), switch to tab 1 (Resepsi).
-    const t1 = setTimeout(() => {
-      setActiveTab(1); // triggers the spin effect above
-      // After Resepsi spin completes (~3.35s more), unlock typewriter
-      const t2 = setTimeout(() => {
-        setAutoTabDone(true);
-      }, 3500);
-      autoSeqRef.current.push(t2);
-    }, 3500); // 350ms delay + 3000ms spin + 150ms buffer
-
-    autoSeqRef.current = [t1];
-    return () => {
-      autoSeqRef.current.forEach(clearTimeout);
-      autoSeqRef.current = [];
-    };
-  }, [isSectionInView]);
+    if (seqPhase === "waiting-switch" && elapsed >= 4) { // wait 1 bar = 4 beats
+      setActiveTab(1);
+      seqBeatStartRef.current = effectiveBeat;
+      setSeqPhase("resepsi-spinning");
+      return;
+    }
+    if (seqPhase === "resepsi-spinning" && elapsed >= spinBeats) {
+      setSeqPhase("done");
+    }
+  }, [effectiveBeat, seqPhase, detectedBpm]);
 
   useEffect(() => {
     const handleResize = () => scrollToSelected("instant" as ScrollBehavior);
@@ -459,11 +487,12 @@ export const HeroSection = React.memo(function HeroSection({
     };
   }, []);
 
+  // Sama seperti flow RSVP: minta izin notifikasi → daftar SW → subscribe push.
   const handleRememberMe = () => {
-    toast.success("Pengingat berhasil diaktifkan!", {
-      icon: <Bell className="h-4 w-4 text-primary fill-primary" />,
-      description: `Acara: ${activeEvent.title} - ${eventDateFormatted}`,
-    });
+    triggerPushSubscription(
+      () => {},  // success toast sudah ditampilkan di dalam triggerPushSubscription
+      () => {}   // error toast sudah ditampilkan di dalam triggerPushSubscription
+    );
   };
 
   return (
@@ -502,22 +531,26 @@ export const HeroSection = React.memo(function HeroSection({
           className="inline-flex items-center bg-white/15 backdrop-blur-sm rounded-full p-1"
         >
           <button
-            onClick={() => setActiveTab(0)}
+            onClick={() => handleTabClick(0)}
             className={cn(
-              "px-6 py-2 text-xs font-semibold rounded-full transition-colors duration-300 cursor-pointer relative",
+              "px-6 py-2 text-xs font-semibold rounded-full transition-all duration-300 cursor-pointer relative",
               activeTab === 0
                 ? "bg-primary text-foreground font-bold"
+                : pendingTab === 0
+                ? "bg-primary/40 text-foreground/80 font-bold animate-pulse"
                 : "text-foreground/60 hover:text-foreground"
             )}
           >
             <span>Akad</span>
           </button>
           <button
-            onClick={() => setActiveTab(1)}
+            onClick={() => handleTabClick(1)}
             className={cn(
-              "px-6 py-2 text-xs font-semibold rounded-full transition-colors duration-300 cursor-pointer relative",
+              "px-6 py-2 text-xs font-semibold rounded-full transition-all duration-300 cursor-pointer relative",
               activeTab === 1
-                ? "bg-primary text-foreground font-bold"
+                ? "bg-secondary text-secondary-foreground font-bold"
+                : pendingTab === 1
+                ? "bg-secondary/40 text-secondary-foreground/80 font-bold animate-pulse"
                 : "text-foreground/60 hover:text-foreground"
             )}
           >
@@ -528,7 +561,9 @@ export const HeroSection = React.memo(function HeroSection({
         {/* Cards grid */}
         <div className="w-full text-left max-w-md space-y-4">
           <motion.h3
-            variants={itemVariants}
+            initial={{ opacity: 0, y: 35 }}
+            animate={isButtonInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }}
+            transition={{ type: "spring", stiffness: 70, damping: 14 }}
             className="text-xl uppercase font-extrabold tracking-widest text-foreground block"
           >
             {dateType.displayed}
@@ -552,9 +587,9 @@ export const HeroSection = React.memo(function HeroSection({
                       <div className="flex justify-end w-full">
                         <button
                           type="button"
-                          onClick={handleToggleAlarm1}
+                          aria-label="Pengingat Akad aktif"
                           className={cn(
-                            "w-8 h-4.5 rounded-full p-0.5 transition-colors duration-300 cursor-pointer flex items-center shadow-inner",
+                            "w-8 h-4.5 rounded-full p-0.5 pointer-events-none flex items-center shadow-inner",
                             alarm1Active ? "bg-primary-foreground" : "bg-primary-foreground/20"
                           )}
                         >
@@ -596,9 +631,9 @@ export const HeroSection = React.memo(function HeroSection({
                       <div className="flex justify-end w-full">
                         <button
                           type="button"
-                          onClick={handleToggleAlarm2}
+                          aria-label="Pengingat Resepsi aktif"
                           className={cn(
-                            "w-8 h-4.5 rounded-full p-0.5 transition-colors duration-300 cursor-pointer flex items-center shadow-inner",
+                            "w-8 h-4.5 rounded-full p-0.5 pointer-events-none flex items-center shadow-inner",
                             alarm2Active ? "bg-primary-foreground" : "bg-primary-foreground/20"
                           )}
                         >
@@ -642,9 +677,9 @@ export const HeroSection = React.memo(function HeroSection({
                       <Calendar className="h-4.5 w-4.5 text-foreground/80" />
                       <button
                         type="button"
-                        onClick={handleToggleCalendar}
+                        aria-label="Pengingat Kalender aktif"
                         className={cn(
-                          "w-8 h-4.5 rounded-full p-0.5 transition-colors duration-300 cursor-pointer flex items-center shadow-inner",
+                          "w-8 h-4.5 rounded-full p-0.5 pointer-events-none flex items-center shadow-inner",
                           calendarActive ? "bg-primary-foreground" : "bg-primary-foreground/20"
                         )}
                       >
@@ -663,7 +698,8 @@ export const HeroSection = React.memo(function HeroSection({
                       {/* Fixed Active Selector Overlay background behind the text */}
                       <div
                         className={cn(
-                          "absolute inset-x-1 top-1/2 -translate-y-1/2 h-[36px] bg-primary rounded-xl shadow-md pointer-events-none z-0 transition-all duration-300 ease-out",
+                          "absolute inset-x-1 top-1/2 -translate-y-1/2 h-[36px] rounded-xl shadow-md pointer-events-none z-0 transition-all duration-300 ease-out",
+                          activeTab === 0 ? "bg-primary" : "bg-secondary",
                           showHighlight ? "opacity-100 scale-100" : "opacity-0 scale-95"
                         )}
                       />

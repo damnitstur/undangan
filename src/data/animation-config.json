@@ -1,7 +1,11 @@
 {
   "audio": {
-    "bpm": 103,
-    "beatOffset": 0
+    "bpm": 103.338,
+    "beatOffset": 2.32,
+    "timeSignature": [
+      4,
+      4
+    ]
   },
   "scroll": {
     "defaultPauseBeats": 8,
@@ -23,25 +27,29 @@
       },
       "name": {
         "charSpeed": "1/16",
-        "startDelay": "1"
+        "startDelay": "4"
       },
       "tagline": {
-        "charSpeed": "1/16",
+        "charSpeed": "1/32",
         "startDelay": "0"
       },
       "words": {
         "transitionDuration": "1/1",
         "a": {
-          "beat": 1
+          "beat": 1,
+          "text": "a"
         },
         "new": {
-          "beat": 2
+          "beat": 2,
+          "text": "new"
         },
         "chapter": {
-          "beat": 3
+          "beat": 3,
+          "text": "chapter"
         },
         "begins": {
-          "beat": 4
+          "beat": 4,
+          "text": "begins"
         }
       }
     },

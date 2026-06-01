@@ -5,7 +5,8 @@ import React, { useState, useEffect, useRef } from "react";
 import { motion, useInView } from "motion/react";
 import Image from "next/image";
 import animConfig from "@/data/animation-config.json";
-import { parseBeatMs } from "@/lib/beat-utils";
+import staticText from "@/data/static-content.json";
+import { parseBeatMs, parseBeat, getBeatPosition } from "@/lib/beat-utils";
 
 interface HeroIntroSectionProps {
   settings: any;
@@ -17,9 +18,12 @@ interface HeroIntroSectionProps {
   resetKey?: number;
 }
 
-function useTypewriter(text: string, speed = 75, startDelay = 80, trigger = false) {
+function useTypewriter(text: string, speed = 75, startDelay = 80, trigger = false, isPaused = false) {
   const [displayed, setDisplayed] = useState("");
   const [done, setDone] = useState(false);
+  // Use a ref so the interval closure sees the latest isPaused without restarting the effect
+  const isPausedRef = useRef(isPaused);
+  useEffect(() => { isPausedRef.current = isPaused; }, [isPaused]);
 
   useEffect(() => {
     if (!trigger) {
@@ -28,9 +32,10 @@ function useTypewriter(text: string, speed = 75, startDelay = 80, trigger = fals
       return;
     }
     let i = 0;
-    let intervalId: ReturnType<typeof setInterval> | null = null; // hoisted so cleanup can reach it
+    let intervalId: ReturnType<typeof setInterval> | null = null;
     const timeout = setTimeout(() => {
       intervalId = setInterval(() => {
+        if (isPausedRef.current) return; // freeze in place — don't advance characters
         i++;
         setDisplayed(text.slice(0, i));
         if (i >= text.length) {
@@ -41,7 +46,7 @@ function useTypewriter(text: string, speed = 75, startDelay = 80, trigger = fals
     }, startDelay);
     return () => {
       clearTimeout(timeout);
-      if (intervalId !== null) clearInterval(intervalId); // fix: also cancel in-flight interval
+      if (intervalId !== null) clearInterval(intervalId);
     };
   }, [trigger]);
 
@@ -65,63 +70,54 @@ export const HeroIntroSection = React.memo(function HeroIntroSection({
 }: HeroIntroSectionProps) {
   const bgImage =
     settings.galleries?.[0]?.imageUrl ||
-    "https://uleman.villapuncak.store/images/sample/d5ca4b67089b4808b6c79535a67aae03.jpg";
+    staticText.invitation.heroIntro.fallbackImage;
   const groomName = settings.groom?.nickname || "Pria";
   const brideName = settings.bride?.nickname || "Nita";
   const coupleName = `${groomName} & ${brideName}`;
+  const cfg = animConfig.sections.heroIntro;
+  const heroText = staticText.invitation.heroIntro;
+  const BPM = animConfig.audio.bpm;
+  const BEAT_OFFSET = (animConfig.audio as Record<string, unknown>).beatOffset as number ?? 0;
   const sectionRef = useRef<HTMLElement>(null);
   const isInView = useInView(sectionRef, { once: false, margin: "-20% 0px -20% 0px" });
-  const startBeatRef = useRef<number | null>(null);
-  const [animationReady, setAnimationReady] = useState(false);
-
-  useEffect(() => {
-    if (isPlaying && startBeatRef.current === null) {
-      startBeatRef.current = beatCount;
-    }
-    if (!isPlaying) {
-      startBeatRef.current = null;
-    }
-  }, [isPlaying]);
-
-  useEffect(() => {
-    if (!isPlaying || startBeatRef.current === null || animationReady) return;
-    const beatsElapsed = beatCount - startBeatRef.current;
-    if (beatsElapsed >= 4) {
-      setAnimationReady(true);
-    }
-  }, [beatCount, isPlaying, animationReady]);
-
-  const cfg = animConfig.sections.heroIntro;
-  // beatCountRef: always holds latest beatCount without adding it to effect deps
   const beatCountRef = useRef(beatCount);
   useEffect(() => { beatCountRef.current = beatCount; }, [beatCount]);
   type LoopPhase = "idle" | "waiting" | "resetting";
   const [loopPhase, setLoopPhase] = useState<LoopPhase>("idle");
   const loopWaitBeatRef = useRef(0);
-
-  // Unified reset: triggered by resetKey (nav click or music-on).
-  // If this section is in view, restart animations from the top.
   useEffect(() => {
-    if (!resetKey) return;       // ignore initial mount (resetKey === 0)
-    if (!isInView) return;       // section not visible, nothing to reset
+    if (!resetKey) return;
+    if (!isInView) return;
     setShowBottom(false);
     setLoopPhase("resetting");
     const t = setTimeout(() => setLoopPhase("idle"), 80);
     return () => clearTimeout(t);
   }, [resetKey]);
 
-  const canAnimate = isInView && (animationReady || !isPlaying) && loopPhase !== "resetting";
+  // Track whether music was ever played — distinguishes "paused" from "never started"
+  const hasEverPlayedRef = useRef(false);
+  useEffect(() => {
+    if (isPlaying) hasEverPlayedRef.current = true;
+  }, [isPlaying]);
+  // musicPaused: music WAS playing at some point, and is now stopped → freeze animations
+  const musicPaused = hasEverPlayedRef.current && !isPlaying;
+
+  const canAnimate = isInView
+    && loopPhase !== "resetting"
+    && (isPlaying || !hasEverPlayedRef.current); // gate: don't animate before music actually plays
   const label = useTypewriter(
-    "The wedding of",
+    heroText.label,
     parseBeatMs(cfg.label.charSpeed, detectedBpm),
     parseBeatMs(cfg.label.startDelay, detectedBpm),
     canAnimate,
+    musicPaused,
   );
   const name = useTypewriter(
     coupleName,
     parseBeatMs(cfg.name.charSpeed, detectedBpm),
     parseBeatMs(cfg.name.startDelay, detectedBpm),
     label.done,
+    musicPaused,
   );
   const topDone = label.done && name.done;
   const [showBottom, setShowBottom] = useState(false);
@@ -147,27 +143,25 @@ export const HeroIntroSection = React.memo(function HeroIntroSection({
     setLocalBeat(beatCount - showBottomBeatRef.current);
   }, [beatCount, showBottom]);
   useEffect(() => {
-    if (isPlaying || !showBottom) return; // music path handles it when playing
+    // Fallback clock: only when music was NEVER started (pure no-audio browsing).
+    // When music is paused after playing, localBeat stays frozen because beatCount stops.
+    if (isPlaying || !showBottom || hasEverPlayedRef.current) return;
     let count = 0;
     const intervalMs = (60 / detectedBpm) * 1000;
     const timer = setInterval(() => {
       count++;
-      setLocalBeat(prev => Math.max(prev, count)); // never go backwards
+      setLocalBeat(prev => Math.max(prev, count));
       if (count >= 6) clearInterval(timer);
     }, intervalMs);
     return () => clearInterval(timer);
   }, [showBottom, isPlaying]);
-
-  // Tagline gated on "begins" beat (from config)
   const tagline = useTypewriter(
-    "a story years in the making",
+    heroText.tagline,
     parseBeatMs(cfg.tagline.charSpeed, detectedBpm),
     parseBeatMs(cfg.tagline.startDelay, detectedBpm),
-    localBeat >= cfg.words.begins.beat,
+    localBeat >= parseBeat(cfg.words.begins.beat),
+    musicPaused,
   );
-
-  // Fire onAllDone ONCE — never resets, even if user scrolls back up.
-  // Prevents auto-scroll from re-triggering on return visits to this section.
   const onAllDoneCalledRef = useRef(false);
   useEffect(() => {
     if (tagline.done && !onAllDoneCalledRef.current) {
@@ -176,11 +170,6 @@ export const HeroIntroSection = React.memo(function HeroIntroSection({
     }
   }, [tagline.done]);
 
-  // ── Animation loop ─────────────────────────────────────────────────────────────────
-  // Conditions: tagline done + audio playing + auto-scroll OFF + section in view
-  // Phase: idle → waiting (1 bar = 4 beats) → resetting → idle
-
-  // 1. Detect loop trigger — beatCount via ref so this effect doesn't fire every beat
   useEffect(() => {
     if (tagline.done && isPlaying && !isAutoScrolling && isInView && loopPhase === "idle") {
       loopWaitBeatRef.current = beatCountRef.current;
@@ -188,14 +177,11 @@ export const HeroIntroSection = React.memo(function HeroIntroSection({
     }
   }, [tagline.done, isPlaying, isAutoScrolling, isInView, loopPhase]);
 
-  // 2. Advance: waiting → resetting after 1 bar (4 beats)
   useEffect(() => {
     if (loopPhase !== "waiting") return;
     const elapsed = beatCount - loopWaitBeatRef.current;
     if (elapsed >= 4) setLoopPhase("resetting");
   }, [beatCount, loopPhase]);
-
-  // 3. Execute reset: clear bottom section, then return to idle
   useEffect(() => {
     if (loopPhase !== "resetting") return;
     setShowBottom(false);           // resets localBeat + tagline
@@ -204,9 +190,9 @@ export const HeroIntroSection = React.memo(function HeroIntroSection({
   }, [loopPhase]);
 
   const wordDurationSec = parseBeatMs(cfg.words.transitionDuration, detectedBpm) / 1000;
-  const wordReveal = (minBeat: number) => ({
+  const wordReveal = (minBeat: string | number) => ({
     initial: { opacity: 0, y: 28 },
-    animate: (localBeat >= minBeat) ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 },
+    animate: (localBeat >= parseBeat(minBeat)) ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 },
     transition: { duration: wordDurationSec, ease: [0.22, 1, 0.36, 1] as const },
   });
 
@@ -272,22 +258,22 @@ export const HeroIntroSection = React.memo(function HeroIntroSection({
         <div className="w-full text-left max-w-md space-y-0.5 mb-36 pointer-events-auto">
 
           {/* Beat cfg.words.a.beat → "a" │ Beat cfg.words.new.beat → "new" */}
-          <h1 className="text-6xl font-bold tracking-tighter text-foreground leading-8 overflow-hidden">
+          <h1 className="text-6xl font-bold tracking-tighter text-foreground leading-none overflow-hidden">
             <motion.span
               initial={{ opacity: 0, y: 28 }}
-              animate={(localBeat >= cfg.words.a.beat) ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 }}
+              animate={(localBeat >= parseBeat(cfg.words.a.beat)) ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 }}
               transition={{ duration: wordDurationSec, ease: [0.22, 1, 0.36, 1] as const }}
               className="inline-block mr-3"
             >
-              a
+              {cfg.words.a.text}
             </motion.span>
             <motion.span
               initial={{ opacity: 0, y: 28 }}
-              animate={(localBeat >= cfg.words.new.beat) ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 }}
+              animate={(localBeat >= parseBeat(cfg.words.new.beat)) ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 }}
               transition={{ duration: wordDurationSec, ease: [0.22, 1, 0.36, 1] as const }}
               className="inline-block"
             >
-              new
+              {cfg.words.new.text}
             </motion.span>
           </h1>
 
@@ -296,7 +282,7 @@ export const HeroIntroSection = React.memo(function HeroIntroSection({
             {...wordReveal(cfg.words.chapter.beat)}
             className="text-6xl font-bold tracking-tighter text-primary leading-none"
           >
-            chapter
+            {cfg.words.chapter.text}
           </motion.h1>
 
           {/* Beat cfg.words.begins.beat → "begins" */}
@@ -304,7 +290,7 @@ export const HeroIntroSection = React.memo(function HeroIntroSection({
             {...wordReveal(cfg.words.begins.beat)}
             className="text-6xl font-bold tracking-tighter text-foreground leading-none"
           >
-            begins
+            {cfg.words.begins.text}
           </motion.h1>
 
           {/* Tagline: slides in same beat as "begins", text types inside */}

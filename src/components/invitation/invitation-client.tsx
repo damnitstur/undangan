@@ -21,6 +21,7 @@ import { AutoScrollControls } from "./AutoScrollControls";
 import { MusicButton } from "./MusicButton";
 import { BottomNav } from "./BottomNav";
 import { DebugMetronome } from "./DebugMetronome";
+import { toast } from "sonner";
 
 export function InvitationClient({
   guest,
@@ -44,15 +45,10 @@ export function InvitationClient({
   const [sectionResetKey, setSectionResetKey] = useState(0);
   const triggerReset = () => setSectionResetKey(k => k + 1);
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const [navToast, setNavToast] = useState(false); // brief alert when nav clicked during auto-scroll
 
-  // ── Audio config from animation-config.json ─────────────────────────────
-  // Edit src/data/animation-config.json to change BPM / beat offset.
-  // bpm: 0 = auto-detect, or set exact value from FL Studio.
-  const AUDIO_BPM         = animConfig.audio.bpm;        // e.g. 103 | 0 = auto
+  const AUDIO_BPM = animConfig.audio.bpm;        // e.g. 103 | 0 = auto
   const AUDIO_BEAT_OFFSET = animConfig.audio.beatOffset;  // seconds to beat 1
 
-  // Consume our dynamically-detected beat/BPM custom hook
   const {
     beatCount,
     isPlaying,
@@ -65,11 +61,19 @@ export function InvitationClient({
     loadProgress,
     detectedBpmRef,
   } = useAudioBeatDetector({
-    musicUrl: "/audio-proxy/click_103bpm_4-4time_301beats_BrBnD7.mp3",
+    musicUrl: "/audio-proxy/untitled.mp3",
     loop: settings.music?.[0]?.loop ?? true,
     manualBpm: AUDIO_BPM,
     beatOffset: AUDIO_BEAT_OFFSET,
   });
+
+  const restartMusic = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    triggerReset();          // reset all section animations before audio seeks
+    audio.currentTime = 0;
+    if (!isPlaying) initializeAndPlay();
+  }, [isPlaying]);
 
   // Set ke false jika ingin selalu menampilkan welcome screen setiap kali reload (sangat membantu saat development)
   // Set ke true jika ingin mengaktifkan cache localStorage kembali
@@ -88,9 +92,9 @@ export function InvitationClient({
 
   // Downbeat snapping states (beatCount comes from custom hook)
   const [lastSnapBeat, setLastSnapBeat] = useState(0);
-  // Tracks whether a pause was active last beat-tick — used to detect the
-  // isPaused true→false edge so we can snap immediately when effects finish.
   const wasPausedRef = useRef(false);
+  // When restarting, skip the immediate runSnapping() call so section 0 has a full beat countdown
+  const skipInitialSnapRef = useRef(false);
 
   // Debug: timer per-section — berbasis audio.currentTime agar otomatis freeze saat audio pause
   const sectionEntryAudioTimeRef = useRef<number>(0);
@@ -120,12 +124,11 @@ export function InvitationClient({
 
   // Nav handler: if auto-scroll is ON, show a toast and do nothing.
   // User must stop auto-scroll before navigating manually.
-  const navToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const handleNavigate = useCallback((targetId: string) => {
     if (isAutoScrolling) {
-      setNavToast(true);
-      if (navToastTimerRef.current) clearTimeout(navToastTimerRef.current);
-      navToastTimerRef.current = setTimeout(() => setNavToast(false), 2500);
+      toast.warning("Auto scroll aktif — nonaktifkan dulu", {
+        duration: 2500,
+      });
       return;
     }
     const container = wrapperRef.current;
@@ -135,6 +138,27 @@ export function InvitationClient({
       triggerReset();
     }
   }, [isAutoScrolling]);
+
+  const restartAutoScroll = useCallback(() => {
+    const container = wrapperRef.current;
+    if (!container) return;
+    // Scroll to the very top (section 0)
+    container.scrollTo({ top: 0, behavior: "smooth" });
+    // Reset section tracking
+    setCurrentSectionIndex(0);
+    setLastSnapBeat(beatCount);
+    sectionEntryAudioTimeRef.current = audioRef.current?.currentTime ?? 0;
+    setSectionElapsed(0);
+    wasPausedRef.current = false;
+    // Restart music too — syncs audio clock with scroll restart
+    restartMusic();
+    if (!isAutoScrolling) {
+      // Starting from off: skip immediate runSnapping() so section 0 gets a full countdown
+      skipInitialSnapRef.current = true;
+      setIsAutoScrolling(true);
+    }
+    // If already on: state reset above is enough; beat-based logic picks up from section 0
+  }, [beatCount, isAutoScrolling, restartMusic]);
 
   // Reset visible section animations when music turns ON (false → true transition)
   const prevIsPlayingRef = useRef(isPlaying);
@@ -215,7 +239,10 @@ export function InvitationClient({
       sectionEntryAudioTimeRef.current = audioRef.current?.currentTime ?? 0;
       setSectionElapsed(0);
       setCurrentSectionIndex(0);
-      runSnapping();
+      if (!skipInitialSnapRef.current) {
+        runSnapping();
+      }
+      skipInitialSnapRef.current = false; // consume and clear
     }
   }, [isAutoScrolling]);
 
@@ -319,6 +346,7 @@ export function InvitationClient({
             invitation={invitation}
             timeLeft={timeLeft}
             isPlaying={isPlaying}
+            beatCount={beatCount}
             detectedBpm={detectedBpm}
             onRegisterPause={handleRegisterPause}
           />
@@ -362,47 +390,51 @@ export function InvitationClient({
           <AutoScrollControls
             isAutoScrolling={isAutoScrolling}
             setIsAutoScrolling={setIsAutoScrolling}
+            restartAutoScroll={restartAutoScroll}
           />
 
-          <MusicButton isPlaying={isPlaying} toggleMusic={toggleMusic} beatCount={beatCount} />
+          <MusicButton isPlaying={isPlaying} toggleMusic={toggleMusic} restartMusic={restartMusic} beatCount={beatCount} />
           <BottomNav onNavigate={handleNavigate} />
 
-          {/* Nav toast: appears when user taps nav during auto-scroll */}
-          <div
-            style={{
-              position: "fixed",
-              bottom: navToast ? "108px" : "80px",
-              left: "50%",
-              transform: "translateX(-50%)",
-              opacity: navToast ? 1 : 0,
-              pointerEvents: "none",
-              transition: "opacity 0.3s ease, bottom 0.3s ease",
-              zIndex: 60,
-              background: "rgba(0,0,0,0.75)",
-              backdropFilter: "blur(8px)",
-              borderRadius: "999px",
-              padding: "8px 18px",
-              color: "white",
-              fontSize: "13px",
-              whiteSpace: "nowrap",
-              letterSpacing: "0.02em",
-            }}
-          >
-            Auto scroll aktif — nonaktifkan dulu
-          </div>
-
-          {/* [DEBUG ONLY] Hapus sebelum production */}
-          <DebugMetronome
-            beatCount={beatCount}
-            isPlaying={isPlaying}
-            isPaused={isPaused}
-            isAutoScrolling={isAutoScrolling}
-            currentSectionId={SECTION_ORDER[currentSectionIndex] ?? "—"}
-            sectionElapsed={sectionElapsed}
-            freqRef={freqRef}
-            bpmRef={bpmRef}
-            bpmConfRef={bpmConfRef}
-          />
+          {/* [DEBUG] Beat clock + auto-scroll diagnostics — hapus sebelum production */}
+          {(() => {
+            const _bpm = animConfig.audio.bpm;
+            const _offset = (animConfig.audio as Record<string, unknown>).beatOffset as number ?? 0;
+            const _spb = 60 / _bpm;
+            const _bar = Math.floor(beatCount / 4) + 1;
+            const _beatInBar = (beatCount % 4) + 1;
+            const _nextBeatTime = _offset + (beatCount + 1) * _spb;
+            const _currentTime = audioRef.current?.currentTime ?? 0;
+            const _sectionKey = SECTION_ORDER[currentSectionIndex] ?? "";
+            const _need = (animConfig.scroll.perSectionPauseBeats as Record<string, number>)[_sectionKey]
+              ?? animConfig.scroll.defaultPauseBeats;
+            return (
+              <div style={{
+                position: "fixed", top: 8, left: 8, zIndex: 9999,
+                background: "rgba(0,0,0,0.88)", color: "#4ade80",
+                fontFamily: "monospace", fontSize: "11px",
+                padding: "8px 12px", borderRadius: "8px",
+                lineHeight: "1.7", pointerEvents: "none", minWidth: 190,
+              }}>
+                <div style={{ color: "#94a3b8", marginBottom: 2 }}>── CLOCK ──</div>
+                <div>BPM: <b>{_bpm} manual</b></div>
+                <div>beatOffset: <b>{_offset}s</b></div>
+                <div>beat: <b>{beatCount}</b></div>
+                <div>bar: <b>{_bar}</b> &nbsp; beatInBar: <b>{_beatInBar}/4</b></div>
+                <div>currentTime: <b>{_currentTime.toFixed(3)}s</b></div>
+                <div>nextBeat: <b>{_nextBeatTime.toFixed(3)}s</b></div>
+                <div style={{ borderTop: "1px solid #334155", margin: "4px 0" }} />
+                <div style={{ color: "#94a3b8", marginBottom: 2 }}>── AUTO-SCROLL ──</div>
+                <div>section: <b>{_sectionKey || "—"}</b></div>
+                <div style={{ color: isPaused ? "#f87171" : "#4ade80" }}>
+                  pause: <b>{String(isPaused)}</b>
+                </div>
+                <div>lastSnap: <b>{lastSnapBeat}</b></div>
+                <div>delta: <b>{beatCount - lastSnapBeat}</b></div>
+                <div>need: <b>{_need}</b></div>
+              </div>
+            );
+          })()}
         </div>
       )}
     </>

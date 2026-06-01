@@ -247,6 +247,11 @@ export function useAudioBeatDetector({
       }
       frameCountRef.current++;
 
+      // ═══════════════════════════════════════════════════════════════════
+      // VISUAL — Bass energy + BPM estimation
+      // Used ONLY for: frequency display, auto-detect BPM, future visualizer.
+      // NOT the source of beatCount / application clock.
+      // ═══════════════════════════════════════════════════════════════════
       if (analyserRef.current && audioContextRef.current) {
         const binCount = analyserRef.current.frequencyBinCount; // 128
         const dataArray = new Uint8Array(binCount);
@@ -306,14 +311,22 @@ export function useAudioBeatDetector({
 
       }
 
-      // ── Mathematical Beat Tracker ─────────────────────────────────────────
+      // ═══════════════════════════════════════════════════════════════════
+      // CLOCK — Deterministic beat counter
+      // Source of truth for beatCount.
+      // Formula: floor((audio.currentTime - beatOffset) / secondsPerBeat)
+      // Guaranteed to advance every beat regardless of bass detection quality.
+      // beatOffset = seconds from audio start to bar 1 beat 1.
+      // ═══════════════════════════════════════════════════════════════════
       if (audio) {
         const isManual = manualBpmRef.current > 0;
-        const bpm = isManual ? manualBpmRef.current
+        const bpm = isManual
+          ? manualBpmRef.current
           : (detectedBpmRef.current > 0 ? detectedBpmRef.current : 103.334);
         const offset = isManual ? beatOffsetRef.current : 0;
-        const spb = 60 / bpm;
-        const currentBeat = Math.floor(Math.max(0, audio.currentTime - offset) / spb);
+        const spb = 60 / bpm;                                    // seconds per beat
+        const currentBeat = Math.max(0, Math.floor((audio.currentTime - offset) / spb));
+
         if (currentBeat !== lastBeatRef.current) {
           lastBeatRef.current = currentBeat;
           setBeatCount(currentBeat);
