@@ -6,14 +6,14 @@ import { motion, AnimatePresence } from "motion/react";
 interface MusicButtonProps {
   isPlaying: boolean;
   toggleMusic: () => void;
-  restartMusic: () => void;
+  restartMusic?: () => void;
   beatCount?: number;
 }
 
 export function MusicButton({
   isPlaying,
   toggleMusic,
-  restartMusic,
+  restartMusic = () => {},
   beatCount = 0,
 }: MusicButtonProps) {
   const [open, setOpen] = useState(false);
