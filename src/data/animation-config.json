@@ -1,0 +1,99 @@
+{
+  "audio": {
+    "bpm": 103,
+    "beatOffset": 0
+  },
+  "scroll": {
+    "defaultPauseBeats": 8,
+    "perSectionPauseBeats": {
+      "heroIntro": 4,
+      "hero": 16,
+      "location": 8,
+      "brideGroom": 8,
+      "moment": 8,
+      "rsvp": 12,
+      "wishes": 8
+    }
+  },
+  "sections": {
+    "heroIntro": {
+      "label": {
+        "charSpeed": "1/16",
+        "startDelay": "1"
+      },
+      "name": {
+        "charSpeed": "1/16",
+        "startDelay": "1"
+      },
+      "tagline": {
+        "charSpeed": "1/16",
+        "startDelay": "0"
+      },
+      "words": {
+        "transitionDuration": "1/1",
+        "a": {
+          "beat": 1
+        },
+        "new": {
+          "beat": 2
+        },
+        "chapter": {
+          "beat": 3
+        },
+        "begins": {
+          "beat": 4
+        }
+      }
+    },
+    "hero": {
+      "button": {
+        "charSpeed": "1/8",
+        "startDelay": "1/2"
+      },
+      "long": {
+        "charSpeed": "1/8",
+        "startDelay": "1/2"
+      },
+      "short": {
+        "charSpeed": "1/8",
+        "startDelay": "1/2"
+      },
+      "date": {
+        "charSpeed": "1/16",
+        "startDelay": "0"
+      }
+    },
+    "location": {
+      "header": {
+        "charSpeed": "1/8",
+        "startDelay": "1/2"
+      },
+      "button": {
+        "charSpeed": "1/8",
+        "startDelay": "1/2"
+      },
+      "quote": {
+        "charSpeed": "1/32",
+        "startDelay": "1/2"
+      }
+    },
+    "brideGroom": {
+      "header": {
+        "charSpeed": "1/8",
+        "startDelay": "1/2"
+      }
+    },
+    "moment": {
+      "header": {
+        "charSpeed": "1/8",
+        "startDelay": "1/2"
+      }
+    },
+    "rsvp": {
+      "header": {
+        "charSpeed": "1/8",
+        "startDelay": "1/2"
+      }
+    }
+  }
+}

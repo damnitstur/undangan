@@ -5,6 +5,7 @@ import { useEffect, useState, useRef, useCallback } from "react";
 import { trackVisit } from "@/lib/actions/analytics";
 import { AnimatePresence } from "motion/react";
 import staticText from "@/data/static-content.json";
+import animConfig from "@/data/animation-config.json";
 import { useAudioBeatDetector } from "@/hooks/useAudioBeatDetector";
 
 import { WelcomeScreen } from "./WelcomeScreen";
@@ -40,9 +41,16 @@ export function InvitationClient({
   const [isOpen, setIsOpen] = useState(false);
   const [rsvp, setRsvp] = useState<any | null>(initialRSVP);
   const [isAutoScrolling, setIsAutoScrolling] = useState(false);
-  const [scrollSpeed, setScrollSpeed] = useState(0.85);
-  const [showSpeedPill, setShowSpeedPill] = useState(false);
+  const [sectionResetKey, setSectionResetKey] = useState(0);
+  const triggerReset = () => setSectionResetKey(k => k + 1);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const [navToast, setNavToast] = useState(false); // brief alert when nav clicked during auto-scroll
+
+  // ── Audio config from animation-config.json ─────────────────────────────
+  // Edit src/data/animation-config.json to change BPM / beat offset.
+  // bpm: 0 = auto-detect, or set exact value from FL Studio.
+  const AUDIO_BPM         = animConfig.audio.bpm;        // e.g. 103 | 0 = auto
+  const AUDIO_BEAT_OFFSET = animConfig.audio.beatOffset;  // seconds to beat 1
 
   // Consume our dynamically-detected beat/BPM custom hook
   const {
@@ -57,8 +65,10 @@ export function InvitationClient({
     loadProgress,
     detectedBpmRef,
   } = useAudioBeatDetector({
-    musicUrl: "/audio-proxy/untitled.mp3",
+    musicUrl: "/audio-proxy/click_103bpm_4-4time_301beats_BrBnD7.mp3",
     loop: settings.music?.[0]?.loop ?? true,
+    manualBpm: AUDIO_BPM,
+    beatOffset: AUDIO_BEAT_OFFSET,
   });
 
   // Set ke false jika ingin selalu menampilkan welcome screen setiap kali reload (sangat membantu saat development)
@@ -85,7 +95,18 @@ export function InvitationClient({
   // Debug: timer per-section — berbasis audio.currentTime agar otomatis freeze saat audio pause
   const sectionEntryAudioTimeRef = useRef<number>(0);
   const [sectionElapsed, setSectionElapsed] = useState(0);
-  const [currentSectionId, setCurrentSectionId] = useState("");
+  const [currentSectionIndex, setCurrentSectionIndex] = useState(0);
+
+  // Centralized BPM state — synced once per beat here, passed to all sections as a plain number.
+  // Eliminates 6 separate local setDetectedBpm calls (one per section) that each caused a re-render.
+  const [detectedBpm, setDetectedBpm] = useState(103.334);
+  useEffect(() => {
+    if (detectedBpmRef.current > 0) setDetectedBpm(detectedBpmRef.current);
+  }, [beatCount]);
+
+  // Maps snap order to animation-config section keys — must match section render order
+  const SECTION_ORDER = ["heroIntro", "hero", "location", "brideGroom", "moment", "rsvp", "rsvpGifts", "wishes"] as const;
+  type SectionKey = typeof SECTION_ORDER[number];
 
   // Active pause registry: seksi melapor sedang mengetik teks
   const [activePauses, setActivePauses] = useState<Record<string, boolean>>({});
@@ -96,6 +117,31 @@ export function InvitationClient({
   const handleRegisterPause = useCallback((id: string, paused: boolean) => {
     setActivePauses((prev) => ({ ...prev, [id]: paused }));
   }, []);
+
+  // Nav handler: if auto-scroll is ON, show a toast and do nothing.
+  // User must stop auto-scroll before navigating manually.
+  const navToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const handleNavigate = useCallback((targetId: string) => {
+    if (isAutoScrolling) {
+      setNavToast(true);
+      if (navToastTimerRef.current) clearTimeout(navToastTimerRef.current);
+      navToastTimerRef.current = setTimeout(() => setNavToast(false), 2500);
+      return;
+    }
+    const container = wrapperRef.current;
+    const el = document.getElementById(targetId);
+    if (container && el) {
+      container.scrollTo({ top: el.offsetTop, behavior: "smooth" });
+      triggerReset();
+    }
+  }, [isAutoScrolling]);
+
+  // Reset visible section animations when music turns ON (false → true transition)
+  const prevIsPlayingRef = useRef(isPlaying);
+  useEffect(() => {
+    if (isPlaying && !prevIsPlayingRef.current) triggerReset();
+    prevIsPlayingRef.current = isPlaying;
+  }, [isPlaying]);
 
   useEffect(() => {
     if (guest && guest.slug) {
@@ -155,7 +201,7 @@ export function InvitationClient({
       // Catat audio.currentTime sebagai titik masuk section — freeze otomatis saat audio pause
       sectionEntryAudioTimeRef.current = audioRef.current?.currentTime ?? 0;
       setSectionElapsed(0);
-      setCurrentSectionId(nextEl.id || `section-${nextIndex}`);
+      setCurrentSectionIndex(nextIndex);
     } else {
       setIsAutoScrolling(false);
     }
@@ -168,7 +214,7 @@ export function InvitationClient({
       setLastSnapBeat(beatCount);
       sectionEntryAudioTimeRef.current = audioRef.current?.currentTime ?? 0;
       setSectionElapsed(0);
-      setCurrentSectionId("intro");
+      setCurrentSectionIndex(0);
       runSnapping();
     }
   }, [isAutoScrolling]);
@@ -205,9 +251,11 @@ export function InvitationClient({
       return;
     }
 
-    // Interval snap dikunci ke subdivisi musikal:
-    // fast (3x) = 4 beat (~2.3s), medium (2x) = 8 beat (~4.6s), slow (1x) = 12 beat (~7s)
-    const beatsPerSnap = scrollSpeed === 2.6 ? 4 : scrollSpeed === 1.6 ? 8 : 12;
+    // Per-section configurable pause (from animation-config.json).
+    // Look up current section name by index, fall back to defaultPauseBeats.
+    const sectionKey = SECTION_ORDER[currentSectionIndex] as SectionKey | undefined;
+    const perSection = animConfig.scroll.perSectionPauseBeats as Record<string, number>;
+    const SECTION_PAUSE = (sectionKey && perSection[sectionKey]) ?? animConfig.scroll.defaultPauseBeats;
 
     if (isPaused) {
       // Section still typing — hold and continuously reset the reference beat
@@ -217,28 +265,18 @@ export function InvitationClient({
     }
 
     if (wasPausedRef.current) {
-      // Effects JUST finished (isPaused: true → false transition).
-      // Give exactly 1 beat of breathing room, then snap on the very next beat.
+      // Typing just finished. Start the configurable pause from this beat.
       wasPausedRef.current = false;
-      setLastSnapBeat(beatCount - beatsPerSnap + 1);
+      setLastSnapBeat(beatCount); // SECTION_PAUSE beats from now
       return;
     }
 
-    // Normal interval-based scroll for sections with no registered pause.
-    // Cap at 4 beats max so static sections don't stall for the full beatsPerSnap interval.
-    const noHoldBeats = Math.min(beatsPerSnap, 4);
-    if (beatCount - lastSnapBeat >= noHoldBeats) {
+    // Wait SECTION_PAUSE beats — unified for both static and post-typing sections.
+    if (beatCount - lastSnapBeat >= SECTION_PAUSE) {
       runSnapping();
       setLastSnapBeat(beatCount);
     }
-  }, [beatCount, isAutoScrolling, isPlaying, scrollSpeed, lastSnapBeat, isPaused]);
-
-  // Collapse speed pill when auto-scroll stops
-  useEffect(() => {
-    if (!isAutoScrolling) {
-      setShowSpeedPill(false);
-    }
-  }, [isAutoScrolling]);
+  }, [beatCount, isAutoScrolling, isPlaying, lastSnapBeat, isPaused, currentSectionIndex]);
 
   const handleOpenInvitation = () => {
     if (ENABLE_WELCOME_SCREEN_CACHE) {
@@ -270,7 +308,9 @@ export function InvitationClient({
             onAllDone={() => setIsAutoScrolling(true)}
             isPlaying={isPlaying}
             beatCount={beatCount}
-            detectedBpmRef={detectedBpmRef}
+            detectedBpm={detectedBpm}
+            isAutoScrolling={isAutoScrolling}
+            resetKey={sectionResetKey}
           />
 
           <HeroSection
@@ -279,8 +319,7 @@ export function InvitationClient({
             invitation={invitation}
             timeLeft={timeLeft}
             isPlaying={isPlaying}
-            beatCount={beatCount}
-            detectedBpmRef={detectedBpmRef}
+            detectedBpm={detectedBpm}
             onRegisterPause={handleRegisterPause}
           />
           <LocationSection
@@ -288,23 +327,21 @@ export function InvitationClient({
             invitation={invitation}
             isPlaying={isPlaying}
             beatCount={beatCount}
-            detectedBpmRef={detectedBpmRef}
+            detectedBpm={detectedBpm}
             onRegisterPause={handleRegisterPause}
           />
           <BrideGroomSection
             settings={settings}
             invitation={invitation}
             isPlaying={isPlaying}
-            beatCount={beatCount}
-            detectedBpmRef={detectedBpmRef}
+            detectedBpm={detectedBpm}
             onRegisterPause={handleRegisterPause}
           />
           <MomentSection
             settings={settings}
             invitation={invitation}
             isPlaying={isPlaying}
-            beatCount={beatCount}
-            detectedBpmRef={detectedBpmRef}
+            detectedBpm={detectedBpm}
             onRegisterPause={handleRegisterPause}
           />
           <RSVPSection
@@ -316,7 +353,7 @@ export function InvitationClient({
             isVerified={isVerified}
             isPlaying={isPlaying}
             beatCount={beatCount}
-            detectedBpmRef={detectedBpmRef}
+            detectedBpm={detectedBpm}
             onRegisterPause={handleRegisterPause}
           />
           <WishesSection guest={guest} settings={settings} invitation={invitation} initialWishes={initialWishes} initialHasMore={initialHasMore} hasRSVP={!!rsvp} isVerified={isVerified} />
@@ -325,14 +362,34 @@ export function InvitationClient({
           <AutoScrollControls
             isAutoScrolling={isAutoScrolling}
             setIsAutoScrolling={setIsAutoScrolling}
-            scrollSpeed={scrollSpeed}
-            setScrollSpeed={setScrollSpeed}
-            showSpeedPill={showSpeedPill}
-            setShowSpeedPill={setShowSpeedPill}
           />
 
           <MusicButton isPlaying={isPlaying} toggleMusic={toggleMusic} beatCount={beatCount} />
-          <BottomNav />
+          <BottomNav onNavigate={handleNavigate} />
+
+          {/* Nav toast: appears when user taps nav during auto-scroll */}
+          <div
+            style={{
+              position: "fixed",
+              bottom: navToast ? "108px" : "80px",
+              left: "50%",
+              transform: "translateX(-50%)",
+              opacity: navToast ? 1 : 0,
+              pointerEvents: "none",
+              transition: "opacity 0.3s ease, bottom 0.3s ease",
+              zIndex: 60,
+              background: "rgba(0,0,0,0.75)",
+              backdropFilter: "blur(8px)",
+              borderRadius: "999px",
+              padding: "8px 18px",
+              color: "white",
+              fontSize: "13px",
+              whiteSpace: "nowrap",
+              letterSpacing: "0.02em",
+            }}
+          >
+            Auto scroll aktif — nonaktifkan dulu
+          </div>
 
           {/* [DEBUG ONLY] Hapus sebelum production */}
           <DebugMetronome
@@ -340,7 +397,7 @@ export function InvitationClient({
             isPlaying={isPlaying}
             isPaused={isPaused}
             isAutoScrolling={isAutoScrolling}
-            currentSectionId={currentSectionId}
+            currentSectionId={SECTION_ORDER[currentSectionIndex] ?? "—"}
             sectionElapsed={sectionElapsed}
             freqRef={freqRef}
             bpmRef={bpmRef}

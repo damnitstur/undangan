@@ -5,6 +5,8 @@ import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import { Camera } from "lucide-react";
 import { motion, useInView } from "motion/react";
+import animConfig from "@/data/animation-config.json";
+import { parseBeatMs } from "@/lib/beat-utils";
 
 interface GalleryImageProps {
   src: string;
@@ -31,8 +33,7 @@ interface MomentSectionProps {
   invitation: any;
   onRegisterPause?: (id: string, isPaused: boolean) => void;
   isPlaying?: boolean;
-  beatCount?: number;
-  detectedBpmRef?: React.RefObject<number>;
+  detectedBpm?: number;
 }
 
 function useTypewriter(text: string, speed = 75, startDelay = 80, trigger = false) {
@@ -69,7 +70,7 @@ function Cursor() {
   );
 }
 
-export function MomentSection({ settings, invitation, onRegisterPause, isPlaying = false, beatCount = 0, detectedBpmRef }: MomentSectionProps) {
+export const MomentSection = React.memo(function MomentSection({ settings, invitation, onRegisterPause, isPlaying = false, detectedBpm = 103.334 }: MomentSectionProps) {
   const galleries = settings.galleries || [];
 
   // Guarantee a minimum of 6 high-fidelity photos by combining database galleries with curated fallbacks
@@ -96,18 +97,8 @@ export function MomentSection({ settings, invitation, onRegisterPause, isPlaying
   const sectionRef = useRef<HTMLElement>(null);
   const isInView = useInView(sectionRef, { once: false, amount: 0.15 });
 
-  // ── Sync BPM ref → state on each beat (no ref reads during render) ───────────
-  const [detectedBpm, setDetectedBpm] = useState(103.334);
-  useEffect(() => {
-    if (detectedBpmRef?.current && detectedBpmRef.current > 0) {
-      setDetectedBpm(detectedBpmRef.current);
-    }
-  }, [beatCount]);
-  const beatMs       = (60 / detectedBpm) * 1000;
-  const eighthBeatMs = beatMs / 8;  // 1/8 beat per char
-  const halfBeatMs   = beatMs / 2;  // 1/2 beat inter-phrase delay
-
-  const headerType = useTypewriter("Our Moments", eighthBeatMs, halfBeatMs, isInView);
+  const cfg = animConfig.sections.moment;
+  const headerType = useTypewriter("Our Moments", parseBeatMs(cfg.header.charSpeed, detectedBpm), parseBeatMs(cfg.header.startDelay, detectedBpm), isInView);
 
   useEffect(() => {
     if (isInView && !headerType.done) {
@@ -224,4 +215,4 @@ export function MomentSection({ settings, invitation, onRegisterPause, isPlaying
       </div>
     </section>
   );
-}
+});

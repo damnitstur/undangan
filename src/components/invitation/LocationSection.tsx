@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import { StableGoogleMap } from "./StableMap";
 import { motion, useInView } from "motion/react";
+import animConfig from "@/data/animation-config.json";
+import { parseBeatMs } from "@/lib/beat-utils";
 
 interface LocationSectionProps {
   settings: any;
@@ -14,7 +16,7 @@ interface LocationSectionProps {
   onRegisterPause?: (id: string, isPaused: boolean) => void;
   isPlaying?: boolean;
   beatCount?: number;
-  detectedBpmRef?: React.RefObject<number>;
+  detectedBpm?: number;
 }
 
 function useTypewriter(text: string, speed = 65, startDelay = 80, trigger = false) {
@@ -51,13 +53,13 @@ function Cursor() {
   );
 }
 
-export function LocationSection({
+export const LocationSection = React.memo(function LocationSection({
   settings,
   invitation,
   onRegisterPause,
   isPlaying = false,
   beatCount = 0,
-  detectedBpmRef,
+  detectedBpm = 103.334,
 }: LocationSectionProps) {
   // Retrieve venue details from first event or fall back to mock data
   const mainEvent = settings.events?.[0];
@@ -75,26 +77,31 @@ export function LocationSection({
   const mapRef = useRef<HTMLElement>(null);
   const isMapInView = useInView(mapRef, { once: false, amount: 0.15 });
 
-  // ── Sync BPM ref → state on each beat (no ref reads during render) ─────
-  const [detectedBpm, setDetectedBpm] = useState(103.334);
-  useEffect(() => {
-    if (detectedBpmRef?.current && detectedBpmRef.current > 0) {
-      setDetectedBpm(detectedBpmRef.current);
-    }
-  }, [beatCount]);
-
-  // ── Derive timing from live BPM ───────────────────────────────────────────
-  const beatMs         = (60 / detectedBpm) * 1000;
-  const sixteenthBeatMs = beatMs / 16;  // 1/16 beat — snappy char speed for long text
-  const halfBeatMs     = beatMs / 2;    // 1/2 beat inter-phrase delay
+  // ── Timing from config + live BPM ─────────────────────────────────────
+  const cfg = animConfig.sections.location;
 
   // Typewriter hooks — all triggered from isMapInView (section snap in)
-  const headerType = useTypewriter("Location", sixteenthBeatMs, halfBeatMs, isMapInView);
-  const btnType    = useTypewriter("Lihat di google maps", sixteenthBeatMs, halfBeatMs, headerType.done);
+  const headerType = useTypewriter(
+    "Location",
+    parseBeatMs(cfg.header.charSpeed, detectedBpm),
+    parseBeatMs(cfg.header.startDelay, detectedBpm),
+    isMapInView,
+  );
+  const btnType = useTypewriter(
+    "Lihat di google maps",
+    parseBeatMs(cfg.button.charSpeed, detectedBpm),
+    parseBeatMs(cfg.button.startDelay, detectedBpm),
+    headerType.done,
+  );
 
   // Quote runs in parallel with header chain — both start when section snaps in
   const quoteText = "Setiap perjalanan memiliki cerita. Hari ini, kami ingin berbagi salah satu cerita terindah kami bersama orang-orang yang berarti.";
-  const quoteType = useTypewriter(quoteText, sixteenthBeatMs, halfBeatMs, isMapInView);
+  const quoteType = useTypewriter(
+    quoteText,
+    parseBeatMs(cfg.quote.charSpeed, detectedBpm),
+    parseBeatMs(cfg.quote.startDelay, detectedBpm),
+    isMapInView,
+  );
 
   useEffect(() => {
     const shouldPause = isMapInView && !quoteType.done;
@@ -208,4 +215,4 @@ export function LocationSection({
       </div>
     </section>
   );
-}
+});

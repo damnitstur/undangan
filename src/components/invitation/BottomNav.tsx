@@ -23,7 +23,7 @@ const navItems: NavItem[] = [
 const NAV_HEIGHT = 64;
 const NAV_BOTTOM = 24;
 
-export function BottomNav() {
+export function BottomNav({ onNavigate }: { onNavigate?: (targetId: string) => void }) {
   const [activeSection, setActiveSection] = useState("hero");
 
   useEffect(() => {
@@ -55,11 +55,8 @@ export function BottomNav() {
 
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string, targetId: string) => {
     e.preventDefault();
-    const element = document.getElementById(targetId);
-    if (element) {
-      element.scrollIntoView({ behavior: "smooth", block: "start" });
-      setActiveSection(targetId);
-    }
+    setActiveSection(targetId); // optimistic update for indicator
+    onNavigate?.(targetId);     // parent handles actual scroll (immediate or beat-synced)
   };
 
   return (

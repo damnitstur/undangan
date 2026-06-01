@@ -10,6 +10,8 @@ import { PushNotificationRegister } from "./PushNotificationRegister";
 import { cn } from "@/lib/utils";
 import { motion, useInView } from "motion/react";
 import Image from "next/image";
+import animConfig from "@/data/animation-config.json";
+import { parseBeatMs } from "@/lib/beat-utils";
 
 // Import shadcn UI components
 import { Input } from "@/components/ui/input";
@@ -37,7 +39,7 @@ interface RSVPSectionProps {
   onRegisterPause?: (id: string, isPaused: boolean) => void;
   isPlaying?: boolean;
   beatCount?: number;
-  detectedBpmRef?: React.RefObject<number>;
+  detectedBpm?: number;
 }
 
 function useTypewriter(text: string, speed = 75, startDelay = 80, trigger = false) {
@@ -63,7 +65,7 @@ function Cursor() {
   return <span className="inline-block w-[2px] h-[0.85em] bg-current ml-0.5 align-middle animate-pulse opacity-70" />;
 }
 
-export function RSVPSection({
+export const RSVPSection = React.memo(function RSVPSection({
   guest,
   settings,
   invitation,
@@ -74,7 +76,7 @@ export function RSVPSection({
   onRegisterPause,
   isPlaying = false,
   beatCount = 0,
-  detectedBpmRef,
+  detectedBpm = 103.334,
 }: RSVPSectionProps) {
   const [rsvpStatus, setRsvpStatus] = useState<"HADIR" | "TIDAK_HADIR">("HADIR");
   const [rsvpCount, setRsvpCount] = useState(2);
@@ -86,18 +88,8 @@ export function RSVPSection({
   const sectionRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(sectionRef, { once: false, margin: "-20% 0px -20% 0px" });
 
-  // ── Sync BPM ref → state on each beat (no ref reads during render) ───────────
-  const [detectedBpm, setDetectedBpm] = useState(103.334);
-  useEffect(() => {
-    if (detectedBpmRef?.current && detectedBpmRef.current > 0) {
-      setDetectedBpm(detectedBpmRef.current);
-    }
-  }, [beatCount]);
-  const beatMs       = (60 / detectedBpm) * 1000;
-  const eighthBeatMs = beatMs / 8;  // 1/8 beat per char
-  const halfBeatMs   = beatMs / 2;  // 1/2 beat inter-phrase delay
-
-  const headerType = useTypewriter("RSVP", eighthBeatMs, halfBeatMs, isInView);
+  const cfg = animConfig.sections.rsvp;
+  const headerType = useTypewriter("RSVP", parseBeatMs(cfg.header.charSpeed, detectedBpm), parseBeatMs(cfg.header.startDelay, detectedBpm), isInView);
 
   const giftsRef = useRef<HTMLElement>(null);
   const isGiftsInView = useInView(giftsRef, { once: false, amount: 0.15 });
@@ -531,4 +523,4 @@ export function RSVPSection({
 
     </div>
   );
-}
+});

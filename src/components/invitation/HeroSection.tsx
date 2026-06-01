@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import LiquidGlass from "liquid-glass-react";
 import { saveSubscription } from "@/lib/actions/push";
 import { motion, useInView, type Variants } from "motion/react";
+import animConfig from "@/data/animation-config.json";
+import { parseBeatMs } from "@/lib/beat-utils";
 
 interface HeroSectionProps {
   guest?: any;
@@ -23,8 +25,7 @@ interface HeroSectionProps {
   };
   onRegisterPause?: (id: string, isPaused: boolean) => void;
   isPlaying?: boolean;
-  beatCount?: number;
-  detectedBpmRef?: React.RefObject<number>;
+  detectedBpm?: number;
 }
 
 function urlBase64ToUint8Array(base64String: string) {
@@ -137,13 +138,12 @@ function RollingTime({ time, trigger }: RollingTimeProps) {
   return <>{display}</>;
 }
 
-export function HeroSection({
+export const HeroSection = React.memo(function HeroSection({
   guest,
   settings,
   onRegisterPause,
   isPlaying = false,
-  beatCount = 0,
-  detectedBpmRef,
+  detectedBpm = 103.334,
 }: HeroSectionProps) {
   const [activeTab, setActiveTab] = useState(0); // 0: Akad, 1: Resepsi
   const [alarm1Active, setAlarm1Active] = useState(false);
@@ -258,20 +258,40 @@ export function HeroSection({
   const buttonRef = React.useRef<HTMLDivElement>(null);
   const isButtonInView = useInView(buttonRef, { once: false, margin: "-20% 0px -20% 0px" });
 
-  // ── Sync BPM ref → state on each beat (no ref reads during render) ───────────
-  const [detectedBpm, setDetectedBpm] = React.useState(103.334);
-  useEffect(() => {
-    if (detectedBpmRef?.current && detectedBpmRef.current > 0) {
-      setDetectedBpm(detectedBpmRef.current);
-    }
-  }, [beatCount]);
-  const beatMs       = (60 / detectedBpm) * 1000;
-  const eighthBeatMs = beatMs / 8;  // 1/8 beat per char
-  const halfBeatMs   = beatMs / 2;  // 1/2 beat inter-phrase delay
+  const cfg = animConfig.sections.hero;
 
-  const btnType  = useTypewriter("REMEMBER ME", eighthBeatMs, halfBeatMs, isButtonInView);
-  const longType = useTypewriter("The Long", eighthBeatMs, halfBeatMs, btnType.done);
-  const shortType = useTypewriter("Story Short", eighthBeatMs, halfBeatMs, longType.done);
+  // Event date calculations — must come BEFORE typewriter hooks that reference eventDateFormatted
+  const events = settings.events || [];
+  const activeEvent = events[activeTab] || events[0] || {
+    title: "Akad Nikah",
+    startTime: "08:00",
+    endTime: "09:00",
+    date: new Date(),
+  };
+  const bgImage =
+    settings.galleries?.[0]?.imageUrl ||
+    "https://uleman.villapuncak.store/images/sample/fdbf49cbf3214553286e0d106d7740d6.jpg";
+  const eventDateObj = new Date(activeEvent.date);
+  const dd   = String(eventDateObj.getDate()).padStart(2, "0");
+  const mm   = String(eventDateObj.getMonth() + 1).padStart(2, "0");
+  const yyyy = eventDateObj.getFullYear();
+  const eventDateFormatted = `${dd}/${mm}/${yyyy}`;
+  const indonesianDays = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+
+  const btnType   = useTypewriter("REMEMBER ME",       parseBeatMs(cfg.button.charSpeed, detectedBpm), parseBeatMs(cfg.button.startDelay, detectedBpm), isButtonInView);
+  const longType  = useTypewriter("The Long",           parseBeatMs(cfg.long.charSpeed,   detectedBpm), parseBeatMs(cfg.long.startDelay,   detectedBpm), btnType.done);
+  const shortType = useTypewriter("Story Short",        parseBeatMs(cfg.short.charSpeed,  detectedBpm), parseBeatMs(cfg.short.startDelay,  detectedBpm), longType.done);
+
+  // dateReady resets when activeTab changes so dateType retypes the new event date.
+  // Kept separate from shortType.done so the hook deps array stays size-1 ([trigger]).
+  const [dateReady, setDateReady] = React.useState(false);
+  useEffect(() => {
+    setDateReady(false);                                   // reset: trigger = false
+    const t = setTimeout(() => setDateReady(shortType.done), 30); // then restore
+    return () => clearTimeout(t);
+  }, [activeTab, shortType.done]);
+
+  const dateType  = useTypewriter(eventDateFormatted,   parseBeatMs(cfg.date.charSpeed,   detectedBpm), parseBeatMs(cfg.date.startDelay,   detectedBpm), dateReady);
 
   useEffect(() => {
     if (isButtonInView && !shortType.done) {
@@ -283,24 +303,6 @@ export function HeroSection({
       onRegisterPause?.("hero-section", false);
     };
   }, [isButtonInView, shortType.done, onRegisterPause]);
-
-  const events = settings.events || [];
-  const activeEvent = events[activeTab] || events[0] || {
-    title: "Akad Nikah",
-    startTime: "08:00",
-    endTime: "09:00",
-    date: new Date(),
-  };
-
-  const bgImage =
-    settings.galleries?.[0]?.imageUrl ||
-    "https://uleman.villapuncak.store/images/sample/fdbf49cbf3214553286e0d106d7740d6.jpg";
-
-  const eventDateObj = new Date(activeEvent.date);
-  const eventMonthYear = eventDateObj
-    .toLocaleDateString("id-ID", { month: "long", year: "numeric" })
-    .toUpperCase();
-  const indonesianDays = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
 
   // 25 days provides ample scrolling distance for a premium rolling experience
   const dayWheel = Array.from({ length: 25 }, (_, i) => {
@@ -460,7 +462,7 @@ export function HeroSection({
   const handleRememberMe = () => {
     toast.success("Pengingat berhasil diaktifkan!", {
       icon: <Bell className="h-4 w-4 text-primary fill-primary" />,
-      description: `Acara: ${activeEvent.title} - ${eventMonthYear}`,
+      description: `Acara: ${activeEvent.title} - ${eventDateFormatted}`,
     });
   };
 
@@ -529,7 +531,10 @@ export function HeroSection({
             variants={itemVariants}
             className="text-xl uppercase font-extrabold tracking-widest text-foreground block"
           >
-            {eventMonthYear}
+            {dateType.displayed}
+            {!dateType.done && (
+              <span className="inline-block w-[2px] h-[1em] bg-foreground align-middle ml-0.5 animate-pulse" />
+            )}
           </motion.h3>
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col gap-4">
@@ -744,4 +749,4 @@ export function HeroSection({
       </motion.div>
     </section>
   );
-}
+});

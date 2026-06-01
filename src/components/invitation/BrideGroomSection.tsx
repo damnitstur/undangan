@@ -5,6 +5,8 @@ import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import { Users } from "lucide-react";
 import { motion, useInView } from "motion/react";
+import animConfig from "@/data/animation-config.json";
+import { parseBeatMs } from "@/lib/beat-utils";
 
 interface GalleryImageProps {
   src: string;
@@ -72,8 +74,7 @@ interface BrideGroomSectionProps {
   invitation: any;
   onRegisterPause?: (id: string, isPaused: boolean) => void;
   isPlaying?: boolean;
-  beatCount?: number;
-  detectedBpmRef?: React.RefObject<number>;
+  detectedBpm?: number;
 }
 
 function useTypewriter(text: string, speed = 75, startDelay = 80, trigger = false) {
@@ -110,7 +111,7 @@ function Cursor() {
   );
 }
 
-export function BrideGroomSection({ settings, invitation, onRegisterPause, isPlaying = false, beatCount = 0, detectedBpmRef }: BrideGroomSectionProps) {
+export const BrideGroomSection = React.memo(function BrideGroomSection({ settings, invitation, onRegisterPause, isPlaying = false, detectedBpm = 103.334 }: BrideGroomSectionProps) {
   const bgImage =
     settings.galleries?.[1]?.imageUrl ||
     settings.galleries?.[0]?.imageUrl ||
@@ -141,20 +142,11 @@ export function BrideGroomSection({ settings, invitation, onRegisterPause, isPla
   const sectionRef = useRef<HTMLElement>(null);
   const isInView = useInView(sectionRef, { once: false, amount: 0.15 });
 
-  // ── Sync BPM ref → state on each beat (no ref reads during render) ───────────
-  const [detectedBpm, setDetectedBpm] = useState(103.334);
-  useEffect(() => {
-    if (detectedBpmRef?.current && detectedBpmRef.current > 0) {
-      setDetectedBpm(detectedBpmRef.current);
-    }
-  }, [beatCount]);
-  const beatMs       = (60 / detectedBpm) * 1000;
-  const eighthBeatMs = beatMs / 8;  // 1/8 beat per char
-  const halfBeatMs   = beatMs / 2;  // 1/2 beat inter-phrase delay
+  const cfg = animConfig.sections.brideGroom;
 
-  const headerType = useTypewriter("Bride & Groom", eighthBeatMs, halfBeatMs, isInView);
-  const line1 = useTypewriter("Two Hearts", eighthBeatMs, halfBeatMs, headerType.done);
-  const line2 = useTypewriter("One Journey", eighthBeatMs, halfBeatMs, line1.done);
+  const headerType = useTypewriter("Bride & Groom", parseBeatMs(cfg.header.charSpeed, detectedBpm), parseBeatMs(cfg.header.startDelay, detectedBpm), isInView);
+  const line1 = useTypewriter("Two Hearts", parseBeatMs(cfg.header.charSpeed, detectedBpm), parseBeatMs(cfg.header.startDelay, detectedBpm), headerType.done);
+  const line2 = useTypewriter("One Journey", parseBeatMs(cfg.header.charSpeed, detectedBpm), parseBeatMs(cfg.header.startDelay, detectedBpm), line1.done);
 
   useEffect(() => {
     const shouldPause = (isInView && !headerType.done) || (isInView && !line2.done);
@@ -251,4 +243,4 @@ export function BrideGroomSection({ settings, invitation, onRegisterPause, isPla
       </div>
     </section>
   );
-}
+});

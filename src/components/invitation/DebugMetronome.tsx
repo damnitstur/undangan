@@ -28,7 +28,7 @@ export function DebugMetronome({
 }: DebugMetronomeProps) {
   return (
     <div className="fixed top-1/2 -translate-y-1/2 left-0 z-[99] pointer-events-none shadow-2xl flex flex-col items-start gap-1.5 select-none min-w-1/2 font-mono text-xs">
-      <div className='block bg-white/5 backdrop-blur-sm px-2.5'>
+      <div className="block bg-white/5 backdrop-blur-sm px-2.5">
         {/* Header */}
         <span className="text-green-500 font-bold text-[10px] tracking-widest uppercase">
           DEBUG METRONOME
@@ -81,7 +81,7 @@ export function DebugMetronome({
             </span>
           </div>
 
-          {/* BPM confidence — good ✓ / ok / low / — */}
+          {/* BPM confidence / mode */}
           <div className="flex gap-1.5">
             <span className="text-white/40">conf</span>
             <span ref={bpmConfRef} className="text-yellow-400 tabular-nums">—</span>

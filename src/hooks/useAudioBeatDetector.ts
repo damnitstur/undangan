@@ -4,6 +4,10 @@ import { useState, useEffect, useRef, useCallback } from "react";
 interface UseAudioBeatDetectorProps {
   musicUrl?: string;
   loop?: boolean;
+  /** When > 0: skip auto-detection and use this exact BPM. */
+  manualBpm?: number;
+  /** Seconds from audio start to the first downbeat (phase offset). Default 0. */
+  beatOffset?: number;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -48,6 +52,8 @@ const ONSET_BUFFER_SIZE = ONSET_SAMPLE_RATE * 8; // 8 seconds of data
 export function useAudioBeatDetector({
   musicUrl = "/audio-proxy/untitled.mp3",
   loop = true,
+  manualBpm = 0,
+  beatOffset = 0,
 }: UseAudioBeatDetectorProps = {}) {
   const [beatCount, setBeatCount] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -69,6 +75,12 @@ export function useAudioBeatDetector({
 
   const detectedBpmRef = useRef<number>(0);      // 0 = unknown / not yet detected
   const bpmConfidenceRef = useRef<string>("—");  // "low" | "ok" | "good"
+
+  // Manual override refs — updated via useEffect so RAF always reads latest
+  const manualBpmRef = useRef<number>(manualBpm);
+  const beatOffsetRef = useRef<number>(beatOffset);
+  useEffect(() => { manualBpmRef.current = manualBpm; }, [manualBpm]);
+  useEffect(() => { beatOffsetRef.current = beatOffset; }, [beatOffset]);
 
   // RAF references
   const lastBeatRef = useRef(-1);
@@ -269,8 +281,8 @@ export function useAudioBeatDetector({
         onsets.push(isAudioDataActive ? bassEnergy : 0);
         if (onsets.length > ONSET_BUFFER_SIZE) onsets.shift();
 
-        // ── Re-estimate BPM every 2 seconds (120 frames) ───────────────────
-        if (frameCountRef.current % 120 === 0 && onsets.length >= 64) {
+        // ── Re-estimate BPM every 2 seconds (120 frames) — SKIP in manual mode
+        if (manualBpmRef.current === 0 && frameCountRef.current % 120 === 0 && onsets.length >= 64) {
           const estimated = estimateBpmFromOnsets(onsets, ONSET_SAMPLE_RATE);
           if (estimated !== null && estimated >= 50 && estimated <= 220) {
             detectedBpmRef.current = estimated;
@@ -286,13 +298,22 @@ export function useAudioBeatDetector({
           }
         }
 
+        // In manual mode: always lock detectedBpmRef to the user-supplied value
+        if (manualBpmRef.current > 0) {
+          detectedBpmRef.current = manualBpmRef.current;
+          bpmConfidenceRef.current = "manual";
+        }
+
       }
 
-      // ── Mathematical Beat Tracker (Deterministic, never gets stuck) ──────
+      // ── Mathematical Beat Tracker ─────────────────────────────────────────
       if (audio) {
-        const bpm = detectedBpmRef.current > 0 ? detectedBpmRef.current : 103.334;
+        const isManual = manualBpmRef.current > 0;
+        const bpm = isManual ? manualBpmRef.current
+          : (detectedBpmRef.current > 0 ? detectedBpmRef.current : 103.334);
+        const offset = isManual ? beatOffsetRef.current : 0;
         const spb = 60 / bpm;
-        const currentBeat = Math.floor(audio.currentTime / spb);
+        const currentBeat = Math.floor(Math.max(0, audio.currentTime - offset) / spb);
         if (currentBeat !== lastBeatRef.current) {
           lastBeatRef.current = currentBeat;
           setBeatCount(currentBeat);
@@ -303,15 +324,12 @@ export function useAudioBeatDetector({
       if (bpmRef.current) {
         const bpm = detectedBpmRef.current;
         if (bpm > 0) {
-          bpmRef.current.innerText = `BPM: ${bpm.toFixed(1)}`;
-          if (bpmConfRef.current) {
-            bpmConfRef.current.innerText = bpmConfidenceRef.current;
-          }
+          const label = manualBpmRef.current > 0 ? "(manual)" : bpmConfidenceRef.current;
+          bpmRef.current.innerText = `BPM: ${bpm.toFixed(3)}`;
+          if (bpmConfRef.current) bpmConfRef.current.innerText = label;
         } else {
           bpmRef.current.innerText = "BPM: detecting…";
-          if (bpmConfRef.current) {
-            bpmConfRef.current.innerText = "—";
-          }
+          if (bpmConfRef.current) bpmConfRef.current.innerText = "—";
         }
       }
 
