@@ -1,3 +1,5 @@
+import type { RefObject } from "react";
+
 /**
  * Beat subdivision parser.
  *
@@ -140,4 +142,31 @@ export function secondsToBeatIndex(
 ): number {
   const secondsPerBeat = 60 / bpm;
   return Math.max(0, Math.floor((currentTime - beatOffset) / secondsPerBeat));
+}
+
+/**
+ * Compute float beats elapsed since a section entered view, derived directly
+ * from audio.currentTime. This is the preferred precision source for per-card
+ * slide-in timing — immune to BPM detection drift because the anchor is an
+ * absolute audio position, not a beat index.
+ *
+ * Returns 0 if either value is non-finite (safe fallback).
+ *
+ * Usage:
+ *   const beatsDiff = audioBeatsDiff(audioTimeRef, sectionEntryAudioTime, detectedBpm);
+ *   const cardVisible = (slideInBeat: number) => isSectionInView && beatsDiff >= slideInBeat;
+ */
+export function audioBeatsDiff(
+  audioTimeRef: RefObject<number>,
+  sectionEntryAudioTime: number,
+  bpm: number,
+): number {
+  const spb = 60 / bpm;
+  if (
+    !Number.isFinite(audioTimeRef.current) ||
+    !Number.isFinite(sectionEntryAudioTime)
+  ) {
+    return 0;
+  }
+  return Math.max(0, (audioTimeRef.current - sectionEntryAudioTime) / spb);
 }

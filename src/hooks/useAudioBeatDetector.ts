@@ -87,6 +87,12 @@ export function useAudioBeatDetector({
   const rafRef = useRef<number | null>(null);
   const frameCountRef = useRef(0);
 
+  // Sub-beat float precision refs — updated every RAF, never trigger re-renders.
+  // beatFloatRef: float beat position (e.g. 4.73). For debug / global beat display.
+  // audioTimeRef: raw audio.currentTime. Use as anchor for section-relative timing.
+  const beatFloatRef = useRef<number>(0);
+  const audioTimeRef = useRef<number>(0);
+
   // Helper to create Audio element with graceful CORS fallback
   const createAudio = useCallback((url: string, loopSetting: boolean) => {
     const audio = new Audio(url);
@@ -331,6 +337,10 @@ export function useAudioBeatDetector({
           lastBeatRef.current = currentBeat;
           setBeatCount(currentBeat);
         }
+
+        // Sub-beat float precision — write every RAF, no setState, no re-render
+        beatFloatRef.current = Math.max(0, (audio.currentTime - offset) / spb);
+        audioTimeRef.current = audio.currentTime;
       }
 
       // ── BPM display ────────────────────────────────────────────────────────
@@ -420,5 +430,8 @@ export function useAudioBeatDetector({
     setupAudioAnalysis,
     resumeAudioContext,
     loadProgress,
+    // Sub-beat precision refs (read-only from consumers, updated every RAF)
+    beatFloatRef,
+    audioTimeRef,
   };
 }

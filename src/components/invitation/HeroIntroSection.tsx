@@ -6,7 +6,8 @@ import { motion, useInView } from "motion/react";
 import Image from "next/image";
 import animConfig from "@/data/animation-config.json";
 import staticText from "@/data/static-content.json";
-import { parseBeatMs, parseBeat, getBeatPosition } from "@/lib/beat-utils";
+import { parseBeatMs, parseBeat, getBeatPosition, audioBeatsDiff } from "@/lib/beat-utils";
+import type { RefObject } from "react";
 
 interface HeroIntroSectionProps {
   settings: any;
@@ -16,6 +17,8 @@ interface HeroIntroSectionProps {
   detectedBpm?: number;
   isAutoScrolling?: boolean;
   resetKey?: number;
+  /** Sub-beat precision anchor. Optional — falls back to integer beatCount diff. */
+  audioTimeRef?: RefObject<number>;
 }
 
 function useTypewriter(text: string, speed = 75, startDelay = 80, trigger = false, isPaused = false) {
@@ -67,6 +70,7 @@ export const HeroIntroSection = React.memo(function HeroIntroSection({
   detectedBpm = 103.334,
   isAutoScrolling = false,
   resetKey = 0,
+  audioTimeRef,
 }: HeroIntroSectionProps) {
   const bgImage =
     settings.galleries?.[0]?.imageUrl ||
@@ -102,9 +106,21 @@ export const HeroIntroSection = React.memo(function HeroIntroSection({
   // musicPaused: music WAS playing at some point, and is now stopped → freeze animations
   const musicPaused = hasEverPlayedRef.current && !isPlaying;
 
-  const canAnimate = isInView
-    && loopPhase !== "resetting"
-    && (isPlaying || !hasEverPlayedRef.current); // gate: don't animate before music actually plays
+  // canAnimate is a LATCH:
+  // - SET when: in view + not resetting + (music playing OR music never started)
+  // - RESET only when: out of view OR section resetting
+  // - Music pause does NOT reset it — prevents typewriter from clearing on pause
+  const [canAnimate, setCanAnimate] = useState(false);
+  useEffect(() => {
+    if (isInView && loopPhase !== "resetting" && (isPlaying || !hasEverPlayedRef.current)) {
+      setCanAnimate(true);
+    }
+  }, [isInView, loopPhase, isPlaying]);
+  useEffect(() => {
+    if (!isInView || loopPhase === "resetting") {
+      setCanAnimate(false);
+    }
+  }, [isInView, loopPhase]);
   const label = useTypewriter(
     heroText.label,
     parseBeatMs(cfg.label.charSpeed, detectedBpm),
@@ -129,12 +145,17 @@ export const HeroIntroSection = React.memo(function HeroIntroSection({
   }, [isInView]);
   const showBottomBeatRef = useRef<number | null>(null);
   const [localBeat, setLocalBeat] = useState(0);
+  // showBottomAudioTimeRef: audio.currentTime snapshot when bottom words started showing.
+  // Used as anchor for audioBeatsDiff (sub-beat precision).
+  const showBottomAudioTimeRef = useRef<number>(0);
   useEffect(() => {
     if (showBottom && showBottomBeatRef.current === null) {
       showBottomBeatRef.current = beatCount;
+      showBottomAudioTimeRef.current = audioTimeRef?.current ?? 0; // capture audioTime anchor
     }
     if (!showBottom) {
       showBottomBeatRef.current = null;
+      showBottomAudioTimeRef.current = 0;
       setLocalBeat(0);
     }
   }, [showBottom]);
@@ -155,11 +176,19 @@ export const HeroIntroSection = React.memo(function HeroIntroSection({
     }, intervalMs);
     return () => clearInterval(timer);
   }, [showBottom, isPlaying]);
+  // displayedBeatsDiff: float beats since bottom words started.
+  // Prefer audioBeatsDiff (reads audioTimeRef.current at render time) for sub-beat precision.
+  // Falls back to integer localBeat when paused or audioTimeRef unavailable.
+  const displayedBeatsDiff =
+    isPlaying && audioTimeRef && showBottomAudioTimeRef.current > 0
+      ? audioBeatsDiff(audioTimeRef, showBottomAudioTimeRef.current, detectedBpm)
+      : localBeat;
+
   const tagline = useTypewriter(
     heroText.tagline,
     parseBeatMs(cfg.tagline.charSpeed, detectedBpm),
     parseBeatMs(cfg.tagline.startDelay, detectedBpm),
-    localBeat >= parseBeat(cfg.words.begins.beat),
+    displayedBeatsDiff >= parseBeat(cfg.words.begins.beat),
     musicPaused,
   );
   const onAllDoneCalledRef = useRef(false);

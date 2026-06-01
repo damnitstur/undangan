@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState } from "react";
 import { Home, Calendar, MapPin, Image, Mail } from "lucide-react";
 import { cn } from "@/lib/utils";
 import LiquidGlass from "liquid-glass-react";
@@ -9,21 +9,28 @@ interface NavItem {
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   targetId: string;
+  /** Seek the audio to this time (seconds) when navigating. Debug feature. */
+  seekTime: number;
+  label: string;
 }
 
 const navItems: NavItem[] = [
-  { href: "#hero", icon: Home, targetId: "hero" },
-  { href: "#event", icon: Calendar, targetId: "event" },
-  { href: "#acara", icon: MapPin, targetId: "acara" },
-  { href: "#mempelai", icon: Image, targetId: "mempelai" },
-  { href: "#rsvp", icon: Mail, targetId: "rsvp" },
+  { href: "#hero",      icon: Home,     targetId: "hero",     seekTime: 0,     label: "Intro"    },
+  { href: "#event",     icon: Calendar, targetId: "event",    seekTime: 11.61, label: "Hero"     },
+  { href: "#acara",     icon: MapPin,   targetId: "acara",    seekTime: 20.90, label: "Lokasi"   },
+  { href: "#mempelai",  icon: Image,    targetId: "mempelai", seekTime: 27.87, label: "Mempelai" },
+  { href: "#rsvp",      icon: Mail,     targetId: "rsvp",     seekTime: 46.44, label: "RSVP"     },
 ];
 
-
 const NAV_HEIGHT = 64;
-const NAV_BOTTOM = 24;
 
-export function BottomNav({ onNavigate }: { onNavigate?: (targetId: string) => void }) {
+interface BottomNavProps {
+  onNavigate?: (targetId: string) => void;
+  /** Called with the section's seek time (seconds) alongside scroll navigation. */
+  onSeekAudio?: (time: number) => void;
+}
+
+export function BottomNav({ onNavigate, onSeekAudio }: BottomNavProps) {
   const [activeSection, setActiveSection] = useState("hero");
 
   useEffect(() => {
@@ -53,10 +60,15 @@ export function BottomNav({ onNavigate }: { onNavigate?: (targetId: string) => v
     return () => container.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string, targetId: string) => {
+  const handleNavClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    targetId: string,
+    seekTime: number,
+  ) => {
     e.preventDefault();
-    setActiveSection(targetId); // optimistic update for indicator
-    onNavigate?.(targetId);     // parent handles actual scroll (immediate or beat-synced)
+    setActiveSection(targetId); // optimistic update
+    onNavigate?.(targetId);     // scroll to section
+    onSeekAudio?.(seekTime);    // seek music to section start time
   };
 
   return (
@@ -68,7 +80,6 @@ export function BottomNav({ onNavigate }: { onNavigate?: (targetId: string) => v
       style={{ position: 'fixed', top: '93%', left: '50%', zIndex: 50 }}
       className="bg-primary-foreground/10 rounded-[32px]"
     >
-
       <div
         className="flex items-center rounded-[32px] px-1.5"
         style={{ width: "min(90vw, 384px)", height: NAV_HEIGHT }}
@@ -81,7 +92,8 @@ export function BottomNav({ onNavigate }: { onNavigate?: (targetId: string) => v
             <a
               key={item.href}
               href={item.href}
-              onClick={(e) => handleNavClick(e, item.href, item.targetId)}
+              title={`${item.label} · ${item.seekTime.toFixed(2)}s`}
+              onClick={(e) => handleNavClick(e, item.targetId, item.seekTime)}
               className={cn(
                 "flex flex-col items-center justify-center py-2.5 rounded-2xl transition-all duration-300 flex-1 text-center relative cursor-pointer",
                 idx < navItems.length - 1 && "border-r border-white/10"
@@ -105,6 +117,6 @@ export function BottomNav({ onNavigate }: { onNavigate?: (targetId: string) => v
           );
         })}
       </div>
-    </LiquidGlass >
+    </LiquidGlass>
   );
 }

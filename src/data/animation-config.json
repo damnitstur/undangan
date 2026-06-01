@@ -10,10 +10,10 @@
   "scroll": {
     "defaultPauseBeats": 8,
     "perSectionPauseBeats": {
-      "heroIntro": 4,
+      "heroIntro": 16,
       "hero": 16,
-      "location": 8,
-      "brideGroom": 8,
+      "location": 12,
+      "brideGroom": 24,
       "moment": 8,
       "rsvp": 12,
       "wishes": 8
@@ -22,38 +22,53 @@
   "sections": {
     "heroIntro": {
       "label": {
-        "charSpeed": "1/16",
-        "startDelay": "1"
+        "charSpeed": "1/8",
+        "startDelay": "3"
       },
       "name": {
-        "charSpeed": "1/16",
-        "startDelay": "4"
+        "charSpeed": "1/8",
+        "startDelay": "0"
       },
       "tagline": {
-        "charSpeed": "1/32",
+        "charSpeed": "1/64",
         "startDelay": "0"
       },
       "words": {
-        "transitionDuration": "1/1",
+        "transitionDuration": "1/2",
         "a": {
-          "beat": 1,
+          "beat": 4,
           "text": "a"
         },
         "new": {
-          "beat": 2,
+          "beat": 4,
           "text": "new"
         },
         "chapter": {
-          "beat": 3,
+          "beat": 6,
           "text": "chapter"
         },
         "begins": {
-          "beat": 4,
+          "beat": 8,
           "text": "begins"
         }
       }
     },
     "hero": {
+      "overlay": {
+        "duration": "1"
+      },
+      "container": {
+        "stagger": 0.12,
+        "delay": 0.05
+      },
+      "spring": {
+        "stiffness": 70,
+        "damping": 14
+      },
+      "bell": {
+        "stiffness": 380,
+        "damping": 14
+      },
       "button": {
         "charSpeed": "1/8",
         "startDelay": "1/2"
@@ -69,6 +84,52 @@
       "date": {
         "charSpeed": "1/16",
         "startDelay": "0"
+      },
+      "slot": {
+        "spinDuration": 3000,
+        "initialDelay": 350,
+        "switchWaitBeats": 4
+      },
+      "cards": {
+        "tabs": {
+          "slideInBeat": 0
+        },
+        "date": {
+          "slideInBeat": 0
+        },
+        "startTime": {
+          "slideInBeat": 2,
+          "resepsiSlideInBeat": 12
+        },
+        "endTime": {
+          "slideInBeat": 2,
+          "resepsiSlideInBeat": 12
+        },
+        "dayWheel": {
+          "slideInBeat": 2,
+          "resepsiSlideInBeat": 12
+        },
+        "button": {
+          "slideInBeat": 2
+        },
+        "longStory": {
+          "the": {
+            "slideInBeat": 1,
+            "colorChangeBeat": 6
+          },
+          "long": {
+            "slideInBeat": 2,
+            "colorChangeBeat": 9
+          },
+          "story": {
+            "slideInBeat": 4,
+            "colorChangeBeat": 11
+          },
+          "short": {
+            "slideInBeat": 6,
+            "colorChangeBeat": 11
+          }
+        }
       }
     },
     "location": {

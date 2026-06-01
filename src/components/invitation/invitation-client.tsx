@@ -7,7 +7,6 @@ import { AnimatePresence } from "motion/react";
 import staticText from "@/data/static-content.json";
 import animConfig from "@/data/animation-config.json";
 import { useAudioBeatDetector } from "@/hooks/useAudioBeatDetector";
-
 import { WelcomeScreen } from "./WelcomeScreen";
 import { HeroIntroSection } from "./HeroIntroSection";
 import { HeroSection } from "./HeroSection";
@@ -42,12 +41,15 @@ export function InvitationClient({
   const [isOpen, setIsOpen] = useState(false);
   const [rsvp, setRsvp] = useState<any | null>(initialRSVP);
   const [isAutoScrolling, setIsAutoScrolling] = useState(false);
+  // autoScrollStopped: true saat user sengaja kill (Stop), bukan sekadar jeda.
+  // Setelah Stop, Lanjutkan tidak muncul — hanya Dari Awal yang bisa restart.
+  const [autoScrollStopped, setAutoScrollStopped] = useState(false);
   const [sectionResetKey, setSectionResetKey] = useState(0);
   const triggerReset = () => setSectionResetKey(k => k + 1);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
-  const AUDIO_BPM = animConfig.audio.bpm;        // e.g. 103 | 0 = auto
-  const AUDIO_BEAT_OFFSET = animConfig.audio.beatOffset;  // seconds to beat 1
+  const AUDIO_BPM = animConfig.audio.bpm;
+  const AUDIO_BEAT_OFFSET = animConfig.audio.beatOffset;
 
   const {
     beatCount,
@@ -60,8 +62,10 @@ export function InvitationClient({
     initializeAndPlay,
     loadProgress,
     detectedBpmRef,
+    beatFloatRef,
+    audioTimeRef,
   } = useAudioBeatDetector({
-    musicUrl: "/audio-proxy/untitled.mp3",
+    musicUrl: "/audio-proxy/1.mp3",
     loop: settings.music?.[0]?.loop ?? true,
     manualBpm: AUDIO_BPM,
     beatOffset: AUDIO_BEAT_OFFSET,
@@ -122,14 +126,10 @@ export function InvitationClient({
     setActivePauses((prev) => ({ ...prev, [id]: paused }));
   }, []);
 
-  // Nav handler: if auto-scroll is ON, show a toast and do nothing.
-  // User must stop auto-scroll before navigating manually.
+  // Nav handler: stop auto-scroll then scroll to target section
   const handleNavigate = useCallback((targetId: string) => {
     if (isAutoScrolling) {
-      toast.warning("Auto scroll aktif — nonaktifkan dulu", {
-        duration: 2500,
-      });
-      return;
+      setIsAutoScrolling(false); // auto-stop instead of blocking
     }
     const container = wrapperRef.current;
     const el = document.getElementById(targetId);
@@ -138,6 +138,20 @@ export function InvitationClient({
       triggerReset();
     }
   }, [isAutoScrolling]);
+
+  // Audio seek handler: jump music to exact section start time (debug navigation)
+  const handleSeekAudio = useCallback((time: number) => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.currentTime = time;
+    if (!isPlaying) initializeAndPlay();
+    triggerReset();
+  }, [isPlaying]);
+
+  const stopAutoScroll = useCallback(() => {
+    setIsAutoScrolling(false);
+    setAutoScrollStopped(true);
+  }, []);
 
   const restartAutoScroll = useCallback(() => {
     const container = wrapperRef.current;
@@ -150,6 +164,7 @@ export function InvitationClient({
     sectionEntryAudioTimeRef.current = audioRef.current?.currentTime ?? 0;
     setSectionElapsed(0);
     wasPausedRef.current = false;
+    setAutoScrollStopped(false); // clear killed state
     // Restart music too — syncs audio clock with scroll restart
     restartMusic();
     if (!isAutoScrolling) {
@@ -338,6 +353,7 @@ export function InvitationClient({
             detectedBpm={detectedBpm}
             isAutoScrolling={isAutoScrolling}
             resetKey={sectionResetKey}
+            audioTimeRef={audioTimeRef}
           />
 
           <HeroSection
@@ -349,6 +365,7 @@ export function InvitationClient({
             beatCount={beatCount}
             detectedBpm={detectedBpm}
             onRegisterPause={handleRegisterPause}
+            audioTimeRef={audioTimeRef}
           />
           <LocationSection
             settings={settings}
@@ -389,15 +406,20 @@ export function InvitationClient({
 
           <AutoScrollControls
             isAutoScrolling={isAutoScrolling}
+            autoScrollStopped={autoScrollStopped}
             setIsAutoScrolling={setIsAutoScrolling}
+            stopAutoScroll={stopAutoScroll}
             restartAutoScroll={restartAutoScroll}
           />
 
           <MusicButton isPlaying={isPlaying} toggleMusic={toggleMusic} restartMusic={restartMusic} beatCount={beatCount} />
-          <BottomNav onNavigate={handleNavigate} />
+          <BottomNav
+            onNavigate={handleNavigate}
+            onSeekAudio={process.env.NODE_ENV === "development" ? handleSeekAudio : undefined}
+          />
 
           {/* [DEBUG] Beat clock + auto-scroll diagnostics — hapus sebelum production */}
-          {(() => {
+          {/* {(() => {
             const _bpm = animConfig.audio.bpm;
             const _offset = (animConfig.audio as Record<string, unknown>).beatOffset as number ?? 0;
             const _spb = 60 / _bpm;
@@ -434,7 +456,7 @@ export function InvitationClient({
                 <div>need: <b>{_need}</b></div>
               </div>
             );
-          })()}
+          })()} */}
         </div>
       )}
     </>

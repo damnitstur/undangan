@@ -2,17 +2,21 @@
 
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { ChevronDown, Pause, Play, RotateCcw } from "lucide-react";
+import { ChevronDown, Pause, Play, RotateCcw, Square } from "lucide-react";
 
 interface AutoScrollControlsProps {
   isAutoScrolling: boolean;
+  autoScrollStopped: boolean;
   setIsAutoScrolling: (v: boolean) => void;
+  stopAutoScroll: () => void;
   restartAutoScroll: () => void;
 }
 
 export function AutoScrollControls({
   isAutoScrolling,
+  autoScrollStopped,
   setIsAutoScrolling,
+  stopAutoScroll,
   restartAutoScroll,
 }: AutoScrollControlsProps) {
   const [open, setOpen] = useState(false);
@@ -30,22 +34,21 @@ export function AutoScrollControls({
     return () => document.removeEventListener("mousedown", handler);
   }, [open]);
 
-  const handleToggle = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setIsAutoScrolling(!isAutoScrolling);
-    setOpen(false);
-  };
-
-  const handleRestart = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    restartAutoScroll();
-    setOpen(false);
-  };
+  const close = () => setOpen(false);
 
   const handleButtonClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     setOpen((v) => !v);
   };
+
+  // ── Dropdown states ──────────────────────────────────────────────────────
+  // Playing    → Jeda | Stop | Dari Awal
+  // Paused     → Lanjutkan | Stop | Dari Awal
+  // Stopped    → Dari Awal (only — no resume possible)
+
+  const isPlaying = isAutoScrolling;
+  const isPaused = !isAutoScrolling && !autoScrollStopped;
+  const isStopped = autoScrollStopped;
 
   return (
     <div
@@ -54,7 +57,7 @@ export function AutoScrollControls({
       onMouseDown={(e) => e.stopPropagation()}
       onTouchStart={(e) => e.stopPropagation()}
     >
-      {/* Dropdown menu — appears above the button */}
+      {/* Dropdown */}
       <AnimatePresence>
         {open && (
           <motion.div
@@ -65,30 +68,60 @@ export function AutoScrollControls({
             transition={{ duration: 0.18, ease: "easeOut" }}
             className="flex flex-col gap-1 bg-background/95 backdrop-blur-sm border border-border rounded-2xl shadow-xl p-2 min-w-[160px]"
           >
-            {/* Play / Pause */}
-            <button
-              onClick={handleToggle}
-              className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-primary/10 text-sm font-medium text-foreground transition-colors text-left w-full"
-            >
-              {isAutoScrolling ? (
-                <>
-                  <Pause className="h-4 w-4 text-primary shrink-0" />
-                  <span>Jeda Scroll</span>
-                </>
-              ) : (
-                <>
-                  <Play className="h-4 w-4 text-primary shrink-0" />
-                  <span>Lanjutkan</span>
-                </>
-              )}
-            </button>
+            {/* Jeda / Lanjutkan — hidden when stopped */}
+            {!isStopped && (
+              <>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsAutoScrolling(!isAutoScrolling);
+                    close();
+                  }}
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-primary/10 text-sm font-medium text-foreground transition-colors text-left w-full"
+                >
+                  {isPlaying ? (
+                    <>
+                      <Pause className="h-4 w-4 text-primary shrink-0" />
+                      <span>Jeda</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play className="h-4 w-4 text-primary shrink-0" />
+                      <span>Lanjutkan</span>
+                    </>
+                  )}
+                </button>
 
-            {/* Divider */}
-            <div className="h-px bg-border mx-1" />
+                <div className="h-px bg-border mx-1" />
+              </>
+            )}
 
-            {/* Restart */}
+            {/* Stop — hidden when already stopped */}
+            {!isStopped && (
+              <>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    stopAutoScroll();
+                    close();
+                  }}
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-destructive/10 text-sm font-medium text-destructive transition-colors text-left w-full"
+                >
+                  <Square className="h-4 w-4 shrink-0" />
+                  <span>Stop</span>
+                </button>
+
+                <div className="h-px bg-border mx-1" />
+              </>
+            )}
+
+            {/* Dari Awal — always visible */}
             <button
-              onClick={handleRestart}
+              onClick={(e) => {
+                e.stopPropagation();
+                restartAutoScroll();
+                close();
+              }}
               className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-primary/10 text-sm font-medium text-foreground transition-colors text-left w-full"
             >
               <RotateCcw className="h-4 w-4 text-primary shrink-0" />
@@ -101,14 +134,18 @@ export function AutoScrollControls({
       {/* Main button */}
       <button
         onClick={handleButtonClick}
-        aria-label={isAutoScrolling ? "Pause Auto Scroll" : "Play Auto Scroll"}
+        aria-label="Auto scroll controls"
         aria-expanded={open}
         className="h-12 w-12 rounded-full shadow-lg bg-primary-foreground/90 hover:bg-primary-foreground text-primary border border-primary/25 hover:scale-105 active:scale-95 transition-all duration-300 flex items-center justify-center cursor-pointer shrink-0"
       >
-        {isAutoScrolling ? (
+        {isPlaying ? (
           <span className="relative flex h-5 w-5 items-center justify-center">
             <Pause className="h-5 w-5" />
             <span className="absolute -inset-1 rounded-full bg-primary/30 opacity-75 animate-ping -z-10" />
+          </span>
+        ) : isStopped ? (
+          <span className="relative flex h-5 w-5 items-center justify-center">
+            <Square className="h-4 w-4 text-destructive/70" />
           </span>
         ) : (
           <span className="relative flex h-5 w-5 items-center justify-center">

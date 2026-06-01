@@ -11,7 +11,8 @@ import LiquidGlass from "liquid-glass-react";
 import { saveSubscription } from "@/lib/actions/push";
 import { motion, useInView, type Variants } from "motion/react";
 import animConfig from "@/data/animation-config.json";
-import { parseBeatMs } from "@/lib/beat-utils";
+import { parseBeatMs, parseBeat, audioBeatsDiff } from "@/lib/beat-utils";
+import type { RefObject } from "react";
 
 interface HeroSectionProps {
   guest?: any;
@@ -27,6 +28,8 @@ interface HeroSectionProps {
   isPlaying?: boolean;
   beatCount?: number;
   detectedBpm?: number;
+  /** Sub-beat precision anchor from useAudioBeatDetector. Optional — falls back to integer beatCount. */
+  audioTimeRef?: RefObject<number>;
 }
 
 function urlBase64ToUint8Array(base64String: string) {
@@ -42,29 +45,28 @@ function urlBase64ToUint8Array(base64String: string) {
   return outputArray;
 }
 
-const containerVariants: Variants = {
-  hidden: { opacity: 0 },
-  show: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.12,
-      delayChildren: 0.05,
+// Factory functions — defined outside component for clarity but called inside
+// so they pick up live cfg values (cfg comes from static JSON, never changes at runtime)
+function makeContainerVariants(stagger: number, delay: number): Variants {
+  return {
+    hidden: { opacity: 0 },
+    show: {
+      opacity: 1,
+      transition: { staggerChildren: stagger, delayChildren: delay },
     },
-  },
-};
+  };
+}
 
-const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 35 },
-  show: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      type: "spring",
-      stiffness: 70,
-      damping: 14,
+function makeItemVariants(stiffness: number, damping: number): Variants {
+  return {
+    hidden: { opacity: 0, y: 35 },
+    show: {
+      opacity: 1,
+      y: 0,
+      transition: { type: "spring", stiffness, damping },
     },
-  },
-};
+  };
+}
 
 interface RollingTimeProps {
   time: string;
@@ -146,6 +148,7 @@ export const HeroSection = React.memo(function HeroSection({
   isPlaying = false,
   beatCount = 0,
   detectedBpm = 103.334,
+  audioTimeRef,
 }: HeroSectionProps) {
   const [activeTab, setActiveTab] = useState(0); // 0: Akad, 1: Resepsi
   const [pendingTab, setPendingTab] = useState<number | null>(null);
@@ -208,6 +211,11 @@ export const HeroSection = React.memo(function HeroSection({
 
   const effectiveBeat = isPlaying ? beatCount : localBeat;
 
+  // sectionEntryAudioTimeRef: captures audio.currentTime when section first enters view.
+  // Used as the origin for audioBeatsDiff — more stable than integer beatCount anchor
+  // because it's absolute against the audio file, immune to BPM detection drift.
+  const sectionEntryAudioTimeRef = React.useRef<number | null>(null);
+
   const triggerPushSubscription = async (onSuccess: () => void, onError: () => void) => {
     if (!("serviceWorker" in navigator && "PushManager" in window)) {
       toast.error("Perangkat/browser Anda tidak mendukung Notifikasi Push.");
@@ -245,7 +253,7 @@ export const HeroSection = React.memo(function HeroSection({
       );
 
       if (res.success) {
-        toast.success("Pengingat diaktifkan! 🔔");
+        toast.success("Pengingat diaktifkan!");
         onSuccess();
       } else {
         throw new Error(res.error || "Gagal menyimpan subscription.");
@@ -272,6 +280,16 @@ export const HeroSection = React.memo(function HeroSection({
   const isButtonInView = useInView(buttonRef, { once: false, margin: "-20% 0px -20% 0px" });
 
   const cfg = animConfig.sections.hero;
+  const containerVariants = makeContainerVariants(cfg.container.stagger, cfg.container.delay);
+  const itemVariants = makeItemVariants(cfg.spring.stiffness, cfg.spring.damping);
+
+  // beatsDiff: float beats elapsed since section entered view.
+  // Source: audioBeatsDiff (from audio.currentTime) when playing, integer localBeat as fallback.
+  const beatsDiff =
+    isPlaying && audioTimeRef && sectionEntryAudioTimeRef.current !== null
+      ? audioBeatsDiff(audioTimeRef, sectionEntryAudioTimeRef.current, detectedBpm)
+      : localBeat;
+  const cardVisible = (slideInBeat: number) => isSectionInView && beatsDiff >= slideInBeat;
 
   // Event date calculations — must come BEFORE typewriter hooks that reference eventDateFormatted
   const events = settings.events || [];
@@ -293,9 +311,9 @@ export const HeroSection = React.memo(function HeroSection({
   });
   const indonesianDays = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
 
-  const btnType   = useTypewriter("REMEMBER ME",       parseBeatMs(cfg.button.charSpeed, detectedBpm), parseBeatMs(cfg.button.startDelay, detectedBpm), isButtonInView);
-  const longType  = useTypewriter("The Long",           parseBeatMs(cfg.long.charSpeed,   detectedBpm), parseBeatMs(cfg.long.startDelay,   detectedBpm), btnType.done);
-  const shortType = useTypewriter("Story Short",        parseBeatMs(cfg.short.charSpeed,  detectedBpm), parseBeatMs(cfg.short.startDelay,  detectedBpm), longType.done);
+  const btnType = useTypewriter("REMEMBER ME", parseBeatMs(cfg.button.charSpeed, detectedBpm), parseBeatMs(cfg.button.startDelay, detectedBpm), isButtonInView);
+  // longType/shortType removed — "The Long Story Short" is now rendered word-by-word
+  // via beat-gated motion.span (see longStory section below)
 
   // dateReady: triggers dateType when buttonRef enters view, resets on tab change.
   // Tied to isButtonInView so the date types at the SAME time as other elements,
@@ -307,10 +325,17 @@ export const HeroSection = React.memo(function HeroSection({
     return () => clearTimeout(t);
   }, [activeTab, isButtonInView]);
 
-  const dateType  = useTypewriter(eventDateFormatted,   parseBeatMs(cfg.date.charSpeed,   detectedBpm), parseBeatMs(cfg.date.startDelay,   detectedBpm), dateReady);
+  const dateType = useTypewriter(eventDateFormatted, parseBeatMs(cfg.date.charSpeed, detectedBpm), parseBeatMs(cfg.date.startDelay, detectedBpm), dateReady);
+
+  // allWordsDone: true once the last word color-change beat has passed
+  // (replaces shortType.done as the completion signal for onRegisterPause)
+  const allWordsDone = beatsDiff >= Math.max(
+    cfg.cards.longStory.story.colorChangeBeat,
+    cfg.cards.longStory.short.colorChangeBeat,
+  );
 
   useEffect(() => {
-    if (isButtonInView && !shortType.done) {
+    if (isButtonInView && !allWordsDone) {
       onRegisterPause?.("hero-section", true);
     } else {
       onRegisterPause?.("hero-section", false);
@@ -318,7 +343,7 @@ export const HeroSection = React.memo(function HeroSection({
     return () => {
       onRegisterPause?.("hero-section", false);
     };
-  }, [isButtonInView, shortType.done, onRegisterPause]);
+  }, [isButtonInView, allWordsDone, onRegisterPause]);
 
   // 25 days provides ample scrolling distance for a premium rolling experience
   const dayWheel = Array.from({ length: 25 }, (_, i) => {
@@ -384,7 +409,7 @@ export const HeroSection = React.memo(function HeroSection({
     const startScrollTop = 0;
     container.scrollTop = startScrollTop;
 
-    const duration = 3000; // 3.0 seconds allows for an extremely satisfying spin sequence
+    const duration = cfg.slot.spinDuration; // ms — from animation-config.json
     let startTime: number | null = null;
 
     // Cubic-bezier like EaseOutBack easing function to overshoot and bounce settle
@@ -430,7 +455,7 @@ export const HeroSection = React.memo(function HeroSection({
     if (!isSectionInView) return;
     const timer = setTimeout(() => {
       spinSlotMachine();
-    }, 350);
+    }, cfg.slot.initialDelay);
     return () => {
       clearTimeout(timer);
       if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
@@ -451,7 +476,9 @@ export const HeroSection = React.memo(function HeroSection({
   // 2. Start sequence when section enters view
   useEffect(() => {
     if (!isSectionInView || seqPhase !== "idle") return;
-    seqBeatStartRef.current = beatCountRef.current;
+    // Capture audioTime anchor for float-precision beatsDiff (preferred over integer beat)
+    sectionEntryAudioTimeRef.current = audioTimeRef?.current ?? null;
+    seqBeatStartRef.current = effectiveBeat;
     setSeqPhase("akad-spinning");
   }, [isSectionInView, seqPhase]);
 
@@ -459,7 +486,8 @@ export const HeroSection = React.memo(function HeroSection({
   //    spinBeats = beats needed to complete spin (3000ms) + initial delay (350ms)
   useEffect(() => {
     if (seqPhase === "idle" || seqPhase === "done") return;
-    const spinBeats = Math.ceil(3350 * detectedBpm / 60000); // dynamic per BPM
+    const totalMs = cfg.slot.spinDuration + cfg.slot.initialDelay;
+    const spinBeats = Math.ceil(totalMs * detectedBpm / 60000); // dynamic per BPM
     const elapsed = effectiveBeat - seqBeatStartRef.current;
 
     if (seqPhase === "akad-spinning" && elapsed >= spinBeats) {
@@ -467,7 +495,7 @@ export const HeroSection = React.memo(function HeroSection({
       setSeqPhase("waiting-switch");
       return;
     }
-    if (seqPhase === "waiting-switch" && elapsed >= 4) { // wait 1 bar = 4 beats
+    if (seqPhase === "waiting-switch" && elapsed >= cfg.slot.switchWaitBeats) {
       setActiveTab(1);
       seqBeatStartRef.current = effectiveBeat;
       setSeqPhase("resepsi-spinning");
@@ -490,8 +518,8 @@ export const HeroSection = React.memo(function HeroSection({
   // Sama seperti flow RSVP: minta izin notifikasi → daftar SW → subscribe push.
   const handleRememberMe = () => {
     triggerPushSubscription(
-      () => {},  // success toast sudah ditampilkan di dalam triggerPushSubscription
-      () => {}   // error toast sudah ditampilkan di dalam triggerPushSubscription
+      () => { },  // success toast sudah ditampilkan di dalam triggerPushSubscription
+      () => { }   // error toast sudah ditampilkan di dalam triggerPushSubscription
     );
   };
 
@@ -515,19 +543,21 @@ export const HeroSection = React.memo(function HeroSection({
           animate={{
             backgroundColor: isSectionInView ? "rgba(0, 0, 0, 0.55)" : "rgba(0, 0, 0, 1.0)"
           }}
-          transition={{ duration: 0.85, ease: "easeInOut" }}
+          transition={{ duration: parseBeatMs(cfg.overlay.duration, detectedBpm) / 1000, ease: "easeInOut" }}
           className="absolute inset-0"
         />
       </div>
       <div />
       <motion.div
-        variants={containerVariants}
-        initial="hidden"
-        animate={isSectionInView ? "show" : "hidden"}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: isSectionInView ? 1 : 0 }}
+        transition={{ duration: 0.3 }}
         className="w-full flex flex-col items-center gap-4 relative z-10"
       >
         <motion.div
-          variants={itemVariants}
+          initial={{ opacity: 0, y: 35 }}
+          animate={cardVisible(cfg.cards.tabs.slideInBeat) ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }}
+          transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
           className="inline-flex items-center bg-white/15 backdrop-blur-sm rounded-full p-1"
         >
           <button
@@ -537,8 +567,8 @@ export const HeroSection = React.memo(function HeroSection({
               activeTab === 0
                 ? "bg-primary text-foreground font-bold"
                 : pendingTab === 0
-                ? "bg-primary/40 text-foreground/80 font-bold animate-pulse"
-                : "text-foreground/60 hover:text-foreground"
+                  ? "bg-primary/40 text-foreground/80 font-bold animate-pulse"
+                  : "text-foreground/60 hover:text-foreground"
             )}
           >
             <span>Akad</span>
@@ -550,8 +580,8 @@ export const HeroSection = React.memo(function HeroSection({
               activeTab === 1
                 ? "bg-secondary text-secondary-foreground font-bold"
                 : pendingTab === 1
-                ? "bg-secondary/40 text-secondary-foreground/80 font-bold animate-pulse"
-                : "text-foreground/60 hover:text-foreground"
+                  ? "bg-secondary/40 text-secondary-foreground/80 font-bold animate-pulse"
+                  : "text-foreground/60 hover:text-foreground"
             )}
           >
             <span>Resepsi</span>
@@ -562,8 +592,8 @@ export const HeroSection = React.memo(function HeroSection({
         <div className="w-full text-left max-w-md space-y-4">
           <motion.h3
             initial={{ opacity: 0, y: 35 }}
-            animate={isButtonInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }}
-            transition={{ type: "spring", stiffness: 70, damping: 14 }}
+            animate={cardVisible(cfg.cards.date.slideInBeat) ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }}
+            transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
             className="text-xl uppercase font-extrabold tracking-widest text-foreground block"
           >
             {dateType.displayed}
@@ -573,7 +603,17 @@ export const HeroSection = React.memo(function HeroSection({
           </motion.h3>
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col gap-4">
-              <motion.div variants={itemVariants} className="relative w-full h-[130px]">
+              <motion.div
+                initial={{ opacity: 0, y: 35 }}
+                animate={
+                  (activeTab === 0
+                    ? cardVisible(cfg.cards.startTime.slideInBeat)
+                    : cardVisible(cfg.cards.startTime.resepsiSlideInBeat)
+                  ) ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }
+                }
+                transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
+                className="relative w-full h-[130px]"
+              >
                 <div className="w-full h-full">
                   <LiquidGlass
                     cornerRadius={24}
@@ -616,8 +656,17 @@ export const HeroSection = React.memo(function HeroSection({
                 </div>
               </motion.div>
 
-              {/* Card 2: End time */}
-              <motion.div variants={itemVariants} className="relative w-full h-[130px]">
+              <motion.div
+                initial={{ opacity: 0, y: 35 }}
+                animate={
+                  (activeTab === 0
+                    ? cardVisible(cfg.cards.endTime.slideInBeat)
+                    : cardVisible(cfg.cards.endTime.resepsiSlideInBeat)
+                  ) ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }
+                }
+                transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
+                className="relative w-full h-[130px]"
+              >
                 <div className="w-full h-full">
                   <LiquidGlass
                     cornerRadius={24}
@@ -661,8 +710,17 @@ export const HeroSection = React.memo(function HeroSection({
               </motion.div>
             </div>
 
-            {/* Column 2: Day Wheel */}
-            <motion.div variants={itemVariants} className="relative w-full h-[274px]">
+            <motion.div
+              initial={{ opacity: 0, y: 35 }}
+              animate={
+                (activeTab === 0
+                  ? cardVisible(cfg.cards.dayWheel.slideInBeat)
+                  : cardVisible(cfg.cards.dayWheel.resepsiSlideInBeat)
+                ) ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }
+              }
+              transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
+              className="relative w-full h-[274px]"
+            >
               <div className="w-full h-full">
                 <LiquidGlass
                   cornerRadius={24}
@@ -750,7 +808,13 @@ export const HeroSection = React.memo(function HeroSection({
           </div>
         </div>
 
-        <motion.div ref={buttonRef} variants={itemVariants} className="w-full flex justify-center">
+        <motion.div
+          ref={buttonRef}
+          initial={{ opacity: 0, y: 35 }}
+          animate={cardVisible(cfg.cards.button.slideInBeat) ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }}
+          transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
+          className="w-full flex justify-center"
+        >
           <div>
             <Button
               onClick={handleRememberMe}
@@ -758,8 +822,8 @@ export const HeroSection = React.memo(function HeroSection({
             >
               <motion.span
                 initial={{ opacity: 0, scale: 0, rotate: -45 }}
-                animate={isButtonInView ? { opacity: 1, scale: 1, rotate: 0 } : { opacity: 0, scale: 0, rotate: -45 }}
-                transition={{ type: "spring", stiffness: 380, damping: 14 }}
+                animate={cardVisible(cfg.cards.button.slideInBeat) ? { opacity: 1, scale: 1, rotate: 0 } : { opacity: 0, scale: 0, rotate: -45 }}
+                transition={{ type: "spring", stiffness: cfg.bell.stiffness, damping: cfg.bell.damping }}
                 className="inline-flex"
               >
                 <Bell className="h-4 w-4" />
@@ -772,16 +836,45 @@ export const HeroSection = React.memo(function HeroSection({
           </div>
         </motion.div>
 
-        <motion.div variants={itemVariants} className="w-full text-left max-w-md pt-4">
+        {/* "The Long Story Short" — word-by-word beat-gated reveal with color-dim on colorChangeBeat */}
+        <div className="w-full text-left max-w-md pt-4">
           <h1 className="text-6xl font-bold tracking-tighter text-foreground leading-none min-h-[3.75rem]">
-            {longType.displayed}
-            {btnType.done && !longType.done && <Cursor />}
+            {(["the", "long"] as const).map((key) => {
+              const w = cfg.cards.longStory[key];
+              const vis = cardVisible(w.slideInBeat);
+              const dim = vis && beatsDiff >= w.colorChangeBeat;
+              return (
+                <motion.span
+                  key={key}
+                  initial={{ opacity: 0, y: 35 }}
+                  animate={vis ? { opacity: dim ? 0.25 : 1, y: 0 } : { opacity: 0, y: 35 }}
+                  transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
+                  className="inline-block mr-4"
+                >
+                  {key === "the" ? "The" : "Long"}
+                </motion.span>
+              );
+            })}
           </h1>
           <h1 className="text-6xl font-bold tracking-tighter leading-none min-h-[3.75rem]">
-            {shortType.displayed}
-            {longType.done && !shortType.done && <Cursor />}
+            {(["story", "short"] as const).map((key) => {
+              const w = cfg.cards.longStory[key];
+              const vis = cardVisible(w.slideInBeat);
+              const dim = vis && beatsDiff >= w.colorChangeBeat;
+              return (
+                <motion.span
+                  key={key}
+                  initial={{ opacity: 0, y: 35 }}
+                  animate={vis ? { opacity: dim ? 0.25 : 1, y: 0 } : { opacity: 0, y: 35 }}
+                  transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
+                  className="inline-block mr-4"
+                >
+                  {key === "story" ? "Story" : "Short"}
+                </motion.span>
+              );
+            })}
           </h1>
-        </motion.div>
+        </div>
       </motion.div>
     </section>
   );
