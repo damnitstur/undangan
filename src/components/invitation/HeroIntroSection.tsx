@@ -73,13 +73,13 @@ export function HeroIntroSection({
 
   useEffect(() => {
     if (isPlaying && startBeatRef.current === null) {
-      // Audio just started — capture the current beat as the baseline
       startBeatRef.current = beatCount;
     }
     if (!isPlaying) {
-      // Audio stopped — reset so next play gets a fresh 1-bar wait
+      // Reset reference only — don't clear animationReady.
+      // Once unlocked for this session it stays unlocked so
+      // pausing/unpausing music doesn't freeze animations mid-reveal.
       startBeatRef.current = null;
-      setAnimationReady(false);
     }
   }, [isPlaying]);
 
@@ -107,8 +107,9 @@ export function HeroIntroSection({
   const eighthBeatMs = beatMs / 8;   // 1/8 beat — smooth char speed
   const halfBeatMs   = beatMs / 2;   // 1/2 beat delay between phrases
 
-  // The animation trigger: section must be in view AND audio gate must be open
-  const canAnimate = isInView && animationReady;
+  // canAnimate: section in view AND (audio gate open OR music is off).
+  // When music is off, animations start immediately on section enter — no beat gate.
+  const canAnimate = isInView && (animationReady || !isPlaying);
 
   const label = useTypewriter("The wedding of", eighthBeatMs, 0, canAnimate);
   const name = useTypewriter(coupleName, eighthBeatMs, beatMs, label.done);
@@ -130,7 +131,7 @@ export function HeroIntroSection({
 
   useEffect(() => {
     if (showBottom && showBottomBeatRef.current === null) {
-      showBottomBeatRef.current = beatCount; // snapshot beat at reveal start
+      showBottomBeatRef.current = beatCount;
     }
     if (!showBottom) {
       showBottomBeatRef.current = null;
@@ -138,33 +139,43 @@ export function HeroIntroSection({
     }
   }, [showBottom]);
 
+  // Music-on path: advance localBeat whenever beatCount changes
   useEffect(() => {
     if (!showBottom || showBottomBeatRef.current === null) return;
     setLocalBeat(beatCount - showBottomBeatRef.current);
   }, [beatCount, showBottom]);
 
+  // Music-off fallback: advance localBeat via timer (beatCount won't increment)
+  useEffect(() => {
+    if (isPlaying || !showBottom) return; // music path handles it when playing
+    let count = 0;
+    const intervalMs = (60 / detectedBpm) * 1000;
+    const timer = setInterval(() => {
+      count++;
+      setLocalBeat(prev => Math.max(prev, count)); // never go backwards
+      if (count >= 6) clearInterval(timer);
+    }, intervalMs);
+    return () => clearInterval(timer);
+  }, [showBottom, isPlaying]);
+
   // Tagline still typed, but gated on localBeat >= 4 ("begins" already visible)
   const tagline = useTypewriter("a story years in the making", eighthBeatMs, 0, localBeat >= 4);
 
-  // Fire onAllDone once tagline finishes
+  // Fire onAllDone ONCE — never resets, even if user scrolls back up.
+  // Prevents auto-scroll from re-triggering on return visits to this section.
   const onAllDoneCalledRef = useRef(false);
   useEffect(() => {
-    if (tagline.done) {
-      if (!onAllDoneCalledRef.current) {
-        onAllDoneCalledRef.current = true;
-        onAllDone?.();
-      }
+    if (tagline.done && !onAllDoneCalledRef.current) {
+      onAllDoneCalledRef.current = true;
+      onAllDone?.();
     }
-    if (!isInView) {
-      onAllDoneCalledRef.current = false;
-    }
-  }, [tagline.done, isInView]);
+  }, [tagline.done]);
 
   const beatDurationSec = 60 / detectedBpm;
   const halfBeatSec = beatDurationSec / 2; // snappy reveal duration per word
   const wordReveal = (minBeat: number) => ({
     initial: { opacity: 0, y: 28 },
-    animate: (isInView && localBeat >= minBeat) ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 },
+    animate: (localBeat >= minBeat) ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 },
     transition: { duration: halfBeatSec, ease: [0.22, 1, 0.36, 1] as const },
   });
 
@@ -233,7 +244,7 @@ export function HeroIntroSection({
           <h1 className="text-6xl font-bold tracking-tighter text-foreground leading-8 overflow-hidden">
             <motion.span
               initial={{ opacity: 0, y: 28 }}
-              animate={(isInView && localBeat >= 1) ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 }}
+              animate={(localBeat >= 1) ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 }}
               transition={{ duration: halfBeatSec, ease: [0.22, 1, 0.36, 1] as const }}
               className="inline-block mr-3"
             >
@@ -241,7 +252,7 @@ export function HeroIntroSection({
             </motion.span>
             <motion.span
               initial={{ opacity: 0, y: 28 }}
-              animate={(isInView && localBeat >= 2) ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 }}
+              animate={(localBeat >= 2) ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 }}
               transition={{ duration: halfBeatSec, ease: [0.22, 1, 0.36, 1] as const }}
               className="inline-block"
             >

@@ -224,8 +224,10 @@ export function InvitationClient({
       return;
     }
 
-    // Normal interval-based scroll for sections with no pause
-    if (beatCount - lastSnapBeat >= beatsPerSnap) {
+    // Normal interval-based scroll for sections with no registered pause.
+    // Cap at 4 beats max so static sections don't stall for the full beatsPerSnap interval.
+    const noHoldBeats = Math.min(beatsPerSnap, 4);
+    if (beatCount - lastSnapBeat >= noHoldBeats) {
       runSnapping();
       setLastSnapBeat(beatCount);
     }
@@ -318,7 +320,7 @@ export function InvitationClient({
             onRegisterPause={handleRegisterPause}
           />
           <WishesSection guest={guest} settings={settings} invitation={invitation} initialWishes={initialWishes} initialHasMore={initialHasMore} hasRSVP={!!rsvp} isVerified={isVerified} />
-          <InvitationFooter />
+          <InvitationFooter onInView={() => setIsAutoScrolling(false)} />
 
           <AutoScrollControls
             isAutoScrolling={isAutoScrolling}

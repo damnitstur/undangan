@@ -2,12 +2,17 @@
 
 import Link from "next/link";
 import { Heart } from "lucide-react";
-import { useRef } from "react";
+import { useRef, useEffect } from "react";
 import { motion, useInView } from "motion/react";
 
-export function InvitationFooter() {
+export function InvitationFooter({ onInView }: { onInView?: () => void }) {
   const ref = useRef<HTMLElement>(null);
   const isInView = useInView(ref, { once: false, amount: 0.5 });
+
+  useEffect(() => {
+    if (isInView) onInView?.();
+  }, [isInView]);
+
 
   return (
     <footer ref={ref} className="w-full py-16 px-6 flex flex-col items-center gap-3 select-none snap-start snap-always bg-black/90 border-t border-white/5 text-white">

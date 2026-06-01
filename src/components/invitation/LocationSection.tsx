@@ -150,28 +150,22 @@ export function LocationSection({
             transition={{ type: "spring", duration: 0.58, bounce: 0.15, delay: 0.29 }} // 1/2 beat delay
             className="flex justify-center"
           >
-            <motion.div
-              animate={isPlaying ? { scale: [1, 1.03, 1] } : { scale: 1 }}
-              transition={{ duration: 0.45, ease: "easeOut" }}
-              key={isPlaying ? beatCount : "static"}
+            <Button
+              asChild
+              className="font-bold rounded-full bg-primary-foreground text-primary cursor-pointer px-6 py-2.5 h-auto text-xs"
             >
-              <Button
-                asChild
-                className="font-bold rounded-full bg-primary-foreground text-primary cursor-pointer px-6 py-2.5 h-auto text-xs"
+              <a
+                href={venue.mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
               >
-                <a
-                  href={venue.mapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <MapPin className="h-3.5 w-3.5 text-primary fill-none animate-pulse" />
-                  <span>
-                    {btnType.displayed}
-                    {isMapInView && headerType.done && !btnType.done && <Cursor />}
-                  </span>
-                </a>
-              </Button>
-            </motion.div>
+                <MapPin className="h-3.5 w-3.5 text-primary fill-none" />
+                <span>
+                  {btnType.displayed}
+                  {isMapInView && headerType.done && !btnType.done && <Cursor />}
+                </span>
+              </a>
+            </Button>
           </motion.div>
         </div>
       </div>

@@ -113,6 +113,33 @@ export function RSVPSection({
     };
   }, [isInView, headerType.done, onRegisterPause]);
 
+  // ── Gifts section: register 4-beat dwell so content is readable before auto-scroll
+  const giftsEntryBeatRef = useRef<number | null>(null);
+  const [giftsDwelling, setGiftsDwelling] = useState(false);
+
+  useEffect(() => {
+    if (isGiftsInView && giftsEntryBeatRef.current === null) {
+      giftsEntryBeatRef.current = beatCount;
+      setGiftsDwelling(true);
+    }
+    if (!isGiftsInView) {
+      giftsEntryBeatRef.current = null;
+      setGiftsDwelling(false);
+    }
+  }, [isGiftsInView]);
+
+  useEffect(() => {
+    if (!isGiftsInView || giftsEntryBeatRef.current === null || !giftsDwelling) return;
+    if (beatCount - giftsEntryBeatRef.current >= 4) { // 4 beats ≈ 2.3s reading time
+      setGiftsDwelling(false);
+    }
+  }, [beatCount, isGiftsInView, giftsDwelling]);
+
+  useEffect(() => {
+    onRegisterPause?.("gifts-section", giftsDwelling);
+    return () => onRegisterPause?.("gifts-section", false);
+  }, [giftsDwelling, onRegisterPause]);
+
   // Sync state with existing rsvp
   useEffect(() => {
     if (rsvp) {
