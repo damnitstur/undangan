@@ -453,7 +453,7 @@ export const RSVPSection = React.memo(function RSVPSection({
 
       {/* 3. Amplop Digital Gifts Section */}
       {settings.gifts?.length > 0 && (
-        <section ref={giftsRef} className="min-h-svh flex flex-col justify-start items-center py-10 px-6 text-white text-center relative overflow-hidden snap-start snap-always w-full border-t border-white/10">
+        <section id="ampau" ref={giftsRef} className="min-h-svh flex flex-col justify-start items-center py-10 px-6 text-white text-center relative overflow-hidden snap-start snap-always w-full border-t border-white/10">
           {/* Background Image with Dark Overlay */}
           <div className="absolute inset-0 -z-10 select-none overflow-hidden">
             <Image

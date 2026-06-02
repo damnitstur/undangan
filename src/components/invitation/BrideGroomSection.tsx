@@ -1,101 +1,49 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, RefObject } from "react";
 import Image from "next/image";
-import { Users } from "lucide-react";
-import { motion, useInView } from "motion/react";
+import { motion, useInView, AnimatePresence } from "motion/react";
+import { cn } from "@/lib/utils";
 import animConfig from "@/data/animation-config.json";
-import { parseBeatMs } from "@/lib/beat-utils";
-
-interface GalleryImageProps {
-  src: string;
-  alt: string;
-  className?: string;
-}
-
-function GalleryImage({ src, alt, className = "" }: GalleryImageProps) {
-  return (
-    <div className={`relative overflow-hidden rounded-3xl border border-white/10 group cursor-pointer ${className}`}>
-      <Image
-        src={src}
-        alt={alt}
-        fill
-        sizes="(max-width: 768px) 50vw, 33vw"
-        className="object-cover grayscale contrast-[1.15] brightness-90 group-hover:scale-[1.03] group-hover:grayscale-0 transition-all duration-500"
-      />
-    </div>
-  );
-}
-
-interface ProfileCardProps {
-  name: string;
-  photoUrl: string;
-  alt: string;
-  parentLabel: string;
-  fatherName?: string;
-  motherName?: string;
-}
-
-function ProfileCard({
-  name,
-  photoUrl,
-  alt,
-  parentLabel,
-  fatherName,
-  motherName,
-}: ProfileCardProps) {
-  return (
-    <div className="space-y-3">
-      <GalleryImage
-        src={photoUrl}
-        alt={alt}
-        className="w-full aspect-[0.75] shadow-md"
-      />
-      <div className="space-y-0.5 text-left text-white">
-        <h4 className="text-base font-bold font-sans tracking-wide text-white leading-tight">
-          {name}
-        </h4>
-        <p className="text-[10px] text-white/60 font-mono uppercase tracking-wider">
-          {parentLabel}
-        </p>
-        {(fatherName || motherName) && (
-          <p className="text-[10px] text-green-500 font-mono leading-relaxed">
-            {fatherName} &amp; {motherName}
-          </p>
-        )}
-      </div>
-    </div>
-  );
-}
+import { parseBeatMs, audioBeatsDiff } from "@/lib/beat-utils";
 
 interface BrideGroomSectionProps {
   settings: any;
   invitation: any;
   onRegisterPause?: (id: string, isPaused: boolean) => void;
   isPlaying?: boolean;
+  isAutoScrolling?: boolean;
   detectedBpm?: number;
+  audioTimeRef?: RefObject<number>;
+  /** Anchor captured at scroll-start — eliminates scroll-animation delay. */
+  sectionSnapAudioTimeRef?: RefObject<number>;
 }
 
-function useTypewriter(text: string, speed = 75, startDelay = 80, trigger = false) {
+function useTypewriter(
+  text: string,
+  speed = 65,
+  startDelay = 0,
+  trigger = false,
+) {
   const [displayed, setDisplayed] = useState("");
   const [done, setDone] = useState(false);
+  const latchedRef = useRef(false);
 
   useEffect(() => {
     if (!trigger) {
-      setDisplayed("");
-      setDone(false);
+      if (!latchedRef.current) { setDisplayed(""); setDone(false); }
       return;
     }
-    let i = 0;
+    latchedRef.current = true;
+    if (done) return;
+    let i = displayed.length;
+    if (i >= text.length) { setDone(true); return; }
     const timeout = setTimeout(() => {
       const interval = setInterval(() => {
         i++;
         setDisplayed(text.slice(0, i));
-        if (i >= text.length) {
-          clearInterval(interval);
-          setDone(true);
-        }
+        if (i >= text.length) { clearInterval(interval); setDone(true); }
       }, speed);
       return () => clearInterval(interval);
     }, startDelay);
@@ -106,141 +54,289 @@ function useTypewriter(text: string, speed = 75, startDelay = 80, trigger = fals
 }
 
 function Cursor() {
-  return (
-    <span className="inline-block w-[2px] h-[0.85em] bg-current ml-0.5 align-middle animate-pulse opacity-70" />
-  );
+  return <span className="inline-block w-[2px] h-[0.85em] bg-current ml-0.5 align-middle animate-pulse opacity-70" />;
 }
 
-export const BrideGroomSection = React.memo(function BrideGroomSection({ settings, invitation, onRegisterPause, isPlaying = false, detectedBpm = 103.334 }: BrideGroomSectionProps) {
+export const BrideGroomSection = React.memo(function BrideGroomSection({
+  settings,
+  invitation,
+  onRegisterPause,
+  isPlaying = false,
+  isAutoScrolling = false,
+  detectedBpm = 103.334,
+  audioTimeRef,
+  sectionSnapAudioTimeRef,
+}: BrideGroomSectionProps) {
+
   const bgImage =
     settings.galleries?.[1]?.imageUrl ||
     settings.galleries?.[0]?.imageUrl ||
     "https://images.unsplash.com/photo-1519741497674-611481863552?w=1600";
 
-  // Create profiles array completely DRY
-  const profiles = [
-    {
-      id: "groom",
-      name: settings.groom?.name || "Pria Ganteng",
-      photoUrl: settings.groom?.photoUrl || "https://images.unsplash.com/photo-1519741497674-611481863552?w=500",
-      alt: "Groom Portrait",
-      parentLabel: invitation.mempelai.groomParentLabel || "anak pungut dari",
-      fatherName: settings.groom?.fatherName,
-      motherName: settings.groom?.motherName,
-    },
-    {
-      id: "bride",
-      name: settings.bride?.name || "Tipu daya wanita",
-      photoUrl: settings.bride?.photoUrl || "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?w=500",
-      alt: "Bride Portrait",
-      parentLabel: invitation.mempelai.brideParentLabel || "anak kedua dari",
-      fatherName: settings.bride?.fatherName,
-      motherName: settings.bride?.motherName,
-    }
-  ];
-
   const sectionRef = useRef<HTMLElement>(null);
-  const isInView = useInView(sectionRef, { once: false, amount: 0.15 });
+  const isSectionInView = useInView(sectionRef, { once: false, amount: 0.15 });
 
   const cfg = animConfig.sections.brideGroom;
+  const spb = 60 / detectedBpm;
 
-  const headerType = useTypewriter("Bride & Groom", parseBeatMs(cfg.header.charSpeed, detectedBpm), parseBeatMs(cfg.header.startDelay, detectedBpm), isInView);
-  const line1 = useTypewriter("Two Hearts", parseBeatMs(cfg.header.charSpeed, detectedBpm), parseBeatMs(cfg.header.startDelay, detectedBpm), headerType.done);
-  const line2 = useTypewriter("One Journey", parseBeatMs(cfg.header.charSpeed, detectedBpm), parseBeatMs(cfg.header.startDelay, detectedBpm), line1.done);
+  // ── Master clock (same pattern as LocationSection) ──────────────────────
+  const sectionEntryAudioTimeRef = useRef<number | null>(null);
+  const [localBeat, setLocalBeat] = useState(0);
+  const localBeatRef = useRef(0);
+  const localTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    const shouldPause = (isInView && !headerType.done) || (isInView && !line2.done);
-    onRegisterPause?.("bride-groom-section", shouldPause);
-    return () => {
-      onRegisterPause?.("bride-groom-section", false);
-    };
-  }, [isInView, headerType.done, line2.done, onRegisterPause]);
+    if (isSectionInView) {
+      if (sectionEntryAudioTimeRef.current === null) {
+        const snapTime = sectionSnapAudioTimeRef?.current;
+        sectionEntryAudioTimeRef.current =
+          (snapTime !== undefined && snapTime >= 0 ? snapTime : audioTimeRef?.current) ?? null;
+        localBeatRef.current = 0;
+        setLocalBeat(0);
+        if (localTimerRef.current) clearInterval(localTimerRef.current);
+        localTimerRef.current = setInterval(() => {
+          localBeatRef.current++;
+          setLocalBeat(localBeatRef.current);
+        }, spb * 1000);
+      }
+    } else {
+      sectionEntryAudioTimeRef.current = null;
+      if (localTimerRef.current) { clearInterval(localTimerRef.current); localTimerRef.current = null; }
+      localBeatRef.current = 0;
+      setLocalBeat(0);
+    }
+    return () => { if (localTimerRef.current) clearInterval(localTimerRef.current); };
+  }, [isSectionInView]);
+
+  const beatsDiff =
+    isPlaying && audioTimeRef && sectionEntryAudioTimeRef.current !== null
+      ? audioBeatsDiff(audioTimeRef, sectionEntryAudioTimeRef.current, detectedBpm)
+      : localBeat;
+
+  const vis = (beat: number) => isSectionInView && beatsDiff >= beat;
+
+  // ── Typewriters ─────────────────────────────────────────────────────────
+  const charSpeed = parseBeatMs(cfg.header.charSpeed, detectedBpm);
+
+  const groomNameType = useTypewriter(
+    settings.groom?.name || "Nama Mempelai Pria",
+    charSpeed, 0, vis(cfg.beats.groom),
+  );
+  const groomParentsType = useTypewriter(
+    [settings.groom?.fatherName, settings.groom?.motherName].filter(Boolean).join(" & ") || "",
+    charSpeed, 0, groomNameType.done,
+  );
+  const brideNameType = useTypewriter(
+    settings.bride?.name || "Nama Mempelai Wanita",
+    charSpeed, 0, vis(cfg.beats.bride),
+  );
+  const brideParentsType = useTypewriter(
+    [settings.bride?.fatherName, settings.bride?.motherName].filter(Boolean).join(" & ") || "",
+    charSpeed, 0, brideNameType.done,
+  );
+
+  const springCfg = { type: "spring" as const, stiffness: 70, damping: 18 };
+
+  // ── Lyrics overlay (auto-scroll only) ───────────────────────────────────
+  type LyricLine = { text: string; startBeat: number; endBeat: number };
+  const lyricsArr = (cfg as any).lyrics as LyricLine[] | undefined;
+  const activeLyric = isAutoScrolling && isSectionInView && (lyricsArr?.length ?? 0) > 0
+    ? (lyricsArr!.find(l => beatsDiff >= l.startBeat && beatsDiff < l.endBeat) ?? null)
+    : null;
 
   return (
     <section
       ref={sectionRef}
       id="mempelai"
-      className="h-full min-h-svh relative flex flex-col justify-between py-2.5 px-6 text-white overflow-hidden snap-start snap-always w-full"
+      className="h-full min-h-svh relative flex flex-col justify-between py-4 px-6 text-white overflow-hidden snap-start snap-always w-full"
     >
-      {/* Background Image with Dark Overlay */}
+      {/* Background */}
       <div className="absolute inset-0 -z-10 select-none overflow-hidden">
-        <Image
-          src={bgImage}
-          alt="Wedding Backdrop"
-          fill
-          priority
-          sizes="100vw"
-          className="object-cover"
-        />
+        <Image src={bgImage} alt="Wedding Backdrop" fill priority sizes="100vw" className="object-cover" />
         <div className="absolute inset-0 bg-black/75 z-0" />
       </div>
 
-      <div className="w-full max-w-md mx-auto flex-1 flex flex-col py-2.5 gap-6 z-10">
+      {/* ── Lyric overlay (auto-scroll only) ───────────────────────── */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 pointer-events-none w-full px-6 text-center">
+        <AnimatePresence mode="wait">
+          {activeLyric && (
+            <motion.p
+              key={activeLyric.text}
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -14 }}
+              transition={{ duration: 0.32, ease: "easeInOut" }}
+              className="text-white/40 text-3xl font-light capitalize drop-shadow-lg"
+            >
+              {activeLyric.text}
+            </motion.p>
+          )}
+        </AnimatePresence>
+      </div>
 
-        {/* 1. Section Header */}
+      <div className="w-full max-w-md mx-auto flex-1 flex flex-col py-2.5 gap-5 z-10">
+
+        {/* ── 1. Section header ──────────────────────────────────────────── */}
         <motion.div
-          className="flex items-center gap-3 justify-start mt-2"
+          className="flex items-center gap-2 mt-2"
           initial={{ opacity: 0, y: 16 }}
-          animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
+          animate={isSectionInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
           transition={{ duration: 0.5, ease: "easeOut" }}
         >
-          <Users className="h-6 w-6 text-white stroke-[2]" />
-          <h3 className="text-xl font-bold text-white tracking-wide font-sans min-h-[1.75rem] flex items-center">
-            <span>
-              {headerType.displayed}
-              {isInView && !headerType.done && <Cursor />}
-            </span>
+          <h3 className="text-lg font-bold text-white tracking-wide font-sans opacity-60 uppercase text-xs">
+            Bride &amp; Groom
           </h3>
         </motion.div>
 
-        {/* 2. Groom & Bride detailed portraits & bio details */}
-        <div className="grid grid-cols-2 gap-5 w-full">
-          {profiles.map((profile, i) => (
-            <motion.div
-              key={profile.id}
-              initial={{ opacity: 0, y: 28 }}
-              animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 }}
-              transition={{ duration: 0.55, ease: "easeOut", delay: 0.15 + i * 0.1 }}
-            >
-              <ProfileCard
-                name={profile.name}
-                photoUrl={profile.photoUrl}
-                alt={profile.alt}
-                parentLabel={profile.parentLabel}
-                fatherName={profile.fatherName}
-                motherName={profile.motherName}
+        {/* ── 2. Profile cards: groom from left, bride from right ────────── */}
+        <div className="grid grid-cols-2 gap-4 w-full">
+
+          {/* Groom — slides from LEFT */}
+          <motion.div
+            className="flex flex-col gap-2"
+            initial={{ opacity: 0, x: -50 }}
+            animate={vis(cfg.beats.groom) ? { opacity: 1, x: 0 } : { opacity: 0, x: -50 }}
+            transition={springCfg}
+          >
+            {/* Photo */}
+            <div className="relative w-full aspect-[0.75] overflow-hidden rounded-3xl border border-white/10 shadow-md">
+              <Image
+                src={settings.groom?.photoUrl || "https://images.unsplash.com/photo-1519741497674-611481863552?w=500"}
+                alt="Groom"
+                fill
+                sizes="(max-width: 768px) 50vw, 33vw"
+                className="object-cover grayscale contrast-[1.1]"
               />
-            </motion.div>
-          ))}
+            </div>
+            {/* Info */}
+            <div className="space-y-0.5 text-left">
+              <h4 className="text-sm font-bold text-white leading-tight min-h-[1.25rem]">
+                {groomNameType.displayed}
+                {vis(cfg.beats.groom) && !groomNameType.done && <Cursor />}
+              </h4>
+              <p className="text-[10px] text-white/50 font-mono uppercase tracking-wider">
+                {invitation?.mempelai?.groomParentLabel || "putra dari"}
+              </p>
+              {(settings.groom?.fatherName || settings.groom?.motherName) && (
+                <p className="text-[10px] text-primary font-mono leading-relaxed min-h-[1rem]">
+                  {groomParentsType.displayed}
+                  {groomNameType.done && !groomParentsType.done && <Cursor />}
+                </p>
+              )}
+            </div>
+          </motion.div>
+
+          {/* Bride — slides from RIGHT */}
+          <motion.div
+            className="flex flex-col gap-2"
+            initial={{ opacity: 0, x: 50 }}
+            animate={vis(cfg.beats.bride) ? { opacity: 1, x: 0 } : { opacity: 0, x: 50 }}
+            transition={springCfg}
+          >
+            {/* Photo */}
+            <div className="relative w-full aspect-[0.75] overflow-hidden rounded-3xl border border-white/10 shadow-md">
+              <Image
+                src={settings.bride?.photoUrl || "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?w=500"}
+                alt="Bride"
+                fill
+                sizes="(max-width: 768px) 50vw, 33vw"
+                className="object-cover grayscale contrast-[1.1]"
+              />
+            </div>
+            {/* Info */}
+            <div className="space-y-0.5 text-left">
+              <h4 className="text-sm font-bold text-white leading-tight min-h-[1.25rem]">
+                {brideNameType.displayed}
+                {vis(cfg.beats.bride) && !brideNameType.done && <Cursor />}
+              </h4>
+              <p className="text-[10px] text-white/50 font-mono uppercase tracking-wider">
+                {invitation?.mempelai?.brideParentLabel || "putri dari"}
+              </p>
+              {(settings.bride?.fatherName || settings.bride?.motherName) && (
+                <p className="text-[10px] text-primary font-mono leading-relaxed min-h-[1rem]">
+                  {brideParentsType.displayed}
+                  {brideNameType.done && !brideParentsType.done && <Cursor />}
+                </p>
+              )}
+            </div>
+          </motion.div>
         </div>
 
-        {/* 3. Dotted border split couple header */}
+        {/* ── 3. Divider ─────────────────────────────────────────────────── */}
         <motion.div
-          className="flex items-center justify-between gap-4 text-xs font-serif py-1 w-full max-w-xs mx-auto text-white/50"
+          className="flex items-center gap-4 w-full max-w-xs mx-auto"
           initial={{ opacity: 0 }}
-          animate={isInView ? { opacity: 1 } : { opacity: 0 }}
-          transition={{ duration: 0.6, ease: "easeOut", delay: 0.35 }}
+          animate={vis(cfg.beats.bride + 1) ? { opacity: 1 } : { opacity: 0 }}
+          transition={{ duration: 0.58 }}
         >
-          <span className="flex-1 border-b border-dotted border-white/20 h-1"></span>
-          <span className="uppercase tracking-[0.2em] text-[10px] text-white/80 font-bold">
+          <span className="flex-1 border-b border-dotted border-white/20" />
+          <span className="uppercase tracking-[0.2em] text-[9px] text-white/50 font-bold">
             {settings.groom?.nickname || "Pria"} &amp; {settings.bride?.nickname || "Nita"}
           </span>
-          <span className="flex-1 border-b border-dotted border-white/20 h-1"></span>
+          <span className="flex-1 border-b border-dotted border-white/20" />
         </motion.div>
 
-        {/* 4. Typewriter Bottom Text like in Hero */}
-        <div className="w-full text-left pt-2">
-          <h1 className="text-6xl font-bold tracking-tighter text-white leading-none min-h-[3.75rem]">
-            {line1.displayed}
-            {headerType.done && !line1.done && <Cursor />}
-          </h1>
-          <h1 className="text-6xl font-bold tracking-tighter text-primary leading-none min-h-[3.75rem]">
-            {line2.displayed}
-            {line1.done && !line2.done && <Cursor />}
-          </h1>
+        {/* ── 4. "Two Hearts One Journey" — word-by-word reveal ──────────── */}
+        <div className="w-full text-left pt-1 leading-none">
+          <div className="flex flex-col gap-0.5">
+            {/* Row 1: Two Hearts */}
+            <div className="flex items-baseline gap-x-3">
+              {cfg.words.slice(0, 2).map((w) => {
+                const isVisible = vis(w.slideInBeat);
+                const hasColor = beatsDiff >= w.colorBeat;
+                return (
+                  <motion.span
+                    key={w.key}
+                    initial={{ opacity: 0, y: 36 }}
+                    animate={isVisible ? { opacity: 1, y: 0 } : { opacity: 0, y: 36 }}
+                    transition={{ ...springCfg, stiffness: 60, damping: 14 }}
+                    className={cn(
+                      "text-5xl sm:text-6xl font-bold tracking-tighter leading-none inline-block transition-colors duration-700",
+                      hasColor
+                        ? w.colorTarget === "primary" ? "text-primary" : "text-white"
+                        : "text-white/30"
+                    )}
+                  >
+                    {w.text}
+                  </motion.span>
+                );
+              })}
+            </div>
+            {/* Row 2: One Journey */}
+            <div className="flex items-baseline gap-x-3">
+              {cfg.words.slice(2).map((w) => {
+                const isVisible = vis(w.slideInBeat);
+                const hasColor = beatsDiff >= w.colorBeat;
+                return (
+                  <motion.span
+                    key={w.key}
+                    initial={{ opacity: 0, y: 36 }}
+                    animate={isVisible ? { opacity: 1, y: 0 } : { opacity: 0, y: 36 }}
+                    transition={{ ...springCfg, stiffness: 60, damping: 14 }}
+                    className={cn(
+                      "text-5xl sm:text-6xl font-bold tracking-tighter leading-none inline-block transition-colors duration-700",
+                      hasColor
+                        ? w.colorTarget === "primary" ? "text-primary" : "text-white"
+                        : "text-white/30"
+                    )}
+                  >
+                    {w.text}
+                  </motion.span>
+                );
+              })}
+            </div>
+          </div>
         </div>
 
       </div>
+
+      {/* ── Cinematic fade-to-black: starts rel beat 20 → completes at 19:01:00 (beat 76) when MomentSection enters ── */}
+      <motion.div
+        className="absolute inset-0 bg-black z-50 pointer-events-none"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: vis(cfg.beats.fadeOut) ? 1 : 0 }}
+        transition={{ duration: 2.32, ease: [0.4, 0, 0.2, 1] }}
+      />
     </section>
   );
 });

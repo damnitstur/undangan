@@ -188,7 +188,7 @@ export const HeroIntroSection = React.memo(function HeroIntroSection({
     heroText.tagline,
     parseBeatMs(cfg.tagline.charSpeed, detectedBpm),
     parseBeatMs(cfg.tagline.startDelay, detectedBpm),
-    displayedBeatsDiff >= parseBeat(cfg.words.begins.beat),
+    displayedBeatsDiff >= parseBeat(cfg.words.tagline.beat),
     musicPaused,
   );
   const onAllDoneCalledRef = useRef(false);
@@ -221,7 +221,7 @@ export const HeroIntroSection = React.memo(function HeroIntroSection({
   const wordDurationSec = parseBeatMs(cfg.words.transitionDuration, detectedBpm) / 1000;
   const wordReveal = (minBeat: string | number) => ({
     initial: { opacity: 0, y: 28 },
-    animate: (localBeat >= parseBeat(minBeat)) ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 },
+    animate: (displayedBeatsDiff >= parseBeat(minBeat)) ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 },
     transition: { duration: wordDurationSec, ease: [0.22, 1, 0.36, 1] as const },
   });
 
@@ -290,7 +290,7 @@ export const HeroIntroSection = React.memo(function HeroIntroSection({
           <h1 className="text-6xl font-bold tracking-tighter text-foreground leading-none overflow-hidden">
             <motion.span
               initial={{ opacity: 0, y: 28 }}
-              animate={(localBeat >= parseBeat(cfg.words.a.beat)) ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 }}
+              animate={(displayedBeatsDiff >= parseBeat(cfg.words.a.beat)) ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 }}
               transition={{ duration: wordDurationSec, ease: [0.22, 1, 0.36, 1] as const }}
               className="inline-block mr-3"
             >
@@ -298,7 +298,7 @@ export const HeroIntroSection = React.memo(function HeroIntroSection({
             </motion.span>
             <motion.span
               initial={{ opacity: 0, y: 28 }}
-              animate={(localBeat >= parseBeat(cfg.words.new.beat)) ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 }}
+              animate={(displayedBeatsDiff >= parseBeat(cfg.words.new.beat)) ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 }}
               transition={{ duration: wordDurationSec, ease: [0.22, 1, 0.36, 1] as const }}
               className="inline-block"
             >

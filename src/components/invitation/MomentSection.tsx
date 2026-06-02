@@ -1,217 +1,284 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars, react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
+/* eslint-disable @typescript-eslint/no-explicit-any, react-hooks/exhaustive-deps */
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo, RefObject } from "react";
 import Image from "next/image";
 import { Camera } from "lucide-react";
-import { motion, useInView } from "motion/react";
+import { motion, AnimatePresence, useInView } from "motion/react";
 import animConfig from "@/data/animation-config.json";
-import { parseBeatMs } from "@/lib/beat-utils";
+import { parseBeatMs, audioBeatsDiff } from "@/lib/beat-utils";
 
-interface GalleryImageProps {
-  src: string;
-  alt: string;
-  className?: string;
-}
+// ── Transition variants — cycle per photo index ─────────────────────────────
+// Each entry: how the photo slides IN (initial) and OUT (exit)
+const PHOTO_VARIANTS: Array<{
+  initial: Record<string, string | number>;
+  animate: Record<string, string | number>;
+  exit:    Record<string, string | number>;
+}> = [
+  // 0 — slide from right
+  { initial: { x: "100%", opacity: 0 }, animate: { x: 0, opacity: 1 }, exit: { x: "-20%", opacity: 0 } },
+  // 1 — crossfade
+  { initial: { opacity: 0 },            animate: { x: 0, opacity: 1 }, exit: { opacity: 0 } },
+  // 2 — slide from left
+  { initial: { x: "-100%", opacity: 0 }, animate: { x: 0, opacity: 1 }, exit: { x: "20%", opacity: 0 } },
+  // 3 — crossfade
+  { initial: { opacity: 0 },            animate: { x: 0, opacity: 1 }, exit: { opacity: 0 } },
+  // 4 — slide from bottom (dramatic)
+  { initial: { y: "60%", opacity: 0 },  animate: { x: 0, y: 0, opacity: 1 }, exit: { y: "-15%", opacity: 0 } },
+  // 5 — crossfade
+  { initial: { opacity: 0 },            animate: { x: 0, opacity: 1 }, exit: { opacity: 0 } },
+  // 6 — zoom-in (last photo)
+  { initial: { scale: 1.14, opacity: 0 }, animate: { scale: 1, x: 0, opacity: 1 }, exit: { scale: 0.92, opacity: 0 } },
+];
 
-function GalleryImage({ src, alt, className = "" }: GalleryImageProps) {
-  return (
-    <div className={`relative overflow-hidden rounded-3xl border border-white/10 group cursor-pointer ${className}`}>
-      <Image
-        src={src}
-        alt={alt}
-        fill
-        sizes="(max-width: 768px) 50vw, 33vw"
-        className="object-cover grayscale contrast-[1.15] brightness-90 group-hover:scale-[1.03] group-hover:grayscale-0 transition-all duration-500"
-      />
-    </div>
-  );
-}
+const FALLBACK_PHOTOS = [
+  { id: "f1", imageUrl: "https://images.unsplash.com/photo-1519741497674-611481863552?w=800", title: "" },
+  { id: "f2", imageUrl: "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?w=800", title: "" },
+  { id: "f3", imageUrl: "https://images.unsplash.com/photo-1515934751635-c81c6bc9a2d8?w=800", title: "" },
+  { id: "f4", imageUrl: "https://images.unsplash.com/photo-1532712938310-34cb3982ef74?w=800", title: "" },
+  { id: "f5", imageUrl: "https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?w=800", title: "" },
+  { id: "f6", imageUrl: "https://images.unsplash.com/photo-1583939003579-730e3918a45a?w=800", title: "" },
+  { id: "f7", imageUrl: "https://images.unsplash.com/photo-1606216794074-735e91aa2c92?w=800", title: "" },
+];
 
 interface MomentSectionProps {
   settings: any;
   invitation: any;
   onRegisterPause?: (id: string, isPaused: boolean) => void;
   isPlaying?: boolean;
+  isAutoScrolling?: boolean;
   detectedBpm?: number;
-}
-
-function useTypewriter(text: string, speed = 75, startDelay = 80, trigger = false) {
-  const [displayed, setDisplayed] = useState("");
-  const [done, setDone] = useState(false);
-
-  useEffect(() => {
-    if (!trigger) {
-      setDisplayed("");
-      setDone(false);
-      return;
-    }
-    let i = 0;
-    const timeout = setTimeout(() => {
-      const interval = setInterval(() => {
-        i++;
-        setDisplayed(text.slice(0, i));
-        if (i >= text.length) {
-          clearInterval(interval);
-          setDone(true);
-        }
-      }, speed);
-      return () => clearInterval(interval);
-    }, startDelay);
-    return () => clearTimeout(timeout);
-  }, [trigger]);
-
-  return { displayed, done };
+  audioTimeRef?: RefObject<number>;
+  sectionSnapAudioTimeRef?: RefObject<number>;
 }
 
 function Cursor() {
-  return (
-    <span className="inline-block w-[2px] h-[0.85em] bg-current ml-0.5 align-middle animate-pulse opacity-70" />
-  );
+  return <span className="inline-block w-[2px] h-[0.85em] bg-white ml-0.5 align-middle animate-pulse" />;
 }
 
-export const MomentSection = React.memo(function MomentSection({ settings, invitation, onRegisterPause, isPlaying = false, detectedBpm = 103.334 }: MomentSectionProps) {
-  const galleries = settings.galleries || [];
-
-  // Guarantee a minimum of 6 high-fidelity photos by combining database galleries with curated fallbacks
-  const fallbackPhotos = [
-    { id: "p1", imageUrl: "https://images.unsplash.com/photo-1519741497674-611481863552?w=800", title: "Moments 1" },
-    { id: "p2", imageUrl: "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?w=800", title: "Moments 2" },
-    { id: "p3", imageUrl: "https://images.unsplash.com/photo-1515934751635-c81c6bc9a2d8?w=800", title: "Moments 3" },
-    { id: "p4", imageUrl: "https://images.unsplash.com/photo-1532712938310-34cb3982ef74?w=800", title: "Moments 4" },
-    { id: "p5", imageUrl: "https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?w=800", title: "Moments 5" },
-    { id: "p6", imageUrl: "https://images.unsplash.com/photo-1507504038482-76210f5c0f5a?w=800", title: "Moments 6" }
-  ];
-
-  let weddingPhotos = [...galleries];
-  if (weddingPhotos.length < 6) {
-    const needed = 6 - weddingPhotos.length;
-    weddingPhotos = [...weddingPhotos, ...fallbackPhotos.slice(0, needed)];
-  }
-
-  const bgImage =
-    settings.galleries?.[2]?.imageUrl ||
-    settings.galleries?.[0]?.imageUrl ||
-    "https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?w=1600";
-
+export const MomentSection = React.memo(function MomentSection({
+  settings,
+  invitation,
+  onRegisterPause,
+  isPlaying = false,
+  isAutoScrolling = false,
+  detectedBpm = 103.334,
+  audioTimeRef,
+  sectionSnapAudioTimeRef,
+}: MomentSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
-  const isInView = useInView(sectionRef, { once: false, amount: 0.15 });
-
+  const isSectionInView = useInView(sectionRef, { once: false, amount: 0.15 });
   const cfg = animConfig.sections.moment;
-  const headerType = useTypewriter("Our Moments", parseBeatMs(cfg.header.charSpeed, detectedBpm), parseBeatMs(cfg.header.startDelay, detectedBpm), isInView);
+  const spb = 60 / detectedBpm;
+
+  // ── Photos ────────────────────────────────────────────────────────────────
+  const photos = useMemo(() => {
+    const g = (settings.galleries ?? []).filter((p: any) => p?.imageUrl);
+    const filled = g.length >= 7 ? g.slice(0, 7) : [...g, ...FALLBACK_PHOTOS.slice(g.length, 7)];
+    return filled;
+  }, [settings.galleries]);
+
+  const momentPause = (animConfig.scroll.perSectionPauseBeats as Record<string, number>).moment ?? 28;
+  const beatsPerPhoto = Math.max(1, Math.floor(momentPause / photos.length)); // default: 4
+
+  // ── Master clock — same pattern as BrideGroomSection ─────────────────────
+  const sectionEntryAudioTimeRef = useRef<number | null>(null);
+  const [localBeat, setLocalBeat] = useState(0);
+  const localBeatRef = useRef(0);
+  const localTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    if (isInView && !headerType.done) {
-      onRegisterPause?.("moment-section", true);
+    if (isSectionInView) {
+      if (sectionEntryAudioTimeRef.current === null) {
+        const snapTime = sectionSnapAudioTimeRef?.current;
+        sectionEntryAudioTimeRef.current =
+          (snapTime !== undefined && snapTime >= 0 ? snapTime : audioTimeRef?.current) ?? 0;
+        localBeatRef.current = 0;
+        setLocalBeat(0);
+        if (localTimerRef.current) clearInterval(localTimerRef.current);
+        localTimerRef.current = setInterval(() => {
+          localBeatRef.current++;
+          setLocalBeat(localBeatRef.current);
+        }, spb * 1000);
+      }
     } else {
-      onRegisterPause?.("moment-section", false);
+      sectionEntryAudioTimeRef.current = null;
+      if (localTimerRef.current) { clearInterval(localTimerRef.current); localTimerRef.current = null; }
+      localBeatRef.current = 0;
+      setLocalBeat(0);
     }
-    return () => {
-      onRegisterPause?.("moment-section", false);
-    };
-  }, [isInView, headerType.done, onRegisterPause]);
+    return () => { if (localTimerRef.current) clearInterval(localTimerRef.current); };
+  }, [isSectionInView]);
+
+  const beatsDiff =
+    isPlaying && audioTimeRef && sectionEntryAudioTimeRef.current !== null
+      ? audioBeatsDiff(audioTimeRef, sectionEntryAudioTimeRef.current, detectedBpm)
+      : localBeat;
+
+  // ── Photo index & Ken Burns progress ──────────────────────────────────────
+  const rawIdx         = Math.floor(beatsDiff / beatsPerPhoto);
+  const photoIdx       = Math.min(rawIdx, photos.length - 1);
+  const beatWithin     = Math.max(0, beatsDiff - photoIdx * beatsPerPhoto);
+  const photoProgress  = Math.min(beatWithin / beatsPerPhoto, 1); // 0..1
+
+  // Ken Burns: slow scale + subtle horizontal pan per photo
+  const kenScale = 1 + photoProgress * 0.065;
+  const kenX     = (photoIdx % 2 === 0 ? 1 : -1) * photoProgress * 1.8;
+
+  const currentPhoto = photos[photoIdx] as any;
+  const variant      = PHOTO_VARIANTS[photoIdx % PHOTO_VARIANTS.length];
+
+  // ── Header typewriter ─────────────────────────────────────────────────────
+  const [headerText, setHeaderText]       = useState("");
+  const [headerDone, setHeaderDone]       = useState(false);
+  const [headerStarted, setHeaderStarted] = useState(false);
+
+  useEffect(() => {
+    if (beatsDiff >= 0.5 && !headerStarted) setHeaderStarted(true);
+  }, [beatsDiff]);
+
+  useEffect(() => {
+    if (!headerStarted || headerDone) return;
+    const fullText = "Our Moments";
+    const charSpd  = parseBeatMs(cfg.header.charSpeed, detectedBpm);
+    let i = 0;
+    const interval = setInterval(() => {
+      i++;
+      setHeaderText(fullText.slice(0, i));
+      if (i >= fullText.length) { clearInterval(interval); setHeaderDone(true); }
+    }, charSpd);
+    return () => clearInterval(interval);
+  }, [headerStarted]);
+
+  // Pause auto-scroll while header types
+  useEffect(() => {
+    onRegisterPause?.("moment-section", headerStarted && !headerDone);
+    return () => onRegisterPause?.("moment-section", false);
+  }, [headerStarted, headerDone]);
+
+  // ── Lyrics overlay (auto-scroll only) ───────────────────────────────────
+  type LyricLine = { text: string; startBeat: number; endBeat: number };
+  const lyricsArr = (cfg as any).lyrics as LyricLine[] | undefined;
+  const activeLyric = isAutoScrolling && isSectionInView && (lyricsArr?.length ?? 0) > 0
+    ? (lyricsArr!.find(l => beatsDiff >= l.startBeat && beatsDiff < l.endBeat) ?? null)
+    : null;
 
   return (
     <section
       ref={sectionRef}
       id="moment"
-      className="h-full min-h-svh relative flex flex-col justify-start py-4 px-6 text-white overflow-hidden snap-start snap-always w-full"
+      className="h-full min-h-svh relative flex flex-col justify-between py-10 px-6 text-white overflow-hidden snap-start snap-always w-full"
     >
-      {/* Background Image with Dark Overlay */}
-      <div className="absolute inset-0 -z-10 select-none overflow-hidden">
-        <Image
-          src={bgImage}
-          alt="Wedding Backdrop"
-          fill
-          priority
-          sizes="100vw"
-          className="object-cover"
-        />
-        <div className="absolute inset-0 bg-black/80 z-0" />
-      </div>
-
-      <div className="max-w-md mx-auto space-y-8 w-full z-10">
-
-        {/* 1. Section Header */}
-        <motion.div
-          className="flex items-center gap-3 justify-start"
-          initial={{ opacity: 0, y: 16 }}
-          animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
-          transition={{ duration: 0.5, ease: "easeOut" }}
-        >
-          <Camera className="h-6 w-6 text-white stroke-[2]" />
-          <h3 className="text-2xl font-bold text-white tracking-wide font-sans min-h-[2rem] flex items-center">
-            <span>
-              {headerType.displayed}
-              {isInView && !headerType.done && <Cursor />}
-            </span>
-          </h3>
-        </motion.div>
-
-        {/* 2. Custom Mosaic Gallery Layout */}
-        <div className="space-y-4 w-full">
-          {/* Top Mosaic: 3 Photos in 2 Columns */}
-          <div className="grid grid-cols-2 gap-4 w-full h-[320px]">
-            {/* Kolom 1: 2 Landscape Photos Stacked Vertically */}
-            <div className="flex flex-col gap-4 h-full">
-              {weddingPhotos.slice(0, 2).map((pic: any, i: number) => (
-                <motion.div
-                  key={pic.id}
-                  className="flex-1"
-                  initial={{ opacity: 0, x: -30 }}
-                  animate={isInView ? { opacity: 1, x: 0 } : { opacity: 0, x: -30 }}
-                  transition={{ duration: 0.55, ease: "easeOut", delay: 0.2 + i * 0.12 }}
-                >
-                  <GalleryImage
-                    src={pic.imageUrl}
-                    alt={pic.title || "Wedding Gallery"}
-                    className="w-full h-full shadow-md"
-                  />
-                </motion.div>
-              ))}
+      {/* ── Full-screen photo slideshow ───────────────────────────────────── */}
+      <div className="absolute inset-0 z-0 overflow-hidden bg-black">
+        <AnimatePresence mode="sync">
+          <motion.div
+            key={photoIdx}
+            className="absolute inset-0"
+            initial={variant.initial}
+            animate={variant.animate}
+            exit={variant.exit}
+            transition={{ duration: 0.55, ease: [0.4, 0, 0.2, 1] }}
+          >
+            {/* Ken Burns wrapper — scale + pan over photo duration */}
+            <div
+              className="absolute inset-0"
+              style={{
+                transform: `scale(${kenScale}) translateX(${kenX}%)`,
+                transition: `transform ${spb * 0.9}s linear`,
+                willChange: "transform",
+              }}
+            >
+              <Image
+                src={currentPhoto?.imageUrl ?? FALLBACK_PHOTOS[0].imageUrl}
+                alt={currentPhoto?.title || "Wedding Moment"}
+                fill
+                priority={photoIdx === 0}
+                sizes="100vw"
+                className="object-cover"
+              />
             </div>
 
-            {/* Kolom 2: 1 Portrait Photo (Takes full height) */}
-            {weddingPhotos.slice(2, 3).map((pic: any) => (
-              <motion.div
-                key={pic.id}
-                className="h-full"
-                initial={{ opacity: 0, x: 30 }}
-                animate={isInView ? { opacity: 1, x: 0 } : { opacity: 0, x: 30 }}
-                transition={{ duration: 0.55, ease: "easeOut", delay: 0.3 }}
-              >
-                <GalleryImage
-                  src={pic.imageUrl}
-                  alt={pic.title || "Wedding Gallery"}
-                  className="h-full shadow-lg"
-                />
-              </motion.div>
-            ))}
-          </div>
-
-          {/* Bottom Row: Scrollable Images */}
-          <motion.div
-            className="w-full overflow-x-auto pb-2 scrollbar-none snap-x snap-mandatory flex gap-4"
-            style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
-            initial={{ opacity: 0, y: 24 }}
-            animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
-            transition={{ duration: 0.55, ease: "easeOut", delay: 0.4 }}
-          >
-            {weddingPhotos.slice(3).map((pic: any, idx: number) => {
-              const widths = ["w-48", "w-56", "w-52", "w-60"];
-              const cardWidth = pic.aspect || widths[idx % widths.length];
-              return (
-                <GalleryImage
-                  key={pic.id}
-                  src={pic.imageUrl}
-                  alt={pic.title || "Wedding Gallery"}
-                  className={`${cardWidth} h-48 snap-align-start shrink-0 shadow-lg`}
-                />
-              );
-            })}
+            {/* Cinematic vignette — dark top & bottom */}
+            <div className="absolute inset-0 bg-gradient-to-b from-black/65 via-transparent to-black/80 pointer-events-none" />
           </motion.div>
-        </div>
+        </AnimatePresence>
+      </div>
+      {/* ── Lyric overlay — center screen, auto-scroll only ───────────── */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 pointer-events-none w-full px-8 text-center">
+        <AnimatePresence mode="wait">
+          {activeLyric && (
+            <motion.p
+              key={activeLyric.text}
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -14 }}
+              transition={{ duration: 0.32, ease: "easeInOut" }}
+              className="text-white/45 text-3xl font-light capitalize drop-shadow-lg"
+            >
+              {activeLyric.text}
+            </motion.p>
+          )}
+        </AnimatePresence>
+      </div>
 
+      {/* ── Header ───────────────────────────────────────────────────────────── */}
+      <motion.div
+        className="relative z-10 flex items-center gap-2.5"
+        initial={{ opacity: 0, y: -10 }}
+        animate={isSectionInView ? { opacity: 1, y: 0 } : { opacity: 0, y: -10 }}
+        transition={{ duration: 0.5, ease: "easeOut" }}
+      >
+        <Camera className="h-5 w-5 text-white/60 stroke-[2] shrink-0" />
+        <h3 className="text-xl font-bold text-white tracking-wide font-sans">
+          {headerText}
+          {headerStarted && !headerDone && <Cursor />}
+        </h3>
+      </motion.div>
+
+      {/* ── Bottom: photo counter + progress bars ────────────────────────────── */}
+      <div className="relative z-10 space-y-3">
+        {/* Photo number */}
+        <AnimatePresence mode="wait">
+          <motion.p
+            key={photoIdx}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.28, ease: "easeOut" }}
+            className="text-xs font-extrabold tracking-[0.25em] uppercase text-white/40 font-sans select-none"
+          >
+            {String(photoIdx + 1).padStart(2, "0")}&nbsp;/&nbsp;{String(photos.length).padStart(2, "0")}
+          </motion.p>
+        </AnimatePresence>
+
+        {/* Progress bars — one per photo */}
+        <div className="flex items-end gap-1.5">
+          {photos.map((_: any, i: number) => {
+            const isPast    = i < photoIdx;
+            const isCurrent = i === photoIdx;
+            return (
+              <div
+                key={i}
+                className="relative h-[3px] rounded-full overflow-hidden"
+                style={{
+                  width:      isCurrent ? 36 : 8,
+                  background: isPast ? "rgba(255,255,255,0.55)" : "rgba(255,255,255,0.15)",
+                  transition: "width 0.3s ease, background 0.3s ease",
+                }}
+              >
+                {isCurrent && (
+                  <motion.div
+                    className="absolute inset-y-0 left-0 bg-white rounded-full"
+                    initial={{ width: "0%" }}
+                    animate={{ width: `${photoProgress * 100}%` }}
+                    transition={{ duration: 0.08, ease: "linear" }}
+                  />
+                )}
+              </div>
+            );
+          })}
+        </div>
       </div>
     </section>
   );

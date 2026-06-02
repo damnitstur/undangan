@@ -114,7 +114,7 @@ function RollingTime({ time, trigger }: RollingTimeProps) {
 
   useEffect(() => {
     let ticks = 0;
-    const maxTicks = 45; // Perfectly matches the new day wheel duration!
+    const maxTicks = 12; // ~800ms total — settles by beat 2 (6:04:00)
     let timeoutId: NodeJS.Timeout;
 
     const tick = () => {
@@ -122,9 +122,9 @@ function RollingTime({ time, trigger }: RollingTimeProps) {
       if (ticks >= maxTicks) {
         setDisplay(time);
       } else {
-        // Progressive quadratic deceleration delay (starts fast at 30ms, slows down to 180ms)
+        // Progressive quadratic deceleration: fast shuffle → slow settle
         const progress = ticks / maxTicks;
-        const delay = 30 + Math.pow(progress, 2.5) * 150;
+        const delay = 20 + Math.pow(progress, 2.5) * 160;
 
         const randHour = String(Math.floor(Math.random() * 6) + 8).padStart(2, "0");
         const randMin = String(Math.floor(Math.random() * 6) * 10).padStart(2, "0");
@@ -134,7 +134,7 @@ function RollingTime({ time, trigger }: RollingTimeProps) {
       }
     };
 
-    timeoutId = setTimeout(tick, 30);
+    timeoutId = setTimeout(tick, 20);
     return () => clearTimeout(timeoutId);
   }, [time, trigger]);
 
@@ -290,6 +290,10 @@ export const HeroSection = React.memo(function HeroSection({
       ? audioBeatsDiff(audioTimeRef, sectionEntryAudioTimeRef.current, detectedBpm)
       : localBeat;
   const cardVisible = (slideInBeat: number) => isSectionInView && beatsDiff >= slideInBeat;
+
+  // tabOff: beat offset applied to all card visibility thresholds for the resepsi tab.
+  // This makes resepsi animation timing identical to akad but shifted by resepsiOffset beats.
+  const tabOff = activeTab === 0 ? 0 : cfg.cards.resepsiOffset;
 
   // Event date calculations — must come BEFORE typewriter hooks that reference eventDateFormatted
   const events = settings.events || [];
@@ -606,10 +610,8 @@ export const HeroSection = React.memo(function HeroSection({
               <motion.div
                 initial={{ opacity: 0, y: 35 }}
                 animate={
-                  (activeTab === 0
-                    ? cardVisible(cfg.cards.startTime.slideInBeat)
-                    : cardVisible(cfg.cards.startTime.resepsiSlideInBeat)
-                  ) ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }
+                  cardVisible(cfg.cards.startTime.slideInBeat + tabOff)
+                    ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }
                 }
                 transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
                 className="relative w-full h-[130px]"
@@ -659,10 +661,8 @@ export const HeroSection = React.memo(function HeroSection({
               <motion.div
                 initial={{ opacity: 0, y: 35 }}
                 animate={
-                  (activeTab === 0
-                    ? cardVisible(cfg.cards.endTime.slideInBeat)
-                    : cardVisible(cfg.cards.endTime.resepsiSlideInBeat)
-                  ) ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }
+                  cardVisible(cfg.cards.endTime.slideInBeat + tabOff)
+                    ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }
                 }
                 transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
                 className="relative w-full h-[130px]"
@@ -713,10 +713,8 @@ export const HeroSection = React.memo(function HeroSection({
             <motion.div
               initial={{ opacity: 0, y: 35 }}
               animate={
-                (activeTab === 0
-                  ? cardVisible(cfg.cards.dayWheel.slideInBeat)
-                  : cardVisible(cfg.cards.dayWheel.resepsiSlideInBeat)
-                ) ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }
+                cardVisible(cfg.cards.dayWheel.slideInBeat + tabOff)
+                  ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }
               }
               transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
               className="relative w-full h-[274px]"
@@ -836,44 +834,61 @@ export const HeroSection = React.memo(function HeroSection({
           </div>
         </motion.div>
 
-        {/* "The Long Story Short" — word-by-word beat-gated reveal with color-dim on colorChangeBeat */}
+        {/* "The Long Story Short" / "We Chose Each Other" — dual-phase word reveal.
+             Phase 1 (akad):   beatsDiff 0–14 → shows akad words with red color pulse.
+             Phase 2 (resepsi): beatsDiff >= resepsiOffset → shows resepsi words, no color change. */}
         <div className="w-full text-left max-w-md pt-4">
-          <h1 className="text-6xl font-bold tracking-tighter text-foreground leading-none min-h-[3.75rem]">
-            {(["the", "long"] as const).map((key) => {
-              const w = cfg.cards.longStory[key];
-              const vis = cardVisible(w.slideInBeat);
-              const dim = vis && beatsDiff >= w.colorChangeBeat;
-              return (
-                <motion.span
-                  key={key}
-                  initial={{ opacity: 0, y: 35 }}
-                  animate={vis ? { opacity: dim ? 0.25 : 1, y: 0 } : { opacity: 0, y: 35 }}
-                  transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
-                  className="inline-block mr-4"
-                >
-                  {key === "the" ? "The" : "Long"}
-                </motion.span>
-              );
-            })}
-          </h1>
-          <h1 className="text-6xl font-bold tracking-tighter leading-none min-h-[3.75rem]">
-            {(["story", "short"] as const).map((key) => {
-              const w = cfg.cards.longStory[key];
-              const vis = cardVisible(w.slideInBeat);
-              const dim = vis && beatsDiff >= w.colorChangeBeat;
-              return (
-                <motion.span
-                  key={key}
-                  initial={{ opacity: 0, y: 35 }}
-                  animate={vis ? { opacity: dim ? 0.25 : 1, y: 0 } : { opacity: 0, y: 35 }}
-                  transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
-                  className="inline-block mr-4"
-                >
-                  {key === "story" ? "Story" : "Short"}
-                </motion.span>
-              );
-            })}
-          </h1>
+          {(["the", "long"] as const).map((key) => {
+            const w = cfg.cards.longStory[key];
+            const inResepsiPhase = isSectionInView && beatsDiff >= cfg.cards.resepsiOffset;
+            const displayText = inResepsiPhase ? w.resepsiText : w.text;
+            const vis = inResepsiPhase
+              ? cardVisible(w.slideInBeat + cfg.cards.resepsiOffset)
+              : cardVisible(w.slideInBeat);
+            const isRed = !inResepsiPhase && vis
+              && beatsDiff >= w.colorChangeBeat
+              && beatsDiff < w.colorRevertBeat;
+            return (
+              <motion.span
+                key={key}
+                initial={{ opacity: 0, y: 35, color: "#ffffff" }}
+                animate={vis
+                  ? { opacity: 1, y: 0, color: isRed ? "#ef4444" : "#ffffff" }
+                  : { opacity: 0, y: 35, color: "#ffffff" }
+                }
+                transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
+                className="text-6xl font-bold tracking-tighter leading-none inline-block mr-4"
+              >
+                {displayText}
+              </motion.span>
+            );
+          })}
+          <br />
+          {(["story", "short"] as const).map((key) => {
+            const w = cfg.cards.longStory[key];
+            const inResepsiPhase = isSectionInView && beatsDiff >= cfg.cards.resepsiOffset;
+            const displayText = inResepsiPhase ? w.resepsiText : w.text;
+            const vis = inResepsiPhase
+              ? cardVisible(w.slideInBeat + cfg.cards.resepsiOffset)
+              : cardVisible(w.slideInBeat);
+            const isRed = !inResepsiPhase && vis
+              && beatsDiff >= w.colorChangeBeat
+              && beatsDiff < w.colorRevertBeat;
+            return (
+              <motion.span
+                key={key}
+                initial={{ opacity: 0, y: 35, color: "#ffffff" }}
+                animate={vis
+                  ? { opacity: 1, y: 0, color: isRed ? "#ef4444" : "#ffffff" }
+                  : { opacity: 0, y: 35, color: "#ffffff" }
+                }
+                transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
+                className="text-6xl font-bold tracking-tighter leading-none inline-block mr-4"
+              >
+                {displayText}
+              </motion.span>
+            );
+          })}
         </div>
       </motion.div>
     </section>

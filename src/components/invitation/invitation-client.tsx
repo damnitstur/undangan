@@ -105,6 +105,11 @@ export function InvitationClient({
   const [sectionElapsed, setSectionElapsed] = useState(0);
   const [currentSectionIndex, setCurrentSectionIndex] = useState(0);
 
+  // Audio anchor — saved at the moment runSnapping() fires (BEFORE scroll animation).
+  // Passed to sections so they use the "intended" audio position, not the actual
+  // audio position after scroll completes (which is 2-3 beats later).
+  const sectionSnapAudioTimeRef = useRef<number>(0);
+
   // Centralized BPM state — synced once per beat here, passed to all sections as a plain number.
   // Eliminates 6 separate local setDetectedBpm calls (one per section) that each caused a re-render.
   const [detectedBpm, setDetectedBpm] = useState(103.334);
@@ -126,23 +131,59 @@ export function InvitationClient({
     setActivePauses((prev) => ({ ...prev, [id]: paused }));
   }, []);
 
-  // Nav handler: stop auto-scroll then scroll to target section
-  const handleNavigate = useCallback((targetId: string) => {
-    if (isAutoScrolling) {
-      setIsAutoScrolling(false); // auto-stop instead of blocking
+  // Map BottomNav HTML targetId → SECTION_ORDER key
+  const NAV_TARGET_TO_SECTION_KEY: Record<string, string> = {
+    hero:     "heroIntro",
+    event:    "hero",
+    acara:    "location",
+    mempelai: "brideGroom",
+    moment:   "moment",
+    rsvp:     "rsvp",
+    ampau:    "rsvp",
+    wishes:   "wishes",
+  };
+
+  // Nav handler: seek audio + scroll + reset anchors.
+  // If auto-scroll is active → keep it running from the new section.
+  const handleNavigate = useCallback((targetId: string, seekTime = 0) => {
+    // 1. Seek audio to exact section start
+    const audio = audioRef.current;
+    if (audio) {
+      audio.currentTime = seekTime;
+      if (!isPlaying) initializeAndPlay();
     }
+
+    // 2. Scroll to target element
     const container = wrapperRef.current;
     const el = document.getElementById(targetId);
     if (container && el) {
       container.scrollTo({ top: el.offsetTop, behavior: "smooth" });
-      triggerReset();
     }
-  }, [isAutoScrolling]);
+
+    // 3. Reset animation anchors so section animations start fresh
+    sectionSnapAudioTimeRef.current = seekTime;
+    sectionEntryAudioTimeRef.current = seekTime;
+    setSectionElapsed(0);
+    triggerReset();
+
+    if (isAutoScrolling) {
+      // 4a. Continue auto-scroll from the new section
+      const sectionKey = NAV_TARGET_TO_SECTION_KEY[targetId] ?? targetId;
+      const sectionIndex = Math.max(0, (SECTION_ORDER as readonly string[]).indexOf(sectionKey));
+      setCurrentSectionIndex(sectionIndex);
+      setLastSnapBeat(beatCount);         // reset beat counter → full pause cycle starts fresh
+      wasPausedRef.current = false;
+      // isAutoScrolling intentionally left true
+    }
+    // 4b. Not auto-scrolling: just navigate, don't restart auto-scroll
+  }, [isAutoScrolling, isPlaying, beatCount, initializeAndPlay, triggerReset]);
 
   // Audio seek handler: jump music to exact section start time (debug navigation)
   const handleSeekAudio = useCallback((time: number) => {
     const audio = audioRef.current;
     if (!audio) return;
+    // Align snap anchor to the seekTime so sections use the correct beat origin
+    sectionSnapAudioTimeRef.current = time;
     audio.currentTime = time;
     if (!isPlaying) initializeAndPlay();
     triggerReset();
@@ -211,6 +252,10 @@ export function InvitationClient({
 
   // Shared snapped-scroll executor
   const runSnapping = () => {
+    // Capture audio time BEFORE scroll starts — this becomes the animation anchor
+    // for the next section, bypassing the scroll animation delay.
+    sectionSnapAudioTimeRef.current = audioRef.current?.currentTime ?? 0;
+
     const container = wrapperRef.current;
     if (!container) return;
 
@@ -269,6 +314,20 @@ export function InvitationClient({
       setLastSnapBeat(beatCount);
     }
   }, [isPlaying]);
+
+  // Blokir scroll manual (wheel + touchmove) saat auto-scroll aktif.
+  // scrollTo() programmatic tidak trigger event ini, jadi runSnapping() tetap bekerja.
+  useEffect(() => {
+    const container = wrapperRef.current;
+    if (!container || !isAutoScrolling) return;
+    const block = (e: Event) => { e.preventDefault(); e.stopPropagation(); };
+    container.addEventListener("wheel",     block, { passive: false });
+    container.addEventListener("touchmove", block, { passive: false });
+    return () => {
+      container.removeEventListener("wheel",     block);
+      container.removeEventListener("touchmove", block);
+    };
+  }, [isAutoScrolling]);
 
   // Elapsed timer per-section: berbasis audio.currentTime — otomatis freeze saat audio pause
   useEffect(() => {
@@ -371,23 +430,32 @@ export function InvitationClient({
             settings={settings}
             invitation={invitation}
             isPlaying={isPlaying}
+            isAutoScrolling={isAutoScrolling}
             beatCount={beatCount}
             detectedBpm={detectedBpm}
             onRegisterPause={handleRegisterPause}
+            audioTimeRef={audioTimeRef}
+            sectionSnapAudioTimeRef={sectionSnapAudioTimeRef}
           />
           <BrideGroomSection
             settings={settings}
             invitation={invitation}
             isPlaying={isPlaying}
+            isAutoScrolling={isAutoScrolling}
             detectedBpm={detectedBpm}
             onRegisterPause={handleRegisterPause}
+            audioTimeRef={audioTimeRef}
+            sectionSnapAudioTimeRef={sectionSnapAudioTimeRef}
           />
           <MomentSection
             settings={settings}
             invitation={invitation}
             isPlaying={isPlaying}
+            isAutoScrolling={isAutoScrolling}
             detectedBpm={detectedBpm}
             onRegisterPause={handleRegisterPause}
+            audioTimeRef={audioTimeRef}
+            sectionSnapAudioTimeRef={sectionSnapAudioTimeRef}
           />
           <RSVPSection
             guest={guest}

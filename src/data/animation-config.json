@@ -10,13 +10,23 @@
   "scroll": {
     "defaultPauseBeats": 8,
     "perSectionPauseBeats": {
-      "heroIntro": 16,
-      "hero": 16,
-      "location": 12,
-      "brideGroom": 24,
-      "moment": 8,
+      "heroIntro": 6,
+      "hero": 14,
+      "location": 8,
+      "brideGroom": 20,
+      "moment": 28,
       "rsvp": 12,
       "wishes": 8
+    },
+    "sectionSeekTimes": {
+      "hero": 0,
+      "event": 11.61,
+      "acara": 25.54,
+      "mempelai": 30.19,
+      "moment": 41.8,
+      "rsvp": 46.44,
+      "ampau": 58.06,
+      "wishes": 60
     }
   },
   "sections": {
@@ -40,7 +50,7 @@
           "text": "a"
         },
         "new": {
-          "beat": 4,
+          "beat": 4.5,
           "text": "new"
         },
         "chapter": {
@@ -50,6 +60,9 @@
         "begins": {
           "beat": 8,
           "text": "begins"
+        },
+        "tagline": {
+          "beat": 9
         }
       }
     },
@@ -88,9 +101,10 @@
       "slot": {
         "spinDuration": 3000,
         "initialDelay": 350,
-        "switchWaitBeats": 4
+        "switchWaitBeats": 9
       },
       "cards": {
+        "resepsiOffset": 15,
         "tabs": {
           "slideInBeat": 0
         },
@@ -98,36 +112,45 @@
           "slideInBeat": 0
         },
         "startTime": {
-          "slideInBeat": 2,
-          "resepsiSlideInBeat": 12
+          "slideInBeat": 0
         },
         "endTime": {
-          "slideInBeat": 2,
-          "resepsiSlideInBeat": 12
+          "slideInBeat": 0
         },
         "dayWheel": {
-          "slideInBeat": 2,
-          "resepsiSlideInBeat": 12
+          "slideInBeat": 0
         },
         "button": {
-          "slideInBeat": 2
+          "slideInBeat": 0
         },
         "longStory": {
           "the": {
             "slideInBeat": 1,
-            "colorChangeBeat": 6
+            "colorChangeBeat": 7,
+            "colorRevertBeat": 11,
+            "text": "The",
+            "resepsiText": "We"
           },
           "long": {
             "slideInBeat": 2,
-            "colorChangeBeat": 9
+            "colorChangeBeat": 8,
+            "colorRevertBeat": 12,
+            "text": "Long",
+            "resepsiText": "Chose"
           },
           "story": {
             "slideInBeat": 4,
-            "colorChangeBeat": 11
+            "colorChangeBeat": 9,
+            "colorRevertBeat": 13,
+            "text": "Story",
+            "resepsiText": "Each"
           },
           "short": {
             "slideInBeat": 6,
-            "colorChangeBeat": 11
+            "colorChangeBeat": 9,
+            "colorRevertBeat": 13,
+            "text": "Short",
+            "resepsiText": "Other"
           }
         }
       }
@@ -135,28 +158,82 @@
     "location": {
       "header": {
         "charSpeed": "1/8",
-        "startDelay": "1/2"
+        "startDelay": "0"
       },
       "button": {
         "charSpeed": "1/8",
-        "startDelay": "1/2"
+        "startDelay": "0"
       },
       "quote": {
         "charSpeed": "1/32",
-        "startDelay": "1/2"
-      }
+        "startDelay": "0"
+      },
+      "beats": {
+        "header": 0,
+        "map": 1,
+        "quote": 3
+      },
+      "lyrics": [
+        {
+          "text": "she's my everything",
+          "startBeat": 0,
+          "endBeat": 4
+        },
+        {
+          "text": "and all that i know is",
+          "startBeat": 4,
+          "endBeat": 7
+        }
+      ]
     },
     "brideGroom": {
       "header": {
         "charSpeed": "1/8",
-        "startDelay": "1/2"
-      }
+        "startDelay": "0"
+      },
+      "beats": {
+        "groom": 1,
+        "bride": 2,
+        "fadeOut": 13
+      },
+      "words": [
+        {
+          "key": "two",
+          "text": "Two",
+          "slideInBeat": 4,
+          "colorBeat": 8,
+          "colorTarget": "primary"
+        },
+        {
+          "key": "hearts",
+          "text": "Hearts",
+          "slideInBeat": 5,
+          "colorBeat": 9,
+          "colorTarget": "primary"
+        },
+        {
+          "key": "one",
+          "text": "One",
+          "slideInBeat": 6,
+          "colorBeat": 10,
+          "colorTarget": "foreground"
+        },
+        {
+          "key": "journey",
+          "text": "Journey",
+          "slideInBeat": 7,
+          "colorBeat": 11,
+          "colorTarget": "foreground"
+        }
+      ],
+      "lyrics": []
     },
     "moment": {
       "header": {
         "charSpeed": "1/8",
         "startDelay": "1/2"
-      }
+      },
+      "lyrics": []
     },
     "rsvp": {
       "header": {
