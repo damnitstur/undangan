@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, react-hooks/purity, react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
 "use client";
 
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState, useRef, useCallback, memo } from "react";
 import { trackVisit } from "@/lib/actions/analytics";
 import { AnimatePresence } from "motion/react";
 import staticText from "@/data/static-content.json";
@@ -22,6 +22,15 @@ import { BottomNav } from "./BottomNav";
 import { DebugMetronome } from "./DebugMetronome";
 import { toast } from "sonner";
 import { parseBarBeat } from "@/lib/beat-utils";
+
+// Module-level memo wrappers — created once, stable component types.
+// Prevents these components from re-rendering on every InvitationClient
+// state change (timeLeft every 1s, beatCount, etc.)
+const MemoWishesSection = memo(WishesSection);
+const MemoInvitationFooter = memo(InvitationFooter);
+const MemoAutoScrollControls = memo(AutoScrollControls);
+const MemoMusicButton = memo(MusicButton);
+const MemoBottomNav = memo(BottomNav);
 
 export function InvitationClient({
   guest,
@@ -93,9 +102,6 @@ export function InvitationClient({
     if (hasOpened) setIsOpen(true);
   }, []);
 
-  // Countdown timer setup
-  const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
-  const eventDate = settings.events?.[0]?.date ? new Date(settings.events[0].date) : new Date(Date.now() + 864000000);
 
   // Debug: timer per-section — berbasis audio.currentTime agar otomatis freeze saat audio pause
   const sectionEntryAudioTimeRef = useRef<number>(0);
@@ -107,12 +113,11 @@ export function InvitationClient({
   const sectionSnapAudioTimeRef = useRef<number>(0);
 
 
-  // Centralized BPM state — synced once per beat here, passed to all sections as a plain number.
-  // Eliminates 6 separate local setDetectedBpm calls (one per section) that each caused a re-render.
-  const [detectedBpm, setDetectedBpm] = useState(103.334);
-  useEffect(() => {
-    if (detectedBpmRef.current > 0) setDetectedBpm(detectedBpmRef.current);
-  }, [beatCount]);
+  // Stable BPM read — derived from ref instead of state.
+  // Avoids double re-render per beat (beatCount change → setDetectedBpm → second re-render).
+  // detectedBpmRef is updated inside useAudioBeatDetector on every beat; reading it here on render
+  // gives the current value without triggering an extra state update.
+  const detectedBpm = detectedBpmRef.current > 0 ? detectedBpmRef.current : AUDIO_BPM;
 
   // Active pause registry: seksi melapor sedang mengetik teks
   const [activePauses, setActivePauses] = useState<Record<string, boolean>>({});
@@ -247,27 +252,6 @@ export function InvitationClient({
     if (guest && guest.slug) {
       trackVisit(guest.slug, navigator.userAgent);
     }
-
-    const calculateTimeLeft = () => {
-      const difference = +eventDate - +new Date();
-      let timeLeftTemp = { days: 0, hours: 0, minutes: 0, seconds: 0 };
-      if (difference > 0) {
-        timeLeftTemp = {
-          days: Math.floor(difference / (1000 * 60 * 60 * 24)),
-          hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
-          minutes: Math.floor((difference / 1000 / 60) % 60),
-          seconds: Math.floor((difference / 1000) % 60),
-        };
-      }
-      setTimeLeft(timeLeftTemp);
-    };
-
-    const timer = setInterval(calculateTimeLeft, 1000);
-    calculateTimeLeft();
-
-    return () => {
-      clearInterval(timer);
-    };
   }, []);
 
   // Shared snapped-scroll executor
@@ -373,6 +357,11 @@ export function InvitationClient({
     runSnapping();
   }, [isAutoScrolling]);
 
+  const handleFooterInView = useCallback(() => {
+    setIsAutoScrolling(false);
+    setAutoScrollStopped(true); // natural completion = unlock manual scroll
+  }, []);
+
   const handleOpenInvitation = () => {
     if (ENABLE_WELCOME_SCREEN_CACHE) {
       localStorage.setItem("invitation_opened", "1");
@@ -417,7 +406,6 @@ export function InvitationClient({
             guest={guest}
             settings={settings}
             invitation={invitation}
-            timeLeft={timeLeft}
             isPlaying={isPlaying}
             isAutoScrolling={isAutoScrolling}
             beatCount={beatCount}
@@ -475,7 +463,7 @@ export function InvitationClient({
             onRegisterPause={handleRegisterPause}
             onSectionComplete={handleSectionComplete}
           />
-          <WishesSection
+          <MemoWishesSection
             guest={guest}
             settings={settings}
             invitation={invitation}
@@ -486,9 +474,9 @@ export function InvitationClient({
             isAutoScrolling={isAutoScrolling}
             onSectionComplete={handleSectionComplete}
           />
-          <InvitationFooter onInView={() => setIsAutoScrolling(false)} />
+          <MemoInvitationFooter onInView={handleFooterInView} />
 
-          <AutoScrollControls
+          <MemoAutoScrollControls
             isAutoScrolling={isAutoScrolling}
             autoScrollStopped={autoScrollStopped}
             setIsAutoScrolling={setIsAutoScrolling}
@@ -497,8 +485,8 @@ export function InvitationClient({
             showScrollBlocked={showScrollBlocked}
           />
 
-          <MusicButton isPlaying={isPlaying} toggleMusic={toggleMusic} restartMusic={restartMusic} beatCount={beatCount} />
-          <BottomNav
+          <MemoMusicButton isPlaying={isPlaying} toggleMusic={toggleMusic} restartMusic={restartMusic} beatCount={beatCount} />
+          <MemoBottomNav
             onNavigate={handleNavigate}
             isAutoScrolling={isAutoScrolling}
             onSeekAudio={process.env.NODE_ENV === "development" ? handleSeekAudio : undefined}

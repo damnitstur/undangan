@@ -18,12 +18,6 @@ interface HeroSectionProps {
   guest?: any;
   settings: any;
   invitation?: any;
-  timeLeft?: {
-    days: number;
-    hours: number;
-    minutes: number;
-    seconds: number;
-  };
   onRegisterPause?: (id: string, isPaused: boolean) => void;
   onSectionComplete?: () => void;
   isPlaying?: boolean;

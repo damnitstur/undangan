@@ -3,6 +3,7 @@ import "@/index.css";
 import { Providers } from "@/components/providers";
 import { DM_Sans } from "next/font/google";
 import { cn } from "@/lib/utils";
+import { ReactScanMonitor } from "@/components/ReactScanMonitor";
 
 const dmSans = DM_Sans({subsets:['latin'],variable:'--font-sans'});
 
@@ -27,6 +28,7 @@ export default function RootLayout({
   return (
     <html lang="id" className={cn("light font-sans", "font-sans", dmSans.variable)} style={{ colorScheme: "light" }}>
       <body className="min-h-screen bg-background relative text-foreground antialiased">
+        <ReactScanMonitor />
         <Providers>{children}</Providers>
       </body>
     </html>

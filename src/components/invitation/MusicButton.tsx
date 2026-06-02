@@ -81,7 +81,7 @@ export function MusicButton({
           side="top"
           align="end"
           sideOffset={10}
-          className="bg-background/95 backdrop-blur-sm border border-border rounded-2xl shadow-xl p-1.5 min-w-[150px]"
+          className="w-auto bg-background/95 backdrop-blur-sm border border-border rounded-2xl shadow-xl p-1.5 min-w-[150px]"
         >
           {/* Play / Pause */}
           <DropdownMenuItem

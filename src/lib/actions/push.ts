@@ -82,7 +82,7 @@ export async function sendPushNotification(
     return { success: true };
   } catch (error: any) {
     console.error("Failed to send push notification:", error);
-    
+
     // Hapus otomatis token yang sudah mati/expired (Status 404 atau 410)
     if (error.statusCode === 404 || error.statusCode === 410) {
       console.log(`Menghapus push subscription expired dari database: ${subscription.endpoint}`);
@@ -94,7 +94,7 @@ export async function sendPushNotification(
         console.error("Failed to delete expired subscription:", delError);
       }
     }
-    
+
     return { success: false, error: error.message || "Failed to send push" };
   }
 }
@@ -164,7 +164,7 @@ export async function notifyGuestOfReply(guestId: string, replyName: string, mes
     }
 
     const payload = {
-      title: "Ucapan Anda Dibalas! 💬",
+      title: "Ucapan Kamu Dibalas!",
       body: `${replyName}: "${message.substring(0, 50)}${message.length > 50 ? "..." : ""}"`,
       icon: "/favicon.ico",
       badge: "/favicon.ico",

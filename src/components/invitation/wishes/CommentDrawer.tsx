@@ -1,12 +1,17 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import { X, Lock, Loader2 } from "lucide-react";
+import { useState, useRef } from "react";
+import { X, Lock, Loader2, BadgeCheck, Heart } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Heart } from "lucide-react";
 import type { CommentDrawerProps, WishReply } from "./wishes.types";
 import { Avatar } from "./WishesAtoms";
 import { buildReplyTree, toTitleCase, formatTime, QUICK_EMOJIS } from "./wishes.utils";
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetClose,
+} from "@/components/ui/sheet";
 
 // ─── Recursive Reply Node Component ──────────────────────────────────────────
 
@@ -34,7 +39,7 @@ function ReplyNode({ node, depth, coupleHandle, hasRSVP, onReplyClick, parentNam
           <p className="text-xs font-sans leading-relaxed">
             <span className="font-bold text-foreground mr-1.5">{displayName}</span>
             {node.isAdmin && (
-              <span className="text-[8px] font-extrabold bg-foreground/10 text-foreground/50 px-1.5 py-0.5 rounded-full mr-1.5 font-sans">✓</span>
+              <BadgeCheck className="inline-block h-3.5 w-3.5 fill-blue-500 stroke-background mr-1 align-middle -mt-0.5" />
             )}
             <span className="text-foreground/80 break-words">
               {depth > 1 && parentName && (
@@ -96,16 +101,16 @@ export function CommentDrawer({
   isPending,
   isVerified,
 }: CommentDrawerProps) {
+  const [sheetOpen, setSheetOpen] = useState(true);
   const [text, setText] = useState("");
   const [replyingTo, setReplyingTo] = useState<{ id: string; name: string } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    // Lock body scroll when drawer open
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = ""; };
-  }, []);
+  const handleClose = () => {
+    setSheetOpen(false);
+    onClose();
+  };
 
   const handleEmoji = (emoji: string) => {
     setText((prev) => prev + emoji);
@@ -120,16 +125,12 @@ export function CommentDrawer({
   };
 
   return (
-    <>
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 z-[90] bg-black/50 backdrop-blur-sm"
-        onClick={onClose}
-      />
-
-      {/* Drawer */}
-      <div className="fixed bottom-0 left-0 right-0 z-[100] max-w-md mx-auto h-[85vh] bg-background rounded-t-3xl flex flex-col overflow-hidden shadow-2xl animate-in slide-in-from-bottom duration-300">
-
+    <Sheet open={sheetOpen} onOpenChange={(o) => { if (!o) handleClose(); }}>
+      <SheetContent
+        side="bottom"
+        showCloseButton={false}
+        className="h-[85vh] max-w-md mx-auto rounded-t-3xl border-0 bg-background p-0 flex flex-col overflow-hidden shadow-2xl"
+      >
         {/* Drag handle */}
         <div className="flex justify-center pt-3 pb-1 shrink-0">
           <div className="w-10 h-1 rounded-full bg-foreground/20" />
@@ -138,10 +139,12 @@ export function CommentDrawer({
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-3 border-b border-foreground/8 shrink-0">
           <div className="w-8" />
-          <p className="text-sm font-bold text-foreground font-sans">Komentar</p>
-          <button onClick={onClose} className="text-foreground/50 hover:text-foreground cursor-pointer">
-            <X className="h-5 w-5" />
-          </button>
+          <SheetTitle className="text-sm font-bold text-foreground font-sans">Komentar</SheetTitle>
+          <SheetClose asChild>
+            <button className="text-foreground/50 hover:text-foreground cursor-pointer">
+              <X className="h-5 w-5" />
+            </button>
+          </SheetClose>
         </div>
 
         {/* Original post caption */}
@@ -257,7 +260,8 @@ export function CommentDrawer({
           </div>
         </div>
 
-      </div>
-    </>
+      </SheetContent>
+    </Sheet>
   );
 }
+
