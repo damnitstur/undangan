@@ -6,30 +6,30 @@ import Image from "next/image";
 import { Camera } from "lucide-react";
 import { motion, AnimatePresence, useInView } from "motion/react";
 import animConfig from "@/data/animation-config.json";
-import { parseBeatMs, audioBeatsDiff } from "@/lib/beat-utils";
+import { parseBeatMs, audioBeatsDiff, parseBarBeat } from "@/lib/beat-utils";
 
 // ── Transition variants — cycle per photo index ─────────────────────────────
 // Each entry: how the photo slides IN (initial) and OUT (exit)
 const PHOTO_VARIANTS: Array<{
   initial: Record<string, string | number>;
   animate: Record<string, string | number>;
-  exit:    Record<string, string | number>;
+  exit: Record<string, string | number>;
 }> = [
-  // 0 — slide from right
-  { initial: { x: "100%", opacity: 0 }, animate: { x: 0, opacity: 1 }, exit: { x: "-20%", opacity: 0 } },
-  // 1 — crossfade
-  { initial: { opacity: 0 },            animate: { x: 0, opacity: 1 }, exit: { opacity: 0 } },
-  // 2 — slide from left
-  { initial: { x: "-100%", opacity: 0 }, animate: { x: 0, opacity: 1 }, exit: { x: "20%", opacity: 0 } },
-  // 3 — crossfade
-  { initial: { opacity: 0 },            animate: { x: 0, opacity: 1 }, exit: { opacity: 0 } },
-  // 4 — slide from bottom (dramatic)
-  { initial: { y: "60%", opacity: 0 },  animate: { x: 0, y: 0, opacity: 1 }, exit: { y: "-15%", opacity: 0 } },
-  // 5 — crossfade
-  { initial: { opacity: 0 },            animate: { x: 0, opacity: 1 }, exit: { opacity: 0 } },
-  // 6 — zoom-in (last photo)
-  { initial: { scale: 1.14, opacity: 0 }, animate: { scale: 1, x: 0, opacity: 1 }, exit: { scale: 0.92, opacity: 0 } },
-];
+    // 0 — slide from right
+    { initial: { x: "100%", opacity: 0 }, animate: { x: 0, opacity: 1 }, exit: { x: "-20%", opacity: 0 } },
+    // 1 — crossfade
+    { initial: { opacity: 0 }, animate: { x: 0, opacity: 1 }, exit: { opacity: 0 } },
+    // 2 — slide from left
+    { initial: { x: "-100%", opacity: 0 }, animate: { x: 0, opacity: 1 }, exit: { x: "20%", opacity: 0 } },
+    // 3 — crossfade
+    { initial: { opacity: 0 }, animate: { x: 0, opacity: 1 }, exit: { opacity: 0 } },
+    // 4 — slide from bottom (dramatic)
+    { initial: { y: "60%", opacity: 0 }, animate: { x: 0, y: 0, opacity: 1 }, exit: { y: "-15%", opacity: 0 } },
+    // 5 — crossfade
+    { initial: { opacity: 0 }, animate: { x: 0, opacity: 1 }, exit: { opacity: 0 } },
+    // 6 — zoom-in (last photo)
+    { initial: { scale: 1.14, opacity: 0 }, animate: { scale: 1, x: 0, opacity: 1 }, exit: { scale: 0.92, opacity: 0 } },
+  ];
 
 const FALLBACK_PHOTOS = [
   { id: "f1", imageUrl: "https://images.unsplash.com/photo-1519741497674-611481863552?w=800", title: "" },
@@ -45,6 +45,7 @@ interface MomentSectionProps {
   settings: any;
   invitation: any;
   onRegisterPause?: (id: string, isPaused: boolean) => void;
+  onSectionComplete?: () => void;
   isPlaying?: boolean;
   isAutoScrolling?: boolean;
   detectedBpm?: number;
@@ -60,6 +61,7 @@ export const MomentSection = React.memo(function MomentSection({
   settings,
   invitation,
   onRegisterPause,
+  onSectionComplete,
   isPlaying = false,
   isAutoScrolling = false,
   detectedBpm = 103.334,
@@ -68,8 +70,10 @@ export const MomentSection = React.memo(function MomentSection({
 }: MomentSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const isSectionInView = useInView(sectionRef, { once: false, amount: 0.15 });
-  const cfg = animConfig.sections.moment;
+  const cfg = animConfig.sections.moment as any;
   const spb = 60 / detectedBpm;
+  const TS = animConfig.audio.timeSignature[0] as number;
+  const BB = (val: string | number) => parseBarBeat(val, TS);
 
   // ── Photos ────────────────────────────────────────────────────────────────
   const photos = useMemo(() => {
@@ -78,8 +82,10 @@ export const MomentSection = React.memo(function MomentSection({
     return filled;
   }, [settings.galleries]);
 
-  const momentPause = (animConfig.scroll.perSectionPauseBeats as Record<string, number>).moment ?? 28;
-  const beatsPerPhoto = Math.max(1, Math.floor(momentPause / photos.length)); // default: 4
+  // momentPause: total beats for this section — drives beatsPerPhoto rhythm.
+  // Reads from cfg.totalBars (B:B notation) so it stays in sync with the beat clock.
+  const momentPause = BB(cfg.totalBars) ?? 28;
+  const beatsPerPhoto = Math.max(1, Math.floor(momentPause / photos.length));
 
   // ── Master clock — same pattern as BrideGroomSection ─────────────────────
   const sectionEntryAudioTimeRef = useRef<number | null>(null);
@@ -115,32 +121,42 @@ export const MomentSection = React.memo(function MomentSection({
       ? audioBeatsDiff(audioTimeRef, sectionEntryAudioTimeRef.current, detectedBpm)
       : localBeat;
 
-  // ── Photo index & Ken Burns progress ──────────────────────────────────────
-  const rawIdx         = Math.floor(beatsDiff / beatsPerPhoto);
-  const photoIdx       = Math.min(rawIdx, photos.length - 1);
-  const beatWithin     = Math.max(0, beatsDiff - photoIdx * beatsPerPhoto);
-  const photoProgress  = Math.min(beatWithin / beatsPerPhoto, 1); // 0..1
+  // Section-driven completion: call onSectionComplete when totalBars beats have elapsed.
+  const sectionCompletedRef = useRef(false);
+  useEffect(() => {
+    if (!isSectionInView) { sectionCompletedRef.current = false; return; }
+    if (isAutoScrolling && !sectionCompletedRef.current && beatsDiff >= BB(cfg.totalBars)) {
+      sectionCompletedRef.current = true;
+      onSectionComplete?.();
+    }
+  }, [beatsDiff, isSectionInView, isAutoScrolling]);
 
-  // Ken Burns: slow scale + subtle horizontal pan per photo
-  const kenScale = 1 + photoProgress * 0.065;
-  const kenX     = (photoIdx % 2 === 0 ? 1 : -1) * photoProgress * 1.8;
+  // ── Photo index & Ken Burns progress ──────────────────────────────────────
+  const rawIdx = Math.floor(beatsDiff / beatsPerPhoto);
+  const photoIdx = Math.min(rawIdx, photos.length - 1);
+  const beatWithin = Math.max(0, beatsDiff - photoIdx * beatsPerPhoto);
+  const photoProgress = Math.min(beatWithin / beatsPerPhoto, 1); // 0..1
+
+  // Ken Burns: slow scale + subtle horizontal pan per photo — config-driven
+  const kenScale = 1 + photoProgress * (cfg.photo.kenburns.scale as number);
+  const kenX = (photoIdx % 2 === 0 ? 1 : -1) * photoProgress * (cfg.photo.kenburns.pan as number);
 
   const currentPhoto = photos[photoIdx] as any;
-  const variant      = PHOTO_VARIANTS[photoIdx % PHOTO_VARIANTS.length];
+  const variant = PHOTO_VARIANTS[photoIdx % PHOTO_VARIANTS.length];
 
   // ── Header typewriter ─────────────────────────────────────────────────────
-  const [headerText, setHeaderText]       = useState("");
-  const [headerDone, setHeaderDone]       = useState(false);
+  const [headerText, setHeaderText] = useState("");
+  const [headerDone, setHeaderDone] = useState(false);
   const [headerStarted, setHeaderStarted] = useState(false);
 
   useEffect(() => {
-    if (beatsDiff >= 0.5 && !headerStarted) setHeaderStarted(true);
+    if (beatsDiff >= BB(cfg.elements.header.show) && !headerStarted) setHeaderStarted(true);
   }, [beatsDiff]);
 
   useEffect(() => {
     if (!headerStarted || headerDone) return;
-    const fullText = "Our Moments";
-    const charSpd  = parseBeatMs(cfg.header.charSpeed, detectedBpm);
+    const fullText = cfg.elements.header.text as string;
+    const charSpd = parseBeatMs(cfg.elements.header.charSpeed, detectedBpm);
     let i = 0;
     const interval = setInterval(() => {
       i++;
@@ -157,10 +173,10 @@ export const MomentSection = React.memo(function MomentSection({
   }, [headerStarted, headerDone]);
 
   // ── Lyrics overlay (auto-scroll only) ───────────────────────────────────
-  type LyricLine = { text: string; startBeat: number; endBeat: number };
+  type LyricLine = { text: string; show: string; hide: string };
   const lyricsArr = (cfg as any).lyrics as LyricLine[] | undefined;
   const activeLyric = isAutoScrolling && isSectionInView && (lyricsArr?.length ?? 0) > 0
-    ? (lyricsArr!.find(l => beatsDiff >= l.startBeat && beatsDiff < l.endBeat) ?? null)
+    ? (lyricsArr!.find(l => beatsDiff >= BB(l.show) && beatsDiff < BB(l.hide)) ?? null)
     : null;
 
   return (
@@ -178,7 +194,7 @@ export const MomentSection = React.memo(function MomentSection({
             initial={variant.initial}
             animate={variant.animate}
             exit={variant.exit}
-            transition={{ duration: 0.55, ease: [0.4, 0, 0.2, 1] }}
+            transition={{ duration: cfg.photo.transition.duration as number, ease: [0.4, 0, 0.2, 1] }}
           >
             {/* Ken Burns wrapper — scale + pan over photo duration */}
             <div
@@ -213,7 +229,7 @@ export const MomentSection = React.memo(function MomentSection({
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -14 }}
-              transition={{ duration: 0.32, ease: "easeInOut" }}
+              transition={{ duration: cfg.lyric.transition.duration as number, ease: "easeInOut" }}
               className="text-white/45 text-3xl font-light capitalize drop-shadow-lg"
             >
               {activeLyric.text}
@@ -237,7 +253,7 @@ export const MomentSection = React.memo(function MomentSection({
       </motion.div>
 
       {/* ── Bottom: photo counter + progress bars ────────────────────────────── */}
-      <div className="relative z-10 space-y-3">
+      <div className="absolute top-7.5 right-4 z-10 space-y-3">
         {/* Photo number */}
         <AnimatePresence mode="wait">
           <motion.p
@@ -255,14 +271,14 @@ export const MomentSection = React.memo(function MomentSection({
         {/* Progress bars — one per photo */}
         <div className="flex items-end gap-1.5">
           {photos.map((_: any, i: number) => {
-            const isPast    = i < photoIdx;
+            const isPast = i < photoIdx;
             const isCurrent = i === photoIdx;
             return (
               <div
                 key={i}
                 className="relative h-[3px] rounded-full overflow-hidden"
                 style={{
-                  width:      isCurrent ? 36 : 8,
+                  width: isCurrent ? 36 : 8,
                   background: isPast ? "rgba(255,255,255,0.55)" : "rgba(255,255,255,0.15)",
                   transition: "width 0.3s ease, background 0.3s ease",
                 }}

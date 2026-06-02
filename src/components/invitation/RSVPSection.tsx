@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { motion, useInView } from "motion/react";
 import Image from "next/image";
 import animConfig from "@/data/animation-config.json";
-import { parseBeatMs } from "@/lib/beat-utils";
+import { parseBeatMs, parseBarBeat } from "@/lib/beat-utils";
 
 // Import shadcn UI components
 import { Input } from "@/components/ui/input";
@@ -37,7 +37,9 @@ interface RSVPSectionProps {
   setLocalWishes?: React.Dispatch<React.SetStateAction<any[]>>;
   isVerified?: boolean;
   onRegisterPause?: (id: string, isPaused: boolean) => void;
+  onSectionComplete?: () => void;
   isPlaying?: boolean;
+  isAutoScrolling?: boolean;
   beatCount?: number;
   detectedBpm?: number;
 }
@@ -74,7 +76,9 @@ export const RSVPSection = React.memo(function RSVPSection({
   setLocalWishes,
   isVerified = false,
   onRegisterPause,
+  onSectionComplete,
   isPlaying = false,
+  isAutoScrolling = false,
   beatCount = 0,
   detectedBpm = 103.334,
 }: RSVPSectionProps) {
@@ -88,8 +92,30 @@ export const RSVPSection = React.memo(function RSVPSection({
   const sectionRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(sectionRef, { once: false, margin: "-20% 0px -20% 0px" });
 
-  const cfg = animConfig.sections.rsvp;
+  const cfg = animConfig.sections.rsvp as any;
   const headerType = useTypewriter("RSVP", parseBeatMs(cfg.header.charSpeed, detectedBpm), parseBeatMs(cfg.header.startDelay, detectedBpm), isInView);
+
+  // Section-driven completion: call onSectionComplete when totalBars beats have elapsed.
+  // RSVPSection has no audioBeatsDiff clock, so uses beatCount + entry-beat tracking.
+  const TS = animConfig.audio.timeSignature[0] as number;
+  const rsvpEntryBeatRef = useRef<number | null>(null);
+  const rsvpCompletedRef = useRef(false);
+  useEffect(() => {
+    if (isInView) {
+      if (rsvpEntryBeatRef.current === null) rsvpEntryBeatRef.current = beatCount;
+    } else {
+      rsvpEntryBeatRef.current = null;
+      rsvpCompletedRef.current = false;
+    }
+  }, [isInView]);
+  useEffect(() => {
+    if (!isAutoScrolling || !isInView || rsvpCompletedRef.current || rsvpEntryBeatRef.current === null) return;
+    const totalBeats = parseBarBeat(cfg.totalBars, TS);
+    if (beatCount - rsvpEntryBeatRef.current >= totalBeats) {
+      rsvpCompletedRef.current = true;
+      onSectionComplete?.();
+    }
+  }, [beatCount, isAutoScrolling, isInView]);
 
   const giftsRef = useRef<HTMLElement>(null);
   const isGiftsInView = useInView(giftsRef, { once: false, amount: 0.15 });
@@ -105,9 +131,10 @@ export const RSVPSection = React.memo(function RSVPSection({
     };
   }, [isInView, headerType.done, onRegisterPause]);
 
-  // ── Gifts section: register 4-beat dwell so content is readable before auto-scroll
+  // ── Gifts section: 4-beat dwell then fire onSectionComplete to advance auto-scroll
   const giftsEntryBeatRef = useRef<number | null>(null);
   const [giftsDwelling, setGiftsDwelling] = useState(false);
+  const giftsCompletedRef = useRef(false);
 
   useEffect(() => {
     if (isGiftsInView && giftsEntryBeatRef.current === null) {
@@ -116,6 +143,7 @@ export const RSVPSection = React.memo(function RSVPSection({
     }
     if (!isGiftsInView) {
       giftsEntryBeatRef.current = null;
+      giftsCompletedRef.current = false;
       setGiftsDwelling(false);
     }
   }, [isGiftsInView]);
@@ -124,8 +152,12 @@ export const RSVPSection = React.memo(function RSVPSection({
     if (!isGiftsInView || giftsEntryBeatRef.current === null || !giftsDwelling) return;
     if (beatCount - giftsEntryBeatRef.current >= 4) { // 4 beats ≈ 2.3s reading time
       setGiftsDwelling(false);
+      if (isAutoScrolling && !giftsCompletedRef.current) {
+        giftsCompletedRef.current = true;
+        onSectionComplete?.();
+      }
     }
-  }, [beatCount, isGiftsInView, giftsDwelling]);
+  }, [beatCount, isGiftsInView, giftsDwelling, isAutoScrolling]);
 
   useEffect(() => {
     onRegisterPause?.("gifts-section", giftsDwelling);

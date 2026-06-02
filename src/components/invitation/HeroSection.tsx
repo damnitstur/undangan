@@ -11,7 +11,7 @@ import LiquidGlass from "liquid-glass-react";
 import { saveSubscription } from "@/lib/actions/push";
 import { motion, useInView, type Variants } from "motion/react";
 import animConfig from "@/data/animation-config.json";
-import { parseBeatMs, parseBeat, audioBeatsDiff } from "@/lib/beat-utils";
+import { parseBeatMs, audioBeatsDiff, parseBarBeat } from "@/lib/beat-utils";
 import type { RefObject } from "react";
 
 interface HeroSectionProps {
@@ -25,11 +25,15 @@ interface HeroSectionProps {
     seconds: number;
   };
   onRegisterPause?: (id: string, isPaused: boolean) => void;
+  onSectionComplete?: () => void;
   isPlaying?: boolean;
+  isAutoScrolling?: boolean;
   beatCount?: number;
   detectedBpm?: number;
   /** Sub-beat precision anchor from useAudioBeatDetector. Optional — falls back to integer beatCount. */
   audioTimeRef?: RefObject<number>;
+  /** Audio anchor set before scroll starts — enables accurate beatsDiff from section entry. */
+  sectionSnapAudioTimeRef?: RefObject<number>;
 }
 
 function urlBase64ToUint8Array(base64String: string) {
@@ -73,19 +77,15 @@ interface RollingTimeProps {
   trigger: any;
 }
 
-function useTypewriter(text: string, speed = 75, startDelay = 80, trigger = false) {
+function useTypewriter(text: string, speed = 75, startDelay = 0, trigger = false, resetSignal = 0) {
   const [displayed, setDisplayed] = useState("");
-  const [done, setDone] = useState(false);
+  const [done, setDone]           = useState(false);
 
   useEffect(() => {
-    if (!trigger) {
-      setDisplayed("");
-      setDone(false);
-      return;
-    }
-    let i = 0;
     setDisplayed("");
     setDone(false);
+    if (!trigger) return;
+    let i = 0;
     const timeout = setTimeout(() => {
       const interval = setInterval(() => {
         i++;
@@ -98,7 +98,7 @@ function useTypewriter(text: string, speed = 75, startDelay = 80, trigger = fals
       return () => clearInterval(interval);
     }, startDelay);
     return () => clearTimeout(timeout);
-  }, [trigger]);
+  }, [trigger, resetSignal]); // resetSignal forces restart on tab change
 
   return { displayed, done };
 }
@@ -145,10 +145,13 @@ export const HeroSection = React.memo(function HeroSection({
   guest,
   settings,
   onRegisterPause,
+  onSectionComplete,
   isPlaying = false,
+  isAutoScrolling = false,
   beatCount = 0,
   detectedBpm = 103.334,
   audioTimeRef,
+  sectionSnapAudioTimeRef,
 }: HeroSectionProps) {
   const [activeTab, setActiveTab] = useState(0); // 0: Akad, 1: Resepsi
   const [pendingTab, setPendingTab] = useState<number | null>(null);
@@ -279,9 +282,12 @@ export const HeroSection = React.memo(function HeroSection({
   const buttonRef = React.useRef<HTMLDivElement>(null);
   const isButtonInView = useInView(buttonRef, { once: false, margin: "-20% 0px -20% 0px" });
 
-  const cfg = animConfig.sections.hero;
+  const cfg = animConfig.sections.hero as any;
   const containerVariants = makeContainerVariants(cfg.container.stagger, cfg.container.delay);
   const itemVariants = makeItemVariants(cfg.spring.stiffness, cfg.spring.damping);
+  const TS = animConfig.audio.timeSignature[0] as number; // beats per bar (4 for 4/4)
+  // BB: converts "BAR:BEAT" string to absolute beat count from section entry.
+  const BB = (val: string | number) => parseBarBeat(val, TS);
 
   // beatsDiff: float beats elapsed since section entered view.
   // Source: audioBeatsDiff (from audio.currentTime) when playing, integer localBeat as fallback.
@@ -289,11 +295,10 @@ export const HeroSection = React.memo(function HeroSection({
     isPlaying && audioTimeRef && sectionEntryAudioTimeRef.current !== null
       ? audioBeatsDiff(audioTimeRef, sectionEntryAudioTimeRef.current, detectedBpm)
       : localBeat;
-  const cardVisible = (slideInBeat: number) => isSectionInView && beatsDiff >= slideInBeat;
+  const cardVisible = (show: string | number) => isSectionInView && beatsDiff >= BB(show);
 
-  // tabOff: beat offset applied to all card visibility thresholds for the resepsi tab.
-  // This makes resepsi animation timing identical to akad but shifted by resepsiOffset beats.
-  const tabOff = activeTab === 0 ? 0 : cfg.cards.resepsiOffset;
+  // tabKey: selects the correct per-tab config block ("akad" | "resepsi").
+  const tabKey = activeTab === 0 ? "akad" : "resepsi";
 
   // Event date calculations — must come BEFORE typewriter hooks that reference eventDateFormatted
   const events = settings.events || [];
@@ -315,27 +320,28 @@ export const HeroSection = React.memo(function HeroSection({
   });
   const indonesianDays = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
 
-  const btnType = useTypewriter("REMEMBER ME", parseBeatMs(cfg.button.charSpeed, detectedBpm), parseBeatMs(cfg.button.startDelay, detectedBpm), isButtonInView);
-  // longType/shortType removed — "The Long Story Short" is now rendered word-by-word
-  // via beat-gated motion.span (see longStory section below)
+  // Beat-gated typewriters: trigger when section is in view AND enough beats have elapsed.
+  // resetSignal = activeTab ensures typewriter restarts when switching Akad ↔ Resepsi.
+  const btnType = useTypewriter(
+    "REMEMBER ME",
+    parseBeatMs(cfg.button.charSpeed, detectedBpm),
+    0,
+    isSectionInView && beatsDiff >= BB(cfg.button.show),
+  );
+  // "The Long Story Short" is rendered word-by-word via beat-gated motion.span (no typewriter needed)
+  const dateType = useTypewriter(
+    eventDateFormatted,
+    parseBeatMs(cfg.date.charSpeed, detectedBpm),
+    0,
+    isSectionInView && beatsDiff >= BB(cfg.date.show),
+    activeTab, // reset typewriter when tab changes
+  );
 
-  // dateReady: triggers dateType when buttonRef enters view, resets on tab change.
-  // Tied to isButtonInView so the date types at the SAME time as other elements,
-  // not at the end of the btnType→longType→shortType chain.
-  const [dateReady, setDateReady] = React.useState(false);
-  useEffect(() => {
-    setDateReady(false);
-    const t = setTimeout(() => setDateReady(isButtonInView), 30);
-    return () => clearTimeout(t);
-  }, [activeTab, isButtonInView]);
-
-  const dateType = useTypewriter(eventDateFormatted, parseBeatMs(cfg.date.charSpeed, detectedBpm), parseBeatMs(cfg.date.startDelay, detectedBpm), dateReady);
-
-  // allWordsDone: true once the last word color-change beat has passed
-  // (replaces shortType.done as the completion signal for onRegisterPause)
+  // allWordsDone: true once the last akad word color-change beat has passed.
+  // Color pulses only occur on the akad tab, so we always reference .akad.colorChange.
   const allWordsDone = beatsDiff >= Math.max(
-    cfg.cards.longStory.story.colorChangeBeat,
-    cfg.cards.longStory.short.colorChangeBeat,
+    BB(cfg.cards.longStory.story.akad.colorChange),
+    BB(cfg.cards.longStory.short.akad.colorChange),
   );
 
   useEffect(() => {
@@ -470,18 +476,32 @@ export const HeroSection = React.memo(function HeroSection({
   // Phase order: idle → akad-spinning → waiting-switch → resepsi-spinning → done
 
   // 1. Reset when section leaves view
+  const sectionCompletedRef = React.useRef(false);
   useEffect(() => {
     if (isSectionInView) return;
     setSeqPhase("idle");
     setActiveTab(0);
     setLocalBeat(0);
+    sectionCompletedRef.current = false;
   }, [isSectionInView]);
+
+  // Section-driven completion: call onSectionComplete when totalBars beats have elapsed.
+  useEffect(() => {
+    if (!isAutoScrolling || !isSectionInView || sectionCompletedRef.current) return;
+    if (beatsDiff >= BB(cfg.totalBars)) {
+      sectionCompletedRef.current = true;
+      onSectionComplete?.();
+    }
+  }, [beatsDiff, isAutoScrolling, isSectionInView]);
 
   // 2. Start sequence when section enters view
   useEffect(() => {
     if (!isSectionInView || seqPhase !== "idle") return;
-    // Capture audioTime anchor for float-precision beatsDiff (preferred over integer beat)
-    sectionEntryAudioTimeRef.current = audioTimeRef?.current ?? null;
+    // Prefer snap anchor (set BEFORE scroll starts) over live audio time (set AFTER scroll ends).
+    // Same pattern as Location/BrideGroom/Moment — ensures beatsDiff accounts for scroll duration.
+    const snapTime = sectionSnapAudioTimeRef?.current;
+    sectionEntryAudioTimeRef.current =
+      (snapTime !== undefined && snapTime >= 0 ? snapTime : audioTimeRef?.current) ?? null;
     seqBeatStartRef.current = effectiveBeat;
     setSeqPhase("akad-spinning");
   }, [isSectionInView, seqPhase]);
@@ -560,7 +580,7 @@ export const HeroSection = React.memo(function HeroSection({
       >
         <motion.div
           initial={{ opacity: 0, y: 35 }}
-          animate={cardVisible(cfg.cards.tabs.slideInBeat) ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }}
+          animate={cardVisible(cfg.cards.tabs[tabKey].show) ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }}
           transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
           className="inline-flex items-center bg-white/15 backdrop-blur-sm rounded-full p-1"
         >
@@ -596,7 +616,7 @@ export const HeroSection = React.memo(function HeroSection({
         <div className="w-full text-left max-w-md space-y-4">
           <motion.h3
             initial={{ opacity: 0, y: 35 }}
-            animate={cardVisible(cfg.cards.date.slideInBeat) ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }}
+            animate={cardVisible(cfg.cards.date[tabKey].show) ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }}
             transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
             className="text-xl uppercase font-extrabold tracking-widest text-foreground block"
           >
@@ -610,7 +630,7 @@ export const HeroSection = React.memo(function HeroSection({
               <motion.div
                 initial={{ opacity: 0, y: 35 }}
                 animate={
-                  cardVisible(cfg.cards.startTime.slideInBeat + tabOff)
+                  cardVisible(cfg.cards.startTime[tabKey].show)
                     ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }
                 }
                 transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
@@ -661,7 +681,7 @@ export const HeroSection = React.memo(function HeroSection({
               <motion.div
                 initial={{ opacity: 0, y: 35 }}
                 animate={
-                  cardVisible(cfg.cards.endTime.slideInBeat + tabOff)
+                  cardVisible(cfg.cards.endTime[tabKey].show)
                     ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }
                 }
                 transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
@@ -713,7 +733,7 @@ export const HeroSection = React.memo(function HeroSection({
             <motion.div
               initial={{ opacity: 0, y: 35 }}
               animate={
-                cardVisible(cfg.cards.dayWheel.slideInBeat + tabOff)
+                cardVisible(cfg.cards.dayWheel[tabKey].show)
                   ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }
               }
               transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
@@ -809,7 +829,7 @@ export const HeroSection = React.memo(function HeroSection({
         <motion.div
           ref={buttonRef}
           initial={{ opacity: 0, y: 35 }}
-          animate={cardVisible(cfg.cards.button.slideInBeat) ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }}
+          animate={cardVisible(cfg.cards.button[tabKey].show) ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }}
           transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
           className="w-full flex justify-center"
         >
@@ -820,7 +840,7 @@ export const HeroSection = React.memo(function HeroSection({
             >
               <motion.span
                 initial={{ opacity: 0, scale: 0, rotate: -45 }}
-                animate={cardVisible(cfg.cards.button.slideInBeat) ? { opacity: 1, scale: 1, rotate: 0 } : { opacity: 0, scale: 0, rotate: -45 }}
+                animate={cardVisible(cfg.cards.button[tabKey].show) ? { opacity: 1, scale: 1, rotate: 0 } : { opacity: 0, scale: 0, rotate: -45 }}
                 transition={{ type: "spring", stiffness: cfg.bell.stiffness, damping: cfg.bell.damping }}
                 className="inline-flex"
               >
@@ -840,52 +860,46 @@ export const HeroSection = React.memo(function HeroSection({
         <div className="w-full text-left max-w-md pt-4">
           {(["the", "long"] as const).map((key) => {
             const w = cfg.cards.longStory[key];
-            const inResepsiPhase = isSectionInView && beatsDiff >= cfg.cards.resepsiOffset;
-            const displayText = inResepsiPhase ? w.resepsiText : w.text;
-            const vis = inResepsiPhase
-              ? cardVisible(w.slideInBeat + cfg.cards.resepsiOffset)
-              : cardVisible(w.slideInBeat);
-            const isRed = !inResepsiPhase && vis
-              && beatsDiff >= w.colorChangeBeat
-              && beatsDiff < w.colorRevertBeat;
+            const tabData = w[tabKey];
+            const isVisible = cardVisible(tabData.show);
+            const isRed = activeTab === 0 && isVisible
+              && beatsDiff >= BB(tabData.colorChange)
+              && beatsDiff < BB(tabData.colorRevert);
             return (
               <motion.span
-                key={key}
+                key={`${key}-${tabKey}`}
                 initial={{ opacity: 0, y: 35, color: "#ffffff" }}
-                animate={vis
+                animate={isVisible
                   ? { opacity: 1, y: 0, color: isRed ? "#ef4444" : "#ffffff" }
                   : { opacity: 0, y: 35, color: "#ffffff" }
                 }
                 transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
                 className="text-6xl font-bold tracking-tighter leading-none inline-block mr-4"
               >
-                {displayText}
+                {tabData.text}
               </motion.span>
             );
           })}
           <br />
           {(["story", "short"] as const).map((key) => {
             const w = cfg.cards.longStory[key];
-            const inResepsiPhase = isSectionInView && beatsDiff >= cfg.cards.resepsiOffset;
-            const displayText = inResepsiPhase ? w.resepsiText : w.text;
-            const vis = inResepsiPhase
-              ? cardVisible(w.slideInBeat + cfg.cards.resepsiOffset)
-              : cardVisible(w.slideInBeat);
-            const isRed = !inResepsiPhase && vis
-              && beatsDiff >= w.colorChangeBeat
-              && beatsDiff < w.colorRevertBeat;
+            const tabData = w[tabKey];
+            const isVisible = cardVisible(tabData.show);
+            const isRed = activeTab === 0 && isVisible
+              && beatsDiff >= BB(tabData.colorChange)
+              && beatsDiff < BB(tabData.colorRevert);
             return (
               <motion.span
-                key={key}
+                key={`${key}-${tabKey}`}
                 initial={{ opacity: 0, y: 35, color: "#ffffff" }}
-                animate={vis
+                animate={isVisible
                   ? { opacity: 1, y: 0, color: isRed ? "#ef4444" : "#ffffff" }
                   : { opacity: 0, y: 35, color: "#ffffff" }
                 }
                 transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
                 className="text-6xl font-bold tracking-tighter leading-none inline-block mr-4"
               >
-                {displayText}
+                {tabData.text}
               </motion.span>
             );
           })}

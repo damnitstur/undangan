@@ -8,15 +8,15 @@
     ]
   },
   "scroll": {
-    "defaultPauseBeats": 8,
+    "defaultPauseBeats": 0,
     "perSectionPauseBeats": {
-      "heroIntro": 6,
-      "hero": 14,
-      "location": 8,
-      "brideGroom": 20,
-      "moment": 28,
-      "rsvp": 12,
-      "wishes": 8
+      "heroIntro": 0,
+      "hero": 0,
+      "location": 0,
+      "brideGroom": 0,
+      "moment": 0,
+      "rsvp": 0,
+      "wishes": 0
     },
     "sectionSeekTimes": {
       "hero": 0,
@@ -31,44 +31,46 @@
   },
   "sections": {
     "heroIntro": {
-      "label": {
-        "charSpeed": "1/8",
-        "startDelay": "3"
-      },
-      "name": {
-        "charSpeed": "1/8",
-        "startDelay": "0"
-      },
-      "tagline": {
-        "charSpeed": "1/64",
-        "startDelay": "0"
-      },
-      "words": {
-        "transitionDuration": "1/2",
-        "a": {
-          "beat": 4,
-          "text": "a"
+      "totalBars": "4:4",
+      "elements": {
+        "label": {
+          "charSpeed": "1/8",
+          "show": "0:4"
         },
-        "new": {
-          "beat": 4.5,
-          "text": "new"
+        "name": {
+          "charSpeed": "1/8",
+          "show": "1:3"
         },
-        "chapter": {
-          "beat": 6,
-          "text": "chapter"
-        },
-        "begins": {
-          "beat": 8,
-          "text": "begins"
-        },
-        "tagline": {
-          "beat": 9
+        "words": {
+          "transitionDuration": "1/2",
+          "a": {
+            "show": "2:1",
+            "text": "a"
+          },
+          "new": {
+            "show": "2:3",
+            "text": "new"
+          },
+          "chapter": {
+            "show": "3:1",
+            "text": "chapter"
+          },
+          "begins": {
+            "show": "3:3",
+            "text": "begins"
+          },
+          "tagline": {
+            "show": "4:1",
+            "charSpeed": "1/16"
+          }
         }
       }
     },
     "hero": {
+      "totalBars": "7:1",
       "overlay": {
-        "duration": "1"
+        "show": "1:1",
+        "duration": "0"
       },
       "container": {
         "stagger": 0.12,
@@ -83,20 +85,12 @@
         "damping": 14
       },
       "button": {
-        "charSpeed": "1/8",
-        "startDelay": "1/2"
-      },
-      "long": {
-        "charSpeed": "1/8",
-        "startDelay": "1/2"
-      },
-      "short": {
-        "charSpeed": "1/8",
-        "startDelay": "1/2"
+        "show": "1:2",
+        "charSpeed": "1/16"
       },
       "date": {
-        "charSpeed": "1/16",
-        "startDelay": "0"
+        "show": "1:1",
+        "charSpeed": "1/16"
       },
       "slot": {
         "spinDuration": 3000,
@@ -104,141 +98,240 @@
         "switchWaitBeats": 9
       },
       "cards": {
-        "resepsiOffset": 15,
         "tabs": {
-          "slideInBeat": 0
+          "akad": {
+            "show": "1:1"
+          },
+          "resepsi": {
+            "show": "1:2"
+          }
         },
         "date": {
-          "slideInBeat": 0
+          "akad": {
+            "show": "1:2"
+          },
+          "resepsi": {
+            "show": "5:1"
+          }
         },
         "startTime": {
-          "slideInBeat": 0
+          "akad": {
+            "show": "1:2"
+          },
+          "resepsi": {
+            "show": "5:1"
+          }
         },
         "endTime": {
-          "slideInBeat": 0
+          "akad": {
+            "show": "1:2"
+          },
+          "resepsi": {
+            "show": "5:1"
+          }
         },
         "dayWheel": {
-          "slideInBeat": 0
+          "akad": {
+            "show": "1:2"
+          },
+          "resepsi": {
+            "show": "5:1"
+          }
         },
         "button": {
-          "slideInBeat": 0
+          "akad": {
+            "show": "1:2"
+          },
+          "resepsi": {
+            "show": "5:1"
+          }
         },
         "longStory": {
           "the": {
-            "slideInBeat": 1,
-            "colorChangeBeat": 7,
-            "colorRevertBeat": 11,
-            "text": "The",
-            "resepsiText": "We"
+            "akad": {
+              "show": "2:1",
+              "colorChange": "3:1",
+              "colorRevert": "3:2",
+              "text": "The"
+            },
+            "resepsi": {
+              "show": "5:1",
+              "text": "We"
+            }
           },
           "long": {
-            "slideInBeat": 2,
-            "colorChangeBeat": 8,
-            "colorRevertBeat": 12,
-            "text": "Long",
-            "resepsiText": "Chose"
+            "akad": {
+              "show": "2:3",
+              "colorChange": "3:2",
+              "colorRevert": "3:3",
+              "text": "Long"
+            },
+            "resepsi": {
+              "show": "5:2",
+              "text": "Chose"
+            }
           },
           "story": {
-            "slideInBeat": 4,
-            "colorChangeBeat": 9,
-            "colorRevertBeat": 13,
-            "text": "Story",
-            "resepsiText": "Each"
+            "akad": {
+              "show": "2:4",
+              "colorChange": "3:3",
+              "colorRevert": "3:4",
+              "text": "Story"
+            },
+            "resepsi": {
+              "show": "5:3",
+              "text": "Each"
+            }
           },
           "short": {
-            "slideInBeat": 6,
-            "colorChangeBeat": 9,
-            "colorRevertBeat": 13,
-            "text": "Short",
-            "resepsiText": "Other"
+            "akad": {
+              "show": "3:1",
+              "colorChange": "3:4",
+              "colorRevert": "4:4",
+              "text": "Short"
+            },
+            "resepsi": {
+              "show": "5:4",
+              "text": "Other"
+            }
           }
         }
       }
     },
     "location": {
-      "header": {
-        "charSpeed": "1/8",
-        "startDelay": "0"
-      },
-      "button": {
-        "charSpeed": "1/8",
-        "startDelay": "0"
-      },
-      "quote": {
-        "charSpeed": "1/32",
-        "startDelay": "0"
-      },
-      "beats": {
-        "header": 0,
-        "map": 1,
-        "quote": 3
+      "totalBars": "3:1",
+      "elements": {
+        "header": {
+          "show": "1:1",
+          "charSpeed": "1/8"
+        },
+        "map": {
+          "show": "1:2"
+        },
+        "quote": {
+          "show": "1:4",
+          "charSpeed": "1/32"
+        },
+        "button": {
+          "show": "1:1",
+          "charSpeed": "1/8"
+        }
       },
       "lyrics": [
         {
           "text": "she's my everything",
-          "startBeat": 0,
-          "endBeat": 4
+          "show": "1:2",
+          "hide": "1:4"
         },
         {
           "text": "and all that i know is",
-          "startBeat": 4,
-          "endBeat": 7
+          "show": "1:4",
+          "hide": "3:4"
         }
       ]
     },
     "brideGroom": {
-      "header": {
-        "charSpeed": "1/8",
-        "startDelay": "0"
-      },
-      "beats": {
-        "groom": 1,
-        "bride": 2,
-        "fadeOut": 13
+      "totalBars": "5:2",
+      "elements": {
+        "header": {
+          "show": "1:1",
+          "charSpeed": "1/8"
+        },
+        "groom": {
+          "show": "1:2"
+        },
+        "bride": {
+          "show": "1:4"
+        },
+        "divider": {
+          "show": "1:4"
+        },
+        "fadeOut": {
+          "show": "4:2"
+        }
       },
       "words": [
         {
           "key": "two",
-          "text": "Two",
-          "slideInBeat": 4,
-          "colorBeat": 8,
-          "colorTarget": "primary"
+          "show": "2:2",
+          "colorChange": "3:1",
+          "colorTarget": "primary",
+          "text": "Two"
         },
         {
           "key": "hearts",
-          "text": "Hearts",
-          "slideInBeat": 5,
-          "colorBeat": 9,
-          "colorTarget": "primary"
+          "show": "2:3",
+          "colorChange": "3:2",
+          "colorTarget": "primary",
+          "text": "Hearts"
         },
         {
           "key": "one",
-          "text": "One",
-          "slideInBeat": 6,
-          "colorBeat": 10,
-          "colorTarget": "foreground"
+          "show": "2:4",
+          "colorChange": "3:3",
+          "colorTarget": "foreground",
+          "text": "One"
         },
         {
           "key": "journey",
-          "text": "Journey",
-          "slideInBeat": 7,
-          "colorBeat": 11,
-          "colorTarget": "foreground"
+          "show": "2:5",
+          "colorChange": "3:4",
+          "colorTarget": "foreground",
+          "text": "Journey"
         }
       ],
       "lyrics": []
     },
     "moment": {
-      "header": {
-        "charSpeed": "1/8",
-        "startDelay": "1/2"
+      "totalBars": "8:1",
+      "elements": {
+        "header": {
+          "show": "1:1",
+          "charSpeed": "1/4",
+          "text": "Our Moments"
+        }
+      },
+      "photo": {
+        "kenburns": {
+          "scale": 0.065,
+          "pan": 1.8
+        },
+        "transition": {
+          "duration": 0.55
+        }
+      },
+      "lyric": {
+        "transition": {
+          "duration": 0.32
+        }
       },
       "lyrics": []
     },
     "rsvp": {
+      "totalBars": "4:1",
       "header": {
         "charSpeed": "1/8",
         "startDelay": "1/2"
+      }
+    },
+    "wishes": {
+      "totalBars": "4:1",
+      "elements": {
+        "header": {
+          "show": "1:1",
+          "charSpeed": "1/8"
+        }
+      }
+    },
+    "footer": {
+      "elements": {
+        "divider": {
+          "duration": 0.6
+        },
+        "credit": {
+          "duration": 0.5,
+          "delay": 0.15
+        }
       }
     }
   }

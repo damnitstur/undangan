@@ -4,10 +4,12 @@ import Link from "next/link";
 import { Heart } from "lucide-react";
 import { useRef, useEffect } from "react";
 import { motion, useInView } from "motion/react";
+import animConfig from "@/data/animation-config.json";
 
 export function InvitationFooter({ onInView }: { onInView?: () => void }) {
   const ref = useRef<HTMLElement>(null);
   const isInView = useInView(ref, { once: false, amount: 0.5 });
+  const cfg = (animConfig.sections as any).footer;
 
   useEffect(() => {
     if (isInView) onInView?.();
@@ -22,7 +24,7 @@ export function InvitationFooter({ onInView }: { onInView?: () => void }) {
         className="flex items-center gap-3 w-full max-w-md"
         initial={{ opacity: 0, scaleX: 0.6 }}
         animate={isInView ? { opacity: 1, scaleX: 1 } : { opacity: 0, scaleX: 0.6 }}
-        transition={{ duration: 0.6, ease: "easeOut" }}
+        transition={{ duration: cfg.elements.divider.duration as number, ease: "easeOut" }}
       >
         <div className="flex-1 h-px bg-white/10" />
         <Heart className="h-3 w-3 text-white/20 fill-white/20" />
@@ -34,7 +36,7 @@ export function InvitationFooter({ onInView }: { onInView?: () => void }) {
         className="text-center space-y-1"
         initial={{ opacity: 0, y: 12 }}
         animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
-        transition={{ duration: 0.5, ease: "easeOut", delay: 0.15 }}
+        transition={{ duration: cfg.elements.credit.duration as number, ease: "easeOut", delay: cfg.elements.credit.delay as number }}
       >
         <p className="text-xs text-white/80 font-sans tracking-wide">Graphic & Web Designer</p>
         <p className="text-xs text-white/80 font-sans tracking-wide">

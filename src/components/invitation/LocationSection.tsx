@@ -8,12 +8,13 @@ import Image from "next/image";
 import { StableGoogleMap } from "./StableMap";
 import { motion, useInView, AnimatePresence } from "motion/react";
 import animConfig from "@/data/animation-config.json";
-import { parseBeatMs, audioBeatsDiff } from "@/lib/beat-utils";
+import { parseBeatMs, audioBeatsDiff, parseBarBeat } from "@/lib/beat-utils";
 
 interface LocationSectionProps {
   settings: any;
   invitation: any;
   onRegisterPause?: (id: string, isPaused: boolean) => void;
+  onSectionComplete?: () => void;
   isPlaying?: boolean;
   isAutoScrolling?: boolean;
   beatCount?: number;
@@ -71,6 +72,7 @@ export const LocationSection = React.memo(function LocationSection({
   settings,
   invitation,
   onRegisterPause,
+  onSectionComplete,
   isPlaying = false,
   isAutoScrolling = false,
   beatCount = 0,
@@ -95,8 +97,10 @@ export const LocationSection = React.memo(function LocationSection({
   const sectionRef = useRef<HTMLElement>(null);
   const isSectionInView = useInView(sectionRef, { once: false, amount: 0.3 });
 
-  const cfg = animConfig.sections.location;
+  const cfg = animConfig.sections.location as any;
   const spb = 60 / detectedBpm;
+  const TS = animConfig.audio.timeSignature[0] as number;
+  const BB = (val: string | number) => parseBarBeat(val, TS);
 
   // ── Master clock: audioTimeRef-based beatsDiff ─────────────────────────
   const sectionEntryAudioTimeRef = useRef<number | null>(null);
@@ -138,33 +142,43 @@ export const LocationSection = React.memo(function LocationSection({
       ? audioBeatsDiff(audioTimeRef, sectionEntryAudioTimeRef.current, detectedBpm)
       : localBeat;
 
-  const cardVisible = (beat: number) => isSectionInView && beatsDiff >= beat;
+  const cardVisible = (show: string | number) => isSectionInView && beatsDiff >= BB(show);
+
+  // Section-driven completion: call onSectionComplete when totalBars beats have elapsed.
+  const sectionCompletedRef = useRef(false);
+  useEffect(() => {
+    if (!isSectionInView) { sectionCompletedRef.current = false; return; }
+    if (isAutoScrolling && !sectionCompletedRef.current && beatsDiff >= BB(cfg.totalBars)) {
+      sectionCompletedRef.current = true;
+      onSectionComplete?.();
+    }
+  }, [beatsDiff, isSectionInView, isAutoScrolling]);
 
   // ── Lyric overlay ──────────────────────────────────────────────────────
   // Active lyric is whichever line's [startBeat, endBeat) range contains beatsDiff
   // Only shown during auto-scroll — beat timing is meaningless during manual browsing
   const activeLyric = isSectionInView && isAutoScrolling
-    ? (cfg.lyrics.find(l => beatsDiff >= l.startBeat && beatsDiff < l.endBeat) ?? null)
+    ? (cfg.lyrics.find((l: any) => beatsDiff >= BB(l.show) && beatsDiff < BB(l.hide)) ?? null)
     : null;
 
   // ── Typewriters — beat-gated ───────────────────────────────────────────
   const headerType = useTypewriter(
     "Location",
-    parseBeatMs(cfg.header.charSpeed, detectedBpm),
+    parseBeatMs(cfg.elements.header.charSpeed, detectedBpm),
     0,
-    cardVisible(cfg.beats.header),
+    cardVisible(cfg.elements.header.show),
   );
   const quoteText =
     "Setiap perjalanan memiliki cerita. Hari ini, kami ingin berbagi salah satu cerita terindah kami bersama orang-orang yang berarti.";
   const quoteType = useTypewriter(
     quoteText,
-    parseBeatMs(cfg.quote.charSpeed, detectedBpm),
+    parseBeatMs(cfg.elements.quote.charSpeed, detectedBpm),
     0,
-    cardVisible(cfg.beats.quote),
+    cardVisible(cfg.elements.quote.show),
   );
   const btnType = useTypewriter(
     "Lihat di google maps",
-    parseBeatMs(cfg.button.charSpeed, detectedBpm),
+    parseBeatMs(cfg.elements.button.charSpeed, detectedBpm),
     0,
     headerType.done,
   );
@@ -204,7 +218,7 @@ export const LocationSection = React.memo(function LocationSection({
           <motion.div
             className="flex items-center gap-3 justify-center"
             initial={{ opacity: 0, y: 16 }}
-            animate={cardVisible(cfg.beats.header) ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
+            animate={cardVisible(cfg.elements.header.show) ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
             transition={{ duration: 0.58, ease: "easeOut" }}
           >
             <motion.span
@@ -225,7 +239,7 @@ export const LocationSection = React.memo(function LocationSection({
           {/* Google Maps iframe — slides in at beat 1 */}
           <motion.div
             initial={{ opacity: 0, y: 24 }}
-            animate={cardVisible(cfg.beats.map) ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
+            animate={cardVisible(cfg.elements.map.show) ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
             transition={springCfg}
             className="w-full"
           >
@@ -238,7 +252,7 @@ export const LocationSection = React.memo(function LocationSection({
           {/* Button — follows map, slight stagger */}
           <motion.div
             initial={{ opacity: 0, y: 15 }}
-            animate={cardVisible(cfg.beats.map) ? { opacity: 1, y: 0 } : { opacity: 0, y: 15 }}
+            animate={cardVisible(cfg.elements.map.show) ? { opacity: 1, y: 0 } : { opacity: 0, y: 15 }}
             transition={{ ...springCfg, delay: 0.18 }}
             className="flex justify-center"
           >
@@ -276,7 +290,7 @@ export const LocationSection = React.memo(function LocationSection({
           {/* Quote — fades in at beat 3 */}
           <motion.p
             initial={{ opacity: 0, y: 14 }}
-            animate={cardVisible(cfg.beats.quote) ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
+            animate={cardVisible(cfg.elements.quote.show) ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
             transition={{ duration: 0.58, ease: "easeOut" }}
             className="text-white/95 font-serif italic text-xs sm:text-sm leading-relaxed px-4 min-h-[4.5rem] text-left"
           >

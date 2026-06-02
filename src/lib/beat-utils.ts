@@ -170,3 +170,29 @@ export function audioBeatsDiff(
   }
   return Math.max(0, (audioTimeRef.current - sectionEntryAudioTime) / spb);
 }
+
+/**
+ * Parse a Bar:Beat notation string into an absolute beat count from song start.
+ *
+ * Format: "BAR:BEAT"  (both 1-indexed, like FL Studio)
+ *   "1:1" → beat  0  (first beat of bar 1)
+ *   "1:3" → beat  2  (third beat of bar 1)
+ *   "2:1" → beat  4  (first beat of bar 2, 4/4)
+ *   "6:1" → beat 20  (first beat of bar 6, 4/4)
+ *   "7:1" → beat 24  (= 6 complete bars)
+ *
+ * Plain numbers are returned as-is (already in beats).
+ *
+ * @param value          - "BAR:BEAT" string or raw beat count
+ * @param timeSignature  - beats per bar (default 4 for 4/4)
+ */
+export function parseBarBeat(value: string | number, timeSignature = 4): number {
+  if (typeof value === "number") return value;
+  const parts = value.split(":").map(Number);
+  if (parts.length >= 2 && parts.every(Number.isFinite)) {
+    const [bar, beat] = parts;
+    return (bar - 1) * timeSignature + (beat - 1);
+  }
+  const scalar = parseFloat(String(value));
+  return Number.isFinite(scalar) ? scalar : 0;
+}

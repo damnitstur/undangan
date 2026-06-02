@@ -6,12 +6,13 @@ import Image from "next/image";
 import { motion, useInView, AnimatePresence } from "motion/react";
 import { cn } from "@/lib/utils";
 import animConfig from "@/data/animation-config.json";
-import { parseBeatMs, audioBeatsDiff } from "@/lib/beat-utils";
+import { parseBeatMs, audioBeatsDiff, parseBarBeat } from "@/lib/beat-utils";
 
 interface BrideGroomSectionProps {
   settings: any;
   invitation: any;
   onRegisterPause?: (id: string, isPaused: boolean) => void;
+  onSectionComplete?: () => void;
   isPlaying?: boolean;
   isAutoScrolling?: boolean;
   detectedBpm?: number;
@@ -61,6 +62,7 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
   settings,
   invitation,
   onRegisterPause,
+  onSectionComplete,
   isPlaying = false,
   isAutoScrolling = false,
   detectedBpm = 103.334,
@@ -76,8 +78,10 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
   const sectionRef = useRef<HTMLElement>(null);
   const isSectionInView = useInView(sectionRef, { once: false, amount: 0.15 });
 
-  const cfg = animConfig.sections.brideGroom;
+  const cfg = animConfig.sections.brideGroom as any;
   const spb = 60 / detectedBpm;
+  const TS = animConfig.audio.timeSignature[0] as number;
+  const BB = (val: string | number) => parseBarBeat(val, TS);
 
   // ── Master clock (same pattern as LocationSection) ──────────────────────
   const sectionEntryAudioTimeRef = useRef<number | null>(null);
@@ -113,14 +117,24 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
       ? audioBeatsDiff(audioTimeRef, sectionEntryAudioTimeRef.current, detectedBpm)
       : localBeat;
 
-  const vis = (beat: number) => isSectionInView && beatsDiff >= beat;
+  const vis = (show: string | number) => isSectionInView && beatsDiff >= BB(show);
+
+  // Section-driven completion: call onSectionComplete when totalBars beats have elapsed.
+  const sectionCompletedRef = useRef(false);
+  useEffect(() => {
+    if (!isSectionInView) { sectionCompletedRef.current = false; return; }
+    if (isAutoScrolling && !sectionCompletedRef.current && beatsDiff >= BB(cfg.totalBars)) {
+      sectionCompletedRef.current = true;
+      onSectionComplete?.();
+    }
+  }, [beatsDiff, isSectionInView, isAutoScrolling]);
 
   // ── Typewriters ─────────────────────────────────────────────────────────
-  const charSpeed = parseBeatMs(cfg.header.charSpeed, detectedBpm);
+  const charSpeed = parseBeatMs(cfg.elements.header.charSpeed, detectedBpm);
 
   const groomNameType = useTypewriter(
     settings.groom?.name || "Nama Mempelai Pria",
-    charSpeed, 0, vis(cfg.beats.groom),
+    charSpeed, 0, vis(cfg.elements.groom.show),
   );
   const groomParentsType = useTypewriter(
     [settings.groom?.fatherName, settings.groom?.motherName].filter(Boolean).join(" & ") || "",
@@ -128,7 +142,7 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
   );
   const brideNameType = useTypewriter(
     settings.bride?.name || "Nama Mempelai Wanita",
-    charSpeed, 0, vis(cfg.beats.bride),
+    charSpeed, 0, vis(cfg.elements.bride.show),
   );
   const brideParentsType = useTypewriter(
     [settings.bride?.fatherName, settings.bride?.motherName].filter(Boolean).join(" & ") || "",
@@ -138,10 +152,10 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
   const springCfg = { type: "spring" as const, stiffness: 70, damping: 18 };
 
   // ── Lyrics overlay (auto-scroll only) ───────────────────────────────────
-  type LyricLine = { text: string; startBeat: number; endBeat: number };
+  type LyricLine = { text: string; show: string; hide: string };
   const lyricsArr = (cfg as any).lyrics as LyricLine[] | undefined;
   const activeLyric = isAutoScrolling && isSectionInView && (lyricsArr?.length ?? 0) > 0
-    ? (lyricsArr!.find(l => beatsDiff >= l.startBeat && beatsDiff < l.endBeat) ?? null)
+    ? (lyricsArr!.find(l => beatsDiff >= BB(l.show) && beatsDiff < BB(l.hide)) ?? null)
     : null;
 
   return (
@@ -195,7 +209,7 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
           <motion.div
             className="flex flex-col gap-2"
             initial={{ opacity: 0, x: -50 }}
-            animate={vis(cfg.beats.groom) ? { opacity: 1, x: 0 } : { opacity: 0, x: -50 }}
+            animate={vis(cfg.elements.groom.show) ? { opacity: 1, x: 0 } : { opacity: 0, x: -50 }}
             transition={springCfg}
           >
             {/* Photo */}
@@ -212,7 +226,7 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
             <div className="space-y-0.5 text-left">
               <h4 className="text-sm font-bold text-white leading-tight min-h-[1.25rem]">
                 {groomNameType.displayed}
-                {vis(cfg.beats.groom) && !groomNameType.done && <Cursor />}
+                {vis(cfg.elements.groom.show) && !groomNameType.done && <Cursor />}
               </h4>
               <p className="text-[10px] text-white/50 font-mono uppercase tracking-wider">
                 {invitation?.mempelai?.groomParentLabel || "putra dari"}
@@ -230,7 +244,7 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
           <motion.div
             className="flex flex-col gap-2"
             initial={{ opacity: 0, x: 50 }}
-            animate={vis(cfg.beats.bride) ? { opacity: 1, x: 0 } : { opacity: 0, x: 50 }}
+            animate={vis(cfg.elements.bride.show) ? { opacity: 1, x: 0 } : { opacity: 0, x: 50 }}
             transition={springCfg}
           >
             {/* Photo */}
@@ -247,7 +261,7 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
             <div className="space-y-0.5 text-left">
               <h4 className="text-sm font-bold text-white leading-tight min-h-[1.25rem]">
                 {brideNameType.displayed}
-                {vis(cfg.beats.bride) && !brideNameType.done && <Cursor />}
+                {vis(cfg.elements.bride.show) && !brideNameType.done && <Cursor />}
               </h4>
               <p className="text-[10px] text-white/50 font-mono uppercase tracking-wider">
                 {invitation?.mempelai?.brideParentLabel || "putri dari"}
@@ -266,7 +280,7 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
         <motion.div
           className="flex items-center gap-4 w-full max-w-xs mx-auto"
           initial={{ opacity: 0 }}
-          animate={vis(cfg.beats.bride + 1) ? { opacity: 1 } : { opacity: 0 }}
+          animate={vis(cfg.elements.divider.show) ? { opacity: 1 } : { opacity: 0 }}
           transition={{ duration: 0.58 }}
         >
           <span className="flex-1 border-b border-dotted border-white/20" />
@@ -281,9 +295,9 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
           <div className="flex flex-col gap-0.5">
             {/* Row 1: Two Hearts */}
             <div className="flex items-baseline gap-x-3">
-              {cfg.words.slice(0, 2).map((w) => {
-                const isVisible = vis(w.slideInBeat);
-                const hasColor = beatsDiff >= w.colorBeat;
+              {cfg.words.slice(0, 2).map((w: any) => {
+                const isVisible = vis(w.show);
+                const hasColor = beatsDiff >= BB(w.colorChange);
                 return (
                   <motion.span
                     key={w.key}
@@ -304,9 +318,9 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
             </div>
             {/* Row 2: One Journey */}
             <div className="flex items-baseline gap-x-3">
-              {cfg.words.slice(2).map((w) => {
-                const isVisible = vis(w.slideInBeat);
-                const hasColor = beatsDiff >= w.colorBeat;
+              {cfg.words.slice(2).map((w: any) => {
+                const isVisible = vis(w.show);
+                const hasColor = beatsDiff >= BB(w.colorChange);
                 return (
                   <motion.span
                     key={w.key}
@@ -334,7 +348,7 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
       <motion.div
         className="absolute inset-0 bg-black z-50 pointer-events-none"
         initial={{ opacity: 0 }}
-        animate={{ opacity: vis(cfg.beats.fadeOut) ? 1 : 0 }}
+        animate={{ opacity: vis(cfg.elements.fadeOut.show) ? 1 : 0 }}
         transition={{ duration: 2.32, ease: [0.4, 0, 0.2, 1] }}
       />
     </section>

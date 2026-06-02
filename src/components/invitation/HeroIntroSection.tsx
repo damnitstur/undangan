@@ -1,12 +1,12 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars, react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars, react-hooks/exhaustive-deps */
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { motion, useInView } from "motion/react";
+import { motion } from "motion/react";
 import Image from "next/image";
 import animConfig from "@/data/animation-config.json";
 import staticText from "@/data/static-content.json";
-import { parseBeatMs, parseBeat, getBeatPosition, audioBeatsDiff } from "@/lib/beat-utils";
+import { parseBeatMs, parseBarBeat } from "@/lib/beat-utils";
 import type { RefObject } from "react";
 
 interface HeroIntroSectionProps {
@@ -17,28 +17,36 @@ interface HeroIntroSectionProps {
   detectedBpm?: number;
   isAutoScrolling?: boolean;
   resetKey?: number;
-  /** Sub-beat precision anchor. Optional — falls back to integer beatCount diff. */
+  /** Sub-beat precision anchor — reads audioTimeRef.current at render time. */
   audioTimeRef?: RefObject<number>;
 }
 
-function useTypewriter(text: string, speed = 75, startDelay = 80, trigger = false, isPaused = false) {
+// ── Typewriter hook ────────────────────────────────────────────────────────────
+// Resets when trigger goes false OR when resetSignal changes.
+function useTypewriter(
+  text: string,
+  speed = 75,
+  startDelay = 0,
+  trigger = false,
+  isPaused = false,
+  resetSignal = 0,
+) {
   const [displayed, setDisplayed] = useState("");
-  const [done, setDone] = useState(false);
-  // Use a ref so the interval closure sees the latest isPaused without restarting the effect
+  const [done, setDone]           = useState(false);
   const isPausedRef = useRef(isPaused);
   useEffect(() => { isPausedRef.current = isPaused; }, [isPaused]);
 
   useEffect(() => {
-    if (!trigger) {
-      setDisplayed("");
-      setDone(false);
-      return;
-    }
+    // Reset state
+    setDisplayed("");
+    setDone(false);
+    if (!trigger) return;
+
     let i = 0;
     let intervalId: ReturnType<typeof setInterval> | null = null;
     const timeout = setTimeout(() => {
       intervalId = setInterval(() => {
-        if (isPausedRef.current) return; // freeze in place — don't advance characters
+        if (isPausedRef.current) return; // freeze when paused
         i++;
         setDisplayed(text.slice(0, i));
         if (i >= text.length) {
@@ -47,190 +55,157 @@ function useTypewriter(text: string, speed = 75, startDelay = 80, trigger = fals
         }
       }, speed);
     }, startDelay);
+
     return () => {
       clearTimeout(timeout);
       if (intervalId !== null) clearInterval(intervalId);
     };
-  }, [trigger]);
+  }, [trigger, resetSignal]); // resetSignal forces full restart
 
   return { displayed, done };
 }
 
+// Blinking cursor glyph
 function Cursor() {
   return (
     <span className="inline-block w-[2px] h-[0.85em] bg-current ml-0.5 align-middle animate-pulse opacity-70" />
   );
 }
 
+// ── HeroIntroSection ───────────────────────────────────────────────────────────
 export const HeroIntroSection = React.memo(function HeroIntroSection({
   settings,
   onAllDone,
-  isPlaying = false,
-  beatCount = 0,
+  isPlaying  = false,
+  beatCount  = 0,
   detectedBpm = 103.334,
   isAutoScrolling = false,
-  resetKey = 0,
+  resetKey   = 0,
   audioTimeRef,
 }: HeroIntroSectionProps) {
-  const bgImage =
-    settings.galleries?.[0]?.imageUrl ||
-    staticText.invitation.heroIntro.fallbackImage;
-  const groomName = settings.groom?.nickname || "Pria";
-  const brideName = settings.bride?.nickname || "Nita";
+  const bgImage    = settings.galleries?.[0]?.imageUrl || staticText.invitation.heroIntro.fallbackImage;
+  const groomName  = settings.groom?.nickname  || "Pria";
+  const brideName  = settings.bride?.nickname  || "Nita";
   const coupleName = `${groomName} & ${brideName}`;
-  const cfg = animConfig.sections.heroIntro;
-  const heroText = staticText.invitation.heroIntro;
-  const BPM = animConfig.audio.bpm;
-  const BEAT_OFFSET = (animConfig.audio as Record<string, unknown>).beatOffset as number ?? 0;
-  const sectionRef = useRef<HTMLElement>(null);
-  const isInView = useInView(sectionRef, { once: false, margin: "-20% 0px -20% 0px" });
-  const beatCountRef = useRef(beatCount);
-  useEffect(() => { beatCountRef.current = beatCount; }, [beatCount]);
-  type LoopPhase = "idle" | "waiting" | "resetting";
-  const [loopPhase, setLoopPhase] = useState<LoopPhase>("idle");
-  const loopWaitBeatRef = useRef(0);
-  useEffect(() => {
-    if (!resetKey) return;
-    if (!isInView) return;
-    setShowBottom(false);
-    setLoopPhase("resetting");
-    const t = setTimeout(() => setLoopPhase("idle"), 80);
-    return () => clearTimeout(t);
-  }, [resetKey]);
 
-  // Track whether music was ever played — distinguishes "paused" from "never started"
+  // Config (cast as any — shape evolves with JSON edits)
+  const cfg      = animConfig.sections.heroIntro as any;
+  const heroText = staticText.invitation.heroIntro;
+  const BPM         = animConfig.audio.bpm;
+  const BEAT_OFFSET = (animConfig.audio as Record<string, unknown>).beatOffset as number ?? 0;
+  const TS          = animConfig.audio.timeSignature[0]; // beats per bar (4 for 4/4)
+  const SPB         = 60 / BPM;                          // seconds per beat
+
+  const sectionRef = useRef<HTMLElement>(null);
+
+  // ── "Has music ever played?" flag ─────────────────────────────────────────
   const hasEverPlayedRef = useRef(false);
-  useEffect(() => {
-    if (isPlaying) hasEverPlayedRef.current = true;
-  }, [isPlaying]);
-  // musicPaused: music WAS playing at some point, and is now stopped → freeze animations
+  useEffect(() => { if (isPlaying) hasEverPlayedRef.current = true; }, [isPlaying]);
   const musicPaused = hasEverPlayedRef.current && !isPlaying;
 
-  // canAnimate is a LATCH:
-  // - SET when: in view + not resetting + (music playing OR music never started)
-  // - RESET only when: out of view OR section resetting
-  // - Music pause does NOT reset it — prevents typewriter from clearing on pause
-  const [canAnimate, setCanAnimate] = useState(false);
+  // ── Bar:Beat shorthand ─────────────────────────────────────────────────────
+  // Converts "2:3" → beats from song's bar-1-beat-1.
+  // beatOffset converts that to absolute audio time elsewhere.
+  const BB = (val: string | number) => parseBarBeat(val, TS);
+
+  // ── Fallback local-beat counter (pre-play / no-audio mode) ────────────────
+  // Only runs when music has NEVER started. Provides a monotonic beat count
+  // so animations play even without audio.
+  const [localBeat, setLocalBeat] = useState(0);
+  const localBeatRef = useRef(0);
+
   useEffect(() => {
-    if (isInView && loopPhase !== "resetting" && (isPlaying || !hasEverPlayedRef.current)) {
-      setCanAnimate(true);
-    }
-  }, [isInView, loopPhase, isPlaying]);
+    if (isPlaying || hasEverPlayedRef.current) return; // audio handles timing
+    localBeatRef.current = 0;
+    setLocalBeat(0);
+    const totalFallbackBeats = BB(cfg.totalBars) + 6;
+    const timer = setInterval(() => {
+      localBeatRef.current += 1;
+      setLocalBeat(localBeatRef.current);
+      if (localBeatRef.current >= totalFallbackBeats) clearInterval(timer);
+    }, SPB * 1000);
+    return () => clearInterval(timer);
+  }, [isPlaying]);
+
+  // ── onAllDone latch ────────────────────────────────────────────────────────
+  const onAllDoneCalledRef = useRef(false);
+
+  // ── Reset on resetKey ──────────────────────────────────────────────────────
+  // Called from restartAutoScroll() — even when section is not in view.
   useEffect(() => {
-    if (!isInView || loopPhase === "resetting") {
-      setCanAnimate(false);
-    }
-  }, [isInView, loopPhase]);
+    if (!resetKey) return;
+    onAllDoneCalledRef.current = false;
+    localBeatRef.current = 0;
+    setLocalBeat(0);
+  }, [resetKey]);
+
+  // ── audioBeat: float beats elapsed since bar-1 beat-1 of the song ─────────
+  // Negative before beatOffset → triggers held until first beat.
+  // Re-evaluated on every render (beatCount/localBeat state causes re-renders).
+  const audioBeat =
+    isPlaying && audioTimeRef?.current !== undefined
+      ? (audioTimeRef.current - BEAT_OFFSET) / SPB
+      : localBeat;
+
+  // ── Typewriter triggers ────────────────────────────────────────────────────
+  const labelTrigger   = audioBeat >= BB(cfg.elements.label.show);
+  const nameTrigger    = audioBeat >= BB(cfg.elements.name.show);
+  const taglineTrigger = audioBeat >= BB(cfg.elements.words.tagline.show);
+
   const label = useTypewriter(
     heroText.label,
-    parseBeatMs(cfg.label.charSpeed, detectedBpm),
-    parseBeatMs(cfg.label.startDelay, detectedBpm),
-    canAnimate,
+    parseBeatMs(cfg.elements.label.charSpeed, BPM),
+    0,
+    labelTrigger,
     musicPaused,
+    resetKey,
   );
   const name = useTypewriter(
     coupleName,
-    parseBeatMs(cfg.name.charSpeed, detectedBpm),
-    parseBeatMs(cfg.name.startDelay, detectedBpm),
-    label.done,
+    parseBeatMs(cfg.elements.name.charSpeed, BPM),
+    0,
+    nameTrigger,
     musicPaused,
+    resetKey,
   );
-  const topDone = label.done && name.done;
-  const [showBottom, setShowBottom] = useState(false);
-
-  useEffect(() => {
-    if (!isInView) {
-      setShowBottom(false);
-    }
-  }, [isInView]);
-  const showBottomBeatRef = useRef<number | null>(null);
-  const [localBeat, setLocalBeat] = useState(0);
-  // showBottomAudioTimeRef: audio.currentTime snapshot when bottom words started showing.
-  // Used as anchor for audioBeatsDiff (sub-beat precision).
-  const showBottomAudioTimeRef = useRef<number>(0);
-  useEffect(() => {
-    if (showBottom && showBottomBeatRef.current === null) {
-      showBottomBeatRef.current = beatCount;
-      showBottomAudioTimeRef.current = audioTimeRef?.current ?? 0; // capture audioTime anchor
-    }
-    if (!showBottom) {
-      showBottomBeatRef.current = null;
-      showBottomAudioTimeRef.current = 0;
-      setLocalBeat(0);
-    }
-  }, [showBottom]);
-  useEffect(() => {
-    if (!showBottom || showBottomBeatRef.current === null) return;
-    setLocalBeat(beatCount - showBottomBeatRef.current);
-  }, [beatCount, showBottom]);
-  useEffect(() => {
-    // Fallback clock: only when music was NEVER started (pure no-audio browsing).
-    // When music is paused after playing, localBeat stays frozen because beatCount stops.
-    if (isPlaying || !showBottom || hasEverPlayedRef.current) return;
-    let count = 0;
-    const intervalMs = (60 / detectedBpm) * 1000;
-    const timer = setInterval(() => {
-      count++;
-      setLocalBeat(prev => Math.max(prev, count));
-      if (count >= 6) clearInterval(timer);
-    }, intervalMs);
-    return () => clearInterval(timer);
-  }, [showBottom, isPlaying]);
-  // displayedBeatsDiff: float beats since bottom words started.
-  // Prefer audioBeatsDiff (reads audioTimeRef.current at render time) for sub-beat precision.
-  // Falls back to integer localBeat when paused or audioTimeRef unavailable.
-  const displayedBeatsDiff =
-    isPlaying && audioTimeRef && showBottomAudioTimeRef.current > 0
-      ? audioBeatsDiff(audioTimeRef, showBottomAudioTimeRef.current, detectedBpm)
-      : localBeat;
-
   const tagline = useTypewriter(
     heroText.tagline,
-    parseBeatMs(cfg.tagline.charSpeed, detectedBpm),
-    parseBeatMs(cfg.tagline.startDelay, detectedBpm),
-    displayedBeatsDiff >= parseBeat(cfg.words.tagline.beat),
+    parseBeatMs(cfg.elements.words.tagline.charSpeed, BPM),
+    0,
+    taglineTrigger,
     musicPaused,
+    resetKey,
   );
-  const onAllDoneCalledRef = useRef(false);
-  useEffect(() => {
-    if (tagline.done && !onAllDoneCalledRef.current) {
-      onAllDoneCalledRef.current = true;
-      onAllDone?.();
-    }
-  }, [tagline.done]);
 
-  useEffect(() => {
-    if (tagline.done && isPlaying && !isAutoScrolling && isInView && loopPhase === "idle") {
-      loopWaitBeatRef.current = beatCountRef.current;
-      setLoopPhase("waiting");
-    }
-  }, [tagline.done, isPlaying, isAutoScrolling, isInView, loopPhase]);
+  // ── Visual derived state ───────────────────────────────────────────────────
+  // Overlays + slide transition trigger when name typewriter finishes
+  const topDone = name.done;
 
-  useEffect(() => {
-    if (loopPhase !== "waiting") return;
-    const elapsed = beatCount - loopWaitBeatRef.current;
-    if (elapsed >= 4) setLoopPhase("resetting");
-  }, [beatCount, loopPhase]);
-  useEffect(() => {
-    if (loopPhase !== "resetting") return;
-    setShowBottom(false);           // resets localBeat + tagline
-    const t = setTimeout(() => setLoopPhase("idle"), 80); // brief gap for typewriters to clear
-    return () => clearTimeout(t);
-  }, [loopPhase]);
-
-  const wordDurationSec = parseBeatMs(cfg.words.transitionDuration, detectedBpm) / 1000;
-  const wordReveal = (minBeat: string | number) => ({
-    initial: { opacity: 0, y: 28 },
-    animate: (displayedBeatsDiff >= parseBeat(minBeat)) ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 },
+  // ── Word reveal helper ─────────────────────────────────────────────────────
+  const wordDurationSec = parseBeatMs(cfg.elements.words.transitionDuration, BPM) / 1000;
+  const wordReveal = (showBB: string | number) => ({
+    initial:    { opacity: 0, y: 28 },
+    animate:    audioBeat >= BB(showBB) ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 },
     transition: { duration: wordDurationSec, ease: [0.22, 1, 0.36, 1] as const },
   });
 
+  // ── Fire onAllDone when audio crosses totalBars threshold ──────────────────
+  const totalBeats = BB(cfg.totalBars);
+  useEffect(() => {
+    if (!onAllDoneCalledRef.current && audioBeat >= totalBeats) {
+      onAllDoneCalledRef.current = true;
+      onAllDone?.();
+    }
+  }, [beatCount, localBeat]); // re-check every beat
+
+  // ─────────────────────────────────────────────────────────────────────────
   return (
     <section
       id="hero"
       ref={sectionRef}
       className="h-full min-h-svh relative flex flex-col items-center justify-between text-center px-4 text-foreground overflow-hidden snap-start snap-always"
     >
+      {/* ── Background + overlays ──────────────────────────────────────────── */}
       <div className="absolute inset-0 -z-10 select-none overflow-hidden">
         <Image
           src={bgImage}
@@ -240,42 +215,49 @@ export const HeroIntroSection = React.memo(function HeroIntroSection({
           sizes="100vw"
           className="object-cover"
         />
-        {/* Base overlay: transitions from pure black to dark clear locked to 2 beat duration (1.16s) */}
+
+        {/* Base overlay: black → dim when name typing completes */}
         <motion.div
           initial={{ backgroundColor: "rgba(0, 0, 0, 1.0)" }}
           animate={{
-            backgroundColor: (isInView && topDone) ? "rgba(0, 0, 0, 0.45)" : "rgba(0, 0, 0, 1.0)"
+            backgroundColor: topDone
+              ? "rgba(0, 0, 0, 0.45)"
+              : "rgba(0, 0, 0, 1.0)",
           }}
-          transition={{ duration: 1.16, ease: "easeInOut" }}
+          transition={{ duration: 1.16, ease: "easeInOut" }} // 2 beats
           className="absolute inset-0 z-0"
         />
-        {/* Intro typewriter overlay: fades out locked to 3 beat duration (1.74s) */}
+
+        {/* Typing overlay: heavy dark veil that fades once name is done */}
         <motion.div
           initial={{ opacity: 1 }}
-          animate={topDone ? { opacity: 0 } : { opacity: 1 }}
-          transition={{ duration: 1.74, ease: "easeInOut" }}
+          animate={{ opacity: topDone ? 0 : 1 }}
+          transition={{ duration: 1.74, ease: "easeInOut" }} // 3 beats
           className="absolute inset-0 bg-black/88 z-10 pointer-events-none"
         />
       </div>
 
+      {/* ── Main content ───────────────────────────────────────────────────── */}
       <motion.div
         initial={{ opacity: 0 }}
-        animate={{ opacity: isInView ? 1 : 0 }}
-        transition={{ duration: 0.58, ease: "easeInOut" }} // 1 beat transition
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.58, ease: "easeInOut" }} // 1 beat fade-in
         className="w-full h-full flex flex-col items-center justify-between flex-1 relative z-20 pointer-events-none"
       >
+        {/* Top block: starts centered, slides to top when name is done */}
         <motion.div
           initial={{ y: "38vh" }}
-          animate={{ y: (isInView && topDone) ? 0 : "38vh" }}
+          animate={{ y: topDone ? 0 : "38vh" }}
           transition={{ duration: 0.58, ease: "easeOut" }} // 1 beat slide
-          onAnimationComplete={() => { if (topDone && isInView) setShowBottom(true); }}
           className="mt-6 pointer-events-auto"
         >
-          {/* Main Couple Name remains static and peaceful (no blinking pulsing) */}
+          {/* Label: "The Wedding of" */}
           <span className="font-mono text-sm tracking-wider text-foreground/70 block min-h-[1.25rem]">
             {label.displayed}
-            {isInView && !label.done && <Cursor />}
+            {!label.done && <Cursor />}
           </span>
+
+          {/* Couple name */}
           <h2 className="font-serif text-3xl tracking-[0.3em] uppercase text-foreground drop-shadow-md min-h-[2.5rem]">
             {name.displayed}
             {label.done && !name.done && <Cursor />}
@@ -284,56 +266,50 @@ export const HeroIntroSection = React.memo(function HeroIntroSection({
 
         <div className="flex-1" />
 
+        {/* Bottom: "a new chapter begins" + tagline — each word on its own beat */}
         <div className="w-full text-left max-w-md space-y-0.5 mb-36 pointer-events-auto">
 
-          {/* Beat cfg.words.a.beat → "a" │ Beat cfg.words.new.beat → "new" */}
+          {/* "a new" — two words on adjacent beats */}
           <h1 className="text-6xl font-bold tracking-tighter text-foreground leading-none overflow-hidden">
             <motion.span
-              initial={{ opacity: 0, y: 28 }}
-              animate={(displayedBeatsDiff >= parseBeat(cfg.words.a.beat)) ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 }}
-              transition={{ duration: wordDurationSec, ease: [0.22, 1, 0.36, 1] as const }}
+              {...wordReveal(cfg.elements.words.a.show)}
               className="inline-block mr-3"
             >
-              {cfg.words.a.text}
+              {cfg.elements.words.a.text}
             </motion.span>
             <motion.span
-              initial={{ opacity: 0, y: 28 }}
-              animate={(displayedBeatsDiff >= parseBeat(cfg.words.new.beat)) ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 }}
-              transition={{ duration: wordDurationSec, ease: [0.22, 1, 0.36, 1] as const }}
+              {...wordReveal(cfg.elements.words.new.show)}
               className="inline-block"
             >
-              {cfg.words.new.text}
+              {cfg.elements.words.new.text}
             </motion.span>
           </h1>
 
-          {/* Beat cfg.words.chapter.beat → "chapter" */}
+          {/* "chapter" */}
           <motion.h1
-            {...wordReveal(cfg.words.chapter.beat)}
+            {...wordReveal(cfg.elements.words.chapter.show)}
             className="text-6xl font-bold tracking-tighter text-primary leading-none"
           >
-            {cfg.words.chapter.text}
+            {cfg.elements.words.chapter.text}
           </motion.h1>
 
-          {/* Beat cfg.words.begins.beat → "begins" */}
+          {/* "begins" */}
           <motion.h1
-            {...wordReveal(cfg.words.begins.beat)}
+            {...wordReveal(cfg.elements.words.begins.show)}
             className="text-6xl font-bold tracking-tighter text-foreground leading-none"
           >
-            {cfg.words.begins.text}
+            {cfg.elements.words.begins.text}
           </motion.h1>
 
-          {/* Tagline: slides in same beat as "begins", text types inside */}
+          {/* Tagline: slides in at its beat, then types inside */}
           <motion.p
-            {...wordReveal(cfg.words.begins.beat)}
+            {...wordReveal(cfg.elements.words.tagline.show)}
             className="text-foreground/70 border-l-4 border-foreground/70 pl-2.5 text-xs sm:text-sm font-medium tracking-wide py-2"
           >
             {tagline.displayed}
           </motion.p>
         </div>
       </motion.div>
-
-
     </section>
   );
 });
-

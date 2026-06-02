@@ -8,6 +8,12 @@ import {
 import { cn } from "@/lib/utils";
 import LiquidGlass from "liquid-glass-react";
 import animConfig from "@/data/animation-config.json";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 // Baca seekTime langsung dari config — hardcoded per section di animation-config.json
 const _st = animConfig.scroll.sectionSeekTimes as Record<string, number>;
@@ -48,26 +54,78 @@ interface BottomNavProps {
   onNavigate?: (targetId: string, seekTime: number) => void;
   /** Dev-only: seek audio without triggering navigation logic. */
   onSeekAudio?: (time: number) => void;
+  /** When true, dropdown auto-opens when scroll lands on a drop section (rsvp/ampau/wishes). */
+  isAutoScrolling?: boolean;
 }
 
-export function BottomNav({ onNavigate, onSeekAudio }: BottomNavProps) {
+export function BottomNav({ onNavigate, onSeekAudio, isAutoScrolling = false }: BottomNavProps) {
   const [activeSection, setActiveSection] = useState("hero");
+  const [activeDropSection, setActiveDropSection] = useState<string | null>(null);
   const [dropOpen, setDropOpen] = useState(false);
-  const dropRef = useRef<HTMLDivElement>(null);
+  // Track auto-opened state to avoid force-closing user-triggered opens
+  const autoOpenedRef = useRef(false);
+  // Ref so scroll handler always reads current isAutoScrolling without re-subscribing
+  const isAutoScrollingRef = useRef(isAutoScrolling);
+  useEffect(() => { isAutoScrollingRef.current = isAutoScrolling; }, [isAutoScrolling]);
 
+  // Close auto-opened dropdown when auto-scroll ends
+  useEffect(() => {
+    if (!isAutoScrolling && autoOpenedRef.current) {
+      setDropOpen(false);
+      autoOpenedRef.current = false;
+    }
+  }, [isAutoScrolling]);
+
+  // Scroll-based active section detection
   useEffect(() => {
     const container = document.querySelector(".snap-y");
     if (!container) return;
 
     const handleScroll = () => {
       const scrollPosition = container.scrollTop + container.clientHeight / 2;
+      let inNavSection = false;
+
       for (const item of navItems) {
         const element = document.getElementById(item.targetId);
         if (element) {
           const { offsetTop, offsetHeight } = element;
           if (scrollPosition >= offsetTop && scrollPosition < offsetTop + offsetHeight) {
             setActiveSection(item.targetId);
+            setActiveDropSection(null);
+            inNavSection = true;
+            // Back in main nav — close auto-opened dropdown
+            if (autoOpenedRef.current) {
+              setDropOpen(false);
+              autoOpenedRef.current = false;
+            }
             break;
+          }
+        }
+      }
+
+      if (!inNavSection) {
+        // Check drop sections (rsvp / ampau / wishes) — use CLOSEST match,
+        // not first-match, since #ampau may be a subsection inside #rsvp.
+        let closest: DropItem | null = null;
+        let closestDist = Infinity;
+        for (const item of dropItems) {
+          const element = document.getElementById(item.targetId);
+          if (element) {
+            const { offsetTop, offsetHeight } = element;
+            const elementCenter = offsetTop + offsetHeight / 2;
+            const dist = Math.abs(scrollPosition - elementCenter);
+            if (dist < closestDist) {
+              closestDist = dist;
+              closest = item;
+            }
+          }
+        }
+        if (closest) {
+          setActiveSection("");
+          setActiveDropSection(closest.targetId);
+          if (isAutoScrollingRef.current && !autoOpenedRef.current) {
+            setDropOpen(true);
+            autoOpenedRef.current = true;
           }
         }
       }
@@ -77,18 +135,6 @@ export function BottomNav({ onNavigate, onSeekAudio }: BottomNavProps) {
     handleScroll();
     return () => container.removeEventListener("scroll", handleScroll);
   }, []);
-
-  // Close dropdown when clicking outside
-  useEffect(() => {
-    if (!dropOpen) return;
-    const handler = (e: MouseEvent) => {
-      if (dropRef.current && !dropRef.current.contains(e.target as Node)) {
-        setDropOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [dropOpen]);
 
   const handleNavClick = (
     e: React.MouseEvent<HTMLAnchorElement>,
@@ -108,55 +154,71 @@ export function BottomNav({ onNavigate, onSeekAudio }: BottomNavProps) {
 
   return (
     <>
-      {/* ── Floating dropdown trigger — tepat di atas tombol auto-scroll ─── */}
-      <div
-        ref={dropRef}
-        className="fixed bottom-[216px] right-6 sm:bottom-[144px] z-40 flex flex-col items-center gap-2"
-      >
-        {/* Dropdown items */}
-        <div
-          className="flex flex-col items-center gap-2 mb-2"
-          style={{
-            opacity: dropOpen ? 1 : 0,
-            transform: dropOpen ? "scale(1) translateY(0)" : "scale(0.85) translateY(10px)",
-            pointerEvents: dropOpen ? "auto" : "none",
-            transition: "opacity 0.22s ease, transform 0.22s cubic-bezier(0.34,1.56,0.64,1)",
-            transformOrigin: "bottom center",
-          }}
-        >
-          {dropItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.targetId}
-                onClick={() => handleDropClick(item.targetId, item.seekTime)}
-                className="flex flex-col items-center gap-0.5 group"
+      {/* ── Floating dropdown trigger — shadcn DropdownMenu ─────────────── */}
+      <div className="fixed bottom-[216px] right-6 sm:bottom-[144px] z-40 flex flex-col items-center">
+        <DropdownMenu open={dropOpen} onOpenChange={(open) => {
+          setDropOpen(open);
+          // If user manually closes, clear auto-opened flag
+          if (!open) autoOpenedRef.current = false;
+        }}>
+          <DropdownMenuTrigger asChild>
+            <button
+              className="w-12 h-12 border rounded-full flex items-center justify-center bg-primary/25 relative focus:outline-none"
+              aria-label={dropOpen ? "Tutup menu" : "Buka menu"}
+            >
+              <div
+                className={cn(
+                  "p-1 rounded-lg transition-all duration-300",
+                  activeDropSection
+                    ? "text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.6)]"
+                    : "text-white/75 hover:text-white/80"
+                )}
+                style={{
+                  transform: dropOpen ? "rotate(45deg)" : "rotate(0deg)",
+                  transition: "transform 0.22s ease",
+                }}
               >
-                <div className="p-1 rounded-lg text-white/50 hover:text-white/80 hover:scale-110 transition-all duration-300">
-                  <Icon className="h-5 w-5" />
-                </div>
-                <span className="text-[9px] text-white/40 font-medium">{item.label}</span>
-              </button>
-            );
-          })}
-        </div>
+                <Plus className="h-5 w-5" />
+              </div>
+              {activeDropSection && (
+                <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 bg-white rounded-full shadow-md animate-pulse" />
+              )}
+            </button>
+          </DropdownMenuTrigger>
 
-        {/* Trigger button */}
-        <button
-          onClick={() => setDropOpen((v) => !v)}
-          className="w-12 h-12 border  rounded-full flex items-center justify-center"
-          aria-label={dropOpen ? "Tutup menu" : "Buka menu"}
-        >
-          <div
-            className="p-1 rounded-lg text-white/75  hover:text-white/80 transition-all duration-300"
-            style={{
-              transform: dropOpen ? "rotate(45deg)" : "rotate(0deg)",
-              transition: "transform 0.22s ease",
-            }}
+          <DropdownMenuContent
+            side="top"
+            align="center"
+            sideOffset={12}
+            className="bg-black/80 backdrop-blur-xl border-white/10 text-white rounded-xl p-1.5 min-w-0 w-auto"
           >
-            <Plus className="h-5 w-5" />
-          </div>
-        </button>
+            {dropItems.map((item) => {
+              const Icon = item.icon;
+              const isDropActive = activeDropSection === item.targetId;
+              return (
+                <DropdownMenuItem
+                  key={item.targetId}
+                  onClick={() => handleDropClick(item.targetId, item.seekTime)}
+                  title={item.label}
+                  className={cn(
+                    "flex items-center justify-center p-2.5 rounded-lg cursor-pointer transition-colors duration-200 focus:bg-white/10",
+                    isDropActive
+                      ? "text-white bg-white/10"
+                      : "text-white/50 hover:text-white hover:bg-white/8"
+                  )}
+                >
+                  <Icon className={cn(
+                    "h-5 w-5 shrink-0 transition-all duration-200",
+                    isDropActive && "drop-shadow-[0_0_6px_rgba(255,255,255,0.7)] scale-110"
+                  )} />
+                  {isDropActive && (
+                    <span className="absolute ml-8 mb-4 w-1.5 h-1.5 rounded-full bg-white animate-pulse shrink-0" />
+                  )}
+                </DropdownMenuItem>
+              );
+            })}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       {/* ── Main bottom nav ─────────────────────────────────────────────── */}

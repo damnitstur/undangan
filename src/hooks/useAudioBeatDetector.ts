@@ -225,6 +225,26 @@ export function useAudioBeatDetector({
       const audio = createAudio(audioUrl, loop);
       audioRef.current = audio;
       setupAudioAnalysis(audio);
+
+      // Sync isPlaying when audio ends naturally (loop:false) or browser pauses it
+      const handleEnded = () => setIsPlaying(false);
+      const handlePause = () => {
+        // Only reset if the audio actually stopped (not mid-seek)
+        if (!audio.seeking) setIsPlaying(false);
+      };
+      const handlePlay = () => setIsPlaying(true);
+
+      audio.addEventListener("ended", handleEnded);
+      audio.addEventListener("pause", handlePause);
+      audio.addEventListener("play", handlePlay);
+
+      return () => {
+        audio.removeEventListener("ended", handleEnded);
+        audio.removeEventListener("pause", handlePause);
+        audio.removeEventListener("play", handlePlay);
+        audio.pause();
+        audioRef.current = null;
+      };
     }
     return () => {
       if (audioRef.current) {
