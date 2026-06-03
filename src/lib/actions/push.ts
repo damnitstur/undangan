@@ -163,12 +163,22 @@ export async function notifyGuestOfReply(guestId: string, replyName: string, mes
       return { success: true, count: 0 };
     }
 
+    // Ambil slug tamu untuk URL notifikasi
+    const guest = await prisma.guest.findUnique({
+      where: { id: guestId },
+      select: { slug: true },
+    });
+
+    const notifUrl = guest
+      ? `/invitation/wish/${guest.slug}?t=${guestId}`
+      : `/invitation`;
+
     const payload = {
-      title: "Ucapan Kamu Dibalas!",
+      title: "Ucapan Kamu Dibalas! 💌",
       body: `${replyName}: "${message.substring(0, 50)}${message.length > 50 ? "..." : ""}"`,
       icon: "/favicon.ico",
       badge: "/favicon.ico",
-      url: "#wishes", // Lompat ke wishes feed
+      url: notifUrl, // Buka halaman wish tamu langsung, sudah terverifikasi
     };
 
     const results = await Promise.all(
