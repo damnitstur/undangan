@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState, useRef, useCallback, memo } from "react";
+import { useSearchParams } from "next/navigation";
 import { trackVisit } from "@/lib/actions/analytics";
 import { AnimatePresence } from "motion/react";
 import staticText from "@/data/static-content.json";
@@ -38,15 +39,20 @@ export function InvitationClient({
   initialWishes,
   initialHasMore = false,
   initialRSVP,
-  isVerified,
+  guestId,
 }: {
   guest: any;
   settings: any;
   initialWishes: any[];
   initialHasMore?: boolean;
   initialRSVP: any | null;
-  isVerified: boolean;
+  /** ID tamu — dibandingkan client-side dengan ?t= param untuk isVerified */
+  guestId?: string;
 }) {
+  // isVerified dihitung client-side via useSearchParams agar page bisa ISR
+  const searchParams = useSearchParams();
+  const t = searchParams.get("t");
+  const isVerified = Boolean(guestId && t && guestId === t);
   const { invitation } = staticText;
   const [isOpen, setIsOpen] = useState(false);
   const [rsvp, setRsvp] = useState<any | null>(initialRSVP);
