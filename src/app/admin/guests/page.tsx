@@ -1,5 +1,7 @@
 "use client";
 
+export const dynamic = "force-dynamic";
+
 import { useState } from "react";
 import { getGuests, createGuest, updateGuest, deleteGuest } from "@/lib/actions/guests";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";

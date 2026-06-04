@@ -1,5 +1,7 @@
 "use client";
 
+export const dynamic = "force-dynamic";
+
 import { useEffect, useState } from "react";
 import { getWeddingSettings, updateMusic } from "@/lib/actions/settings";
 import { useQuery, useMutation } from "@tanstack/react-query";

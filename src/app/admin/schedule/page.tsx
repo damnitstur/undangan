@@ -1,5 +1,7 @@
 "use client";
 
+export const dynamic = "force-dynamic";
+
 import { useEffect, useState } from "react";
 import { getWeddingSettings, saveVenue, deleteVenue, saveEvent, deleteEvent } from "@/lib/actions/settings";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";

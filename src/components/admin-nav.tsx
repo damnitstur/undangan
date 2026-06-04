@@ -13,6 +13,7 @@ import {
   SidebarGroup,
   SidebarGroupLabel,
   SidebarSeparator,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import {
   LayoutDashboard,
@@ -60,10 +61,13 @@ const toolMenuItems = [
 
 export function AdminNav({ user }: AdminNavProps) {
   const pathname = usePathname();
+  const { setOpenMobile } = useSidebar();
   const firstLetter = user?.name ? user.name[0] : "A";
 
   const isActive = (href: string) =>
     href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
+
+  const handleLinkClick = () => setOpenMobile(false);
 
   const MenuGroup = ({
     items,
@@ -91,7 +95,7 @@ export function AdminNav({ user }: AdminNavProps) {
                   : "text-slate-400 hover:/40 hover:"
                   }`}
               >
-                <Link href={item.href}>
+                <Link href={item.href} onClick={handleLinkClick}>
                   <Icon className={`h-4 w-4 shrink-0 ${active ? "text-primary" : ""}`} />
                   <span className="group-data-[collapsible=icon]:hidden">{item.label}</span>
                 </Link>

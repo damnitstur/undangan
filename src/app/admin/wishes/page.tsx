@@ -1,5 +1,7 @@
 "use client";
 
+export const dynamic = "force-dynamic";
+
 import { useState } from "react";
 import { getWishes, moderateWish, deleteWish } from "@/lib/actions/wishes";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";

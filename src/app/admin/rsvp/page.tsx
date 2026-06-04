@@ -1,5 +1,7 @@
 "use client";
 
+export const dynamic = "force-dynamic";
+
 import { useState } from "react";
 import { getRSVPs } from "@/lib/actions/rsvp";
 import { useQuery } from "@tanstack/react-query";

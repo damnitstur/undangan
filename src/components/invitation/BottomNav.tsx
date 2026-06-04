@@ -6,7 +6,8 @@ import {
   MessageSquare, Gift, LayoutGrid, Plus,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import LiquidGlass from "liquid-glass-react";
+import dynamic from "next/dynamic";
+const LiquidGlass = dynamic(() => import("liquid-glass-react"), { ssr: false });
 import animConfig from "@/data/animation-config.json";
 import {
   DropdownMenu,

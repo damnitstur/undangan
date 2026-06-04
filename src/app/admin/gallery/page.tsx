@@ -1,5 +1,7 @@
 "use client";
 
+export const dynamic = "force-dynamic";
+
 import { useState } from "react";
 import { getGalleryItems, saveGalleryItem, deleteGalleryItem } from "@/lib/actions/gallery";
 import { convertToWebP } from "@/lib/image-utils";
