@@ -297,11 +297,33 @@ export async function updateMusic(data: { fileUrl: string; autoplay: boolean; lo
   }
 }
 
+export async function updateSectionBackgrounds(data: Record<string, string>) {
+  try {
+    const invitation = await getDefaultInvitation();
+    if (invitation.id === "mock-invitation-id") {
+      return { success: true, message: "Demo Mode" };
+    }
+
+    await prisma.invitation.update({
+      where: { id: invitation.id },
+      data: { sectionBackgrounds: data },
+    });
+
+    revalidatePath("/admin/backgrounds");
+    revalidatePath("/invitation/[slug]");
+    return { success: true };
+  } catch (error) {
+    console.error("Failed to update section backgrounds:", error);
+    return { success: false, error: "Gagal menyimpan background section" };
+  }
+}
+
 function getMockSettings() {
   return {
     id: "mock-invitation-id",
     title: "The Wedding of Groom & Bride",
     slug: "groom-bride",
+    sectionBackgrounds: null,
     groom: {
       id: "mock-groom",
       name: "Rian Hidayat",

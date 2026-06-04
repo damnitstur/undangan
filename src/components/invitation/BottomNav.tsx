@@ -170,8 +170,8 @@ export function BottomNav({ onNavigate, onSeekAudio, isAutoScrolling = false }: 
                 className={cn(
                   "p-1 rounded-lg transition-all duration-300",
                   activeDropSection
-                    ? "text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.6)]"
-                    : "text-white/75 hover:text-white/80"
+                    ? "text-primary"
+                    : "text-primary/75 hover:text-primary/80"
                 )}
                 style={{
                   transform: dropOpen ? "rotate(45deg)" : "rotate(0deg)",
@@ -181,7 +181,7 @@ export function BottomNav({ onNavigate, onSeekAudio, isAutoScrolling = false }: 
                 <Plus className="h-5 w-5" />
               </div>
               {activeDropSection && (
-                <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 bg-white rounded-full shadow-md animate-pulse" />
+                <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 bg-white rounded-full animate-pulse" />
               )}
             </button>
           </DropdownMenuTrigger>
@@ -190,7 +190,7 @@ export function BottomNav({ onNavigate, onSeekAudio, isAutoScrolling = false }: 
             side="top"
             align="center"
             sideOffset={12}
-            className="bg-black/80 backdrop-blur-xl border-white/10 text-white rounded-xl p-1.5 min-w-0 w-auto"
+            className="bg-background backdrop-blur-xl border-white/10 text-primary rounded-xl p-1.5 min-w-0 w-auto"
           >
             {dropItems.map((item) => {
               const Icon = item.icon;
@@ -203,13 +203,13 @@ export function BottomNav({ onNavigate, onSeekAudio, isAutoScrolling = false }: 
                   className={cn(
                     "flex items-center justify-center p-2.5 rounded-lg cursor-pointer transition-colors duration-200 focus:bg-white/10",
                     isDropActive
-                      ? "text-white bg-white/10"
-                      : "text-white/50 hover:text-white hover:bg-white/8"
+                      ? "text-primary bg-card"
+                      : "text-primary/50 hover:text-primary hover:bg-white/8"
                   )}
                 >
                   <Icon className={cn(
                     "h-5 w-5 shrink-0 transition-all duration-200",
-                    isDropActive && "drop-shadow-[0_0_6px_rgba(255,255,255,0.7)] scale-110"
+                    isDropActive && "scale-110"
                   )} />
                   {isDropActive && (
                     <span className="absolute ml-8 mb-4 w-1.5 h-1.5 rounded-full bg-white animate-pulse shrink-0" />
@@ -225,10 +225,13 @@ export function BottomNav({ onNavigate, onSeekAudio, isAutoScrolling = false }: 
       <LiquidGlass
         cornerRadius={32}
         padding="0"
-        mode="standard"
-        elasticity={0}
+        displacementScale={64}
+        blurAmount={0.1}
+        saturation={130}
+        aberrationIntensity={2}
+        elasticity={0.35}
         style={{ position: "fixed", top: "93%", left: "50%", zIndex: 50 }}
-        className="bg-primary-foreground/10 rounded-[32px]"
+        className="bg-foreground/5 rounded-[32px]"
       >
         <div
           className="flex items-center rounded-[32px] px-1.5"
@@ -253,15 +256,15 @@ export function BottomNav({ onNavigate, onSeekAudio, isAutoScrolling = false }: 
                   className={cn(
                     "p-1 rounded-lg transition-all duration-300",
                     isActive
-                      ? "text-white scale-110 drop-shadow-[0_0_8px_rgba(255,255,255,0.6)]"
-                      : "text-white/50 hover:text-white/80"
+                      ? "text-primary scale-110 "
+                      : "text-primary/50 hover:text-primary/80"
                   )}
                 >
                   <Icon className="h-5 w-5" />
                 </div>
 
                 {isActive && (
-                  <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 bg-white rounded-full shadow-md animate-pulse" />
+                  <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 bg-white rounded-full  animate-pulse" />
                 )}
               </a>
             );

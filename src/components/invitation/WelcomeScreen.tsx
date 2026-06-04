@@ -2,26 +2,26 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { ChevronsUp } from "lucide-react";
+import { Music, Zap } from "lucide-react";
 import { motion } from "motion/react";
+import type { MotionMode } from "@/types/motion";
+import { Button } from "@/components/ui/button";
 
 interface WelcomeScreenProps {
   guest: any;
   settings: any;
   invitation: any;
-  onOpen: () => void;
+  onOpen: (mode: MotionMode) => void;
   loadProgress: number;
 }
 
 export function WelcomeScreen({ guest, onOpen, loadProgress }: WelcomeScreenProps) {
   const [latency, setLatency] = useState<number | null>(null);
 
-  // Connection latency test (runs periodically every 3 seconds)
   useEffect(() => {
     const testLatency = async () => {
       try {
         const start = performance.now();
-        // Ping index/favicon with cache-buster to check server round-trip latency
         await fetch("/favicon.ico?cb=" + Date.now(), { method: "HEAD" });
         const end = performance.now();
         setLatency(Math.round(end - start));
@@ -42,39 +42,30 @@ export function WelcomeScreen({ guest, onOpen, loadProgress }: WelcomeScreenProp
       initial={{ y: 0, opacity: 1 }}
       exit={{ y: "-100svh", opacity: 0.9 }}
       transition={{ duration: 0.85, ease: [0.76, 0, 0.24, 1] }}
-      className="fixed inset-0 z-50 flex flex-col justify-between p-10 bg-primary text-white text-left select-none touch-none"
-    >
-      {/* Top spacing / blank area */}
-      <div className="flex-1 flex flex-col justify-center max-w-sm mt-16 space-y-4 pointer-events-none">
-        {/* Guest Greeting line */}
-        <motion.span
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
-          className="text-2xl sm:text-3xl font-sans tracking-wide text-foreground font-semibold block leading-tight"
+      className="fixed inset-0 z-50 bg-card max-w-md flex flex-col p-4 justify-center text-left select-none touch-none">
+      <div className="flex flex-col justify-center  max-w-sm space-y-2.5 pointer-events-none">
+        <motion.span initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
+          className="text-2xl sm:text-3xl font-sans tracking-wide font-semibold block leading-tight"
         >
-          Welcome, {guest?.name || "Tur"}
+          Welcome, <span className="text-primary">{guest?.name || "Tur"}</span>
         </motion.span>
-
-        {/* Large premium title stacked below */}
         <motion.h1
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: 0.38 }}
-          className="text-4xl sm:text-5xl font-sans font-bold tracking-tight text-white leading-tight"
+          className="text-4xl sm:text-5xl font-sans font-bold tracking-tight leading-tight"
         >
           A special day, thoughtfully shared.
         </motion.h1>
       </div>
 
-      {/* Connection & Preload status card */}
       <motion.div
         initial={{ opacity: 0, y: 15 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1], delay: 0.5 }}
-        className="max-w-sm w-full mx-auto  p-4 flex flex-col gap-3 font-sans text-xs mb-6"
+        className="w-full flex flex-col gap-3 font-sans text-xs py-6 mt-6"
       >
-        <div className="flex justify-between items-center text-white/60">
+        <div className="flex justify-between items-center">
           <span className="flex items-center gap-1.5 font-medium">
             <span
               className={`w-2 h-2 rounded-full ${latency !== null
@@ -95,7 +86,7 @@ export function WelcomeScreen({ guest, onOpen, loadProgress }: WelcomeScreenProp
                 : latency < 300
                   ? "text-yellow-400"
                   : "text-red-400"
-              : "text-white"
+              : "text-muted-foreground"
               }`}
           >
             {latency !== null ? `${latency} ms` : "testing..."}
@@ -103,24 +94,24 @@ export function WelcomeScreen({ guest, onOpen, loadProgress }: WelcomeScreenProp
         </div>
 
         {latency !== null && (
-          <div className="text-[10px] text-white/80 bg-white/5 px-2.5 py-1.5 rounded-lg border border-white/5 flex items-center gap-1.5">
+          <div className="text-xs bg-foreground/5 px-2.5 py-1.5 rounded-lg border border-border flex items-center gap-1.5">
             <span>
               {latency < 100
-                ? "Jaringanmu sangat bagus!"
+                ? "Excellent network speed"
                 : latency < 300
-                  ? "Koneksimu cukup stabil."
-                  : "Jaringan lambat, pemuatan mungkin memakan waktu."}
+                  ? "Stable connection"
+                  : "Slow connection"}
             </span>
           </div>
         )}
 
         <div className="flex flex-col gap-1.5">
-          <div className="flex justify-between items-center text-white/60">
+          <div className="flex justify-between items-center">
             <span>Audio Preload</span>
-            <span className="font-mono text-white font-bold">{loadProgress}%</span>
+            <span className="font-mono font-bold">{loadProgress}%</span>
           </div>
           {/* Progress bar wrapper */}
-          <div className="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+          <div className="w-full h-1.5 bg-foreground/10 rounded-full overflow-hidden">
             <motion.div
               initial={{ width: 0 }}
               animate={{ width: `${loadProgress}%` }}
@@ -131,23 +122,38 @@ export function WelcomeScreen({ guest, onOpen, loadProgress }: WelcomeScreenProp
         </div>
       </motion.div>
 
-      {/* Centering the Starts button at the bottom */}
-      <div className="w-full h-32 flex justify-center items-center pb-8">
+      <div className="w-full flex flex-col items-center gap-3 pb-10">
         {loadProgress >= 100 && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            className="flex flex-col gap-3 w-full"
           >
-            <button
-              onClick={onOpen}
-              className="w-24 h-24 rounded-full bg-foreground text-background flex flex-col items-center justify-center gap-1.5 shadow-2xl transition-shadow cursor-pointer hover:shadow-black/25 active:scale-95 border-none outline-none z-10"
+            {/* Buka dengan Animasi */}
+            <Button
+              onClick={() => {
+                localStorage.setItem("motion-mode", "full");
+                onOpen("full");
+              }}
+              className="w-full h-12"
             >
-              <ChevronsUp className="h-6 w-6 text-background stroke-[3.5] animate-bounce" />
-              <span className="text-xs uppercase font-extrabold tracking-wider font-sans leading-none">
-                Starts
-              </span>
-            </button>
+              <Music className="h-4.5 w-4.5 shrink-0" />
+              <span>Open with Animation</span>
+            </Button>
+
+            {/* Buka Tanpa Animasi */}
+            <Button
+              onClick={() => {
+                localStorage.setItem("motion-mode", "off");
+                onOpen("off");
+              }}
+              variant="outline"
+              className="w-full h-12"
+            >
+              <Zap className="h-4.5 w-4.5 shrink-0" />
+              <span>Open without Animation</span>
+            </Button>
           </motion.div>
         )}
       </div>

@@ -51,10 +51,11 @@ interface MomentSectionProps {
   detectedBpm?: number;
   audioTimeRef?: RefObject<number>;
   sectionSnapAudioTimeRef?: RefObject<number>;
+  animationsDisabled?: boolean;
 }
 
 function Cursor() {
-  return <span className="inline-block w-[2px] h-[0.85em] bg-white ml-0.5 align-middle animate-pulse" />;
+  return <span className="inline-block w-[2px] h-[0.85em] bg-current ml-0.5 align-middle animate-pulse" />;
 }
 
 export const MomentSection = React.memo(function MomentSection({
@@ -67,6 +68,7 @@ export const MomentSection = React.memo(function MomentSection({
   detectedBpm = 103.334,
   audioTimeRef,
   sectionSnapAudioTimeRef,
+  animationsDisabled = false,
 }: MomentSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const isSectionInView = useInView(sectionRef, { once: false, amount: 0.15 });
@@ -132,9 +134,10 @@ export const MomentSection = React.memo(function MomentSection({
   }, [beatsDiff, isSectionInView, isAutoScrolling]);
 
   // ── Photo index & Ken Burns progress ──────────────────────────────────────
-  const rawIdx = Math.floor(beatsDiff / beatsPerPhoto);
+  // When animationsDisabled: always show first photo (index 0) without slideshow
+  const rawIdx = animationsDisabled ? 0 : Math.floor(beatsDiff / beatsPerPhoto);
   const photoIdx = Math.min(rawIdx, photos.length - 1);
-  const beatWithin = Math.max(0, beatsDiff - photoIdx * beatsPerPhoto);
+  const beatWithin = animationsDisabled ? 0 : Math.max(0, beatsDiff - photoIdx * beatsPerPhoto);
   const photoProgress = Math.min(beatWithin / beatsPerPhoto, 1); // 0..1
 
   // Ken Burns: slow scale + subtle horizontal pan per photo — config-driven
@@ -150,8 +153,15 @@ export const MomentSection = React.memo(function MomentSection({
   const [headerStarted, setHeaderStarted] = useState(false);
 
   useEffect(() => {
+    // When animationsDisabled: immediately set full text without typewriter
+    if (animationsDisabled) {
+      setHeaderText(cfg.elements.header.text as string);
+      setHeaderDone(true);
+      setHeaderStarted(true);
+      return;
+    }
     if (beatsDiff >= BB(cfg.elements.header.show) && !headerStarted) setHeaderStarted(true);
-  }, [beatsDiff]);
+  }, [beatsDiff, animationsDisabled]);
 
   useEffect(() => {
     if (!headerStarted || headerDone) return;
@@ -183,10 +193,10 @@ export const MomentSection = React.memo(function MomentSection({
     <section
       ref={sectionRef}
       id="moment"
-      className="h-full min-h-svh relative flex flex-col justify-between py-10 px-6 text-white overflow-hidden snap-start snap-always w-full"
+      className="h-full min-h-svh relative flex flex-col justify-between py-10 px-6 overflow-hidden snap-start snap-always w-full"
     >
       {/* ── Full-screen photo slideshow ───────────────────────────────────── */}
-      <div className="absolute inset-0 z-0 overflow-hidden bg-black">
+      <div className="absolute inset-0 z-0 overflow-hidden bg-card">
         <AnimatePresence mode="sync">
           <motion.div
             key={photoIdx}
@@ -216,7 +226,7 @@ export const MomentSection = React.memo(function MomentSection({
             </div>
 
             {/* Cinematic vignette — dark top & bottom */}
-            <div className="absolute inset-0 bg-gradient-to-b from-black/65 via-transparent to-black/80 pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-b from-card/65 via-transparent to-card/80 pointer-events-none" />
           </motion.div>
         </AnimatePresence>
       </div>
@@ -230,7 +240,7 @@ export const MomentSection = React.memo(function MomentSection({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -14 }}
               transition={{ duration: cfg.lyric.transition.duration as number, ease: "easeInOut" }}
-              className="text-white/45 text-3xl font-light capitalize drop-shadow-lg"
+              className="text-foreground/45 text-3xl font-light capitalize drop-shadow-lg"
             >
               {activeLyric.text}
             </motion.p>
@@ -241,14 +251,14 @@ export const MomentSection = React.memo(function MomentSection({
       {/* ── Header ───────────────────────────────────────────────────────────── */}
       <motion.div
         className="relative z-10 flex items-center gap-2.5"
-        initial={{ opacity: 0, y: -10 }}
-        animate={isSectionInView ? { opacity: 1, y: 0 } : { opacity: 0, y: -10 }}
-        transition={{ duration: 0.5, ease: "easeOut" }}
+        initial={{ opacity: animationsDisabled ? 1 : 0, y: animationsDisabled ? 0 : -10 }}
+        animate={(animationsDisabled || isSectionInView) ? { opacity: 1, y: 0 } : { opacity: 0, y: -10 }}
+        transition={{ duration: animationsDisabled ? 0 : 0.5, ease: "easeOut" }}
       >
-        <Camera className="h-5 w-5 text-white/60 stroke-[2] shrink-0" />
-        <h3 className="text-xl font-bold text-white tracking-wide font-sans">
+        <Camera className="h-5 w-5 text-foreground/60 stroke-[2] shrink-0" />
+        <h3 className="text-xl font-bold tracking-wide font-sans">
           {headerText}
-          {headerStarted && !headerDone && <Cursor />}
+          {!animationsDisabled && headerStarted && !headerDone && <Cursor />}
         </h3>
       </motion.div>
 
@@ -262,7 +272,7 @@ export const MomentSection = React.memo(function MomentSection({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.28, ease: "easeOut" }}
-            className="text-xs font-extrabold tracking-[0.25em] uppercase text-white/40 font-sans select-none"
+            className="text-xs font-extrabold tracking-[0.25em] uppercase text-foreground/40 font-sans select-none"
           >
             {String(photoIdx + 1).padStart(2, "0")}&nbsp;/&nbsp;{String(photos.length).padStart(2, "0")}
           </motion.p>
@@ -276,16 +286,11 @@ export const MomentSection = React.memo(function MomentSection({
             return (
               <div
                 key={i}
-                className="relative h-[3px] rounded-full overflow-hidden"
-                style={{
-                  width: isCurrent ? 36 : 8,
-                  background: isPast ? "rgba(255,255,255,0.55)" : "rgba(255,255,255,0.15)",
-                  transition: "width 0.3s ease, background 0.3s ease",
-                }}
+                className={`relative h-[3px] rounded-full overflow-hidden transition-all duration-300 ${isCurrent ? "w-9" : "w-2"} ${isPast ? "bg-foreground/55" : "bg-foreground/15"}`}
               >
                 {isCurrent && (
                   <motion.div
-                    className="absolute inset-y-0 left-0 bg-white rounded-full"
+                    className="absolute inset-y-0 left-0 bg-foreground rounded-full"
                     initial={{ width: "0%" }}
                     animate={{ width: `${photoProgress * 100}%` }}
                     transition={{ duration: 0.08, ease: "linear" }}

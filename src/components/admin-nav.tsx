@@ -28,6 +28,7 @@ import {
   Clock,
   User,
   Settings2,
+  Layers,
 } from "lucide-react";
 import { SignOutButton } from "@/components/signout-button";
 
@@ -43,6 +44,7 @@ const dataMenuItems = [
   { href: "/admin/schedule", label: "Informasi Acara & Lokasi", icon: Calendar },
   { href: "/admin/timeline", label: "Cerita Kita (Story)", icon: Clock },
   { href: "/admin/gallery", label: "Galeri Foto", icon: ImageIcon },
+  { href: "/admin/backgrounds", label: "Background Section", icon: Layers },
   { href: "/admin/music", label: "Musik Latar", icon: Music },
   { href: "/admin/gift", label: "Kado Pernikahan", icon: Gift },
 ];

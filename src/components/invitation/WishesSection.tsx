@@ -411,9 +411,9 @@ export function WishesSection({
                       )}
                       <div className="relative flex items-center justify-center min-h-[200px] px-8 py-10">
                         {/* Decorative quotes */}
-                        <div className="absolute top-6 left-7 text-6xl text-white/10 font-serif leading-none select-none">&ldquo;</div>
-                        <div className="absolute bottom-4 right-7 text-6xl text-white/10 font-serif leading-none select-none rotate-180">&rdquo;</div>
-                        <p className="text-white/90 text-base sm:text-lg font-serif italic text-center leading-relaxed z-10 relative max-w-[280px]">
+                        <div className="absolute top-6 left-7 text-6xl text-foreground/10 font-serif leading-none select-none">&ldquo;</div>
+                        <div className="absolute bottom-4 right-7 text-6xl text-foreground/10 font-serif leading-none select-none rotate-180">&rdquo;</div>
+                        <p className="text-foreground/90 text-base sm:text-lg font-serif italic text-center leading-relaxed z-10 relative max-w-[280px]">
                           {post.message}
                         </p>
                       </div>
@@ -503,7 +503,7 @@ export function WishesSection({
               <button
                 onClick={handleLoadMore}
                 disabled={isLoadingMore}
-                className="flex items-center gap-2 px-6 py-2.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-white/80 hover:text-white transition-all text-xs font-semibold font-sans tracking-wide shadow-lg shadow-black/20 cursor-pointer disabled:opacity-50"
+                className="flex items-center gap-2 px-6 py-2.5 rounded-full bg-foreground/5 hover:bg-foreground/10 border border-border text-foreground/80 hover:text-foreground transition-all text-xs font-semibold font-sans tracking-wide shadow-lg cursor-pointer disabled:opacity-50"
               >
                 {isLoadingMore ? (
                   <>

@@ -39,15 +39,6 @@ export function parseBeatMs(notation: string, bpm: number): number {
   return isNaN(scalar) ? beatMs : beatMs * scalar;
 }
 
-/**
- * Parse a beat notation string or number into a fractional beat value.
- *
- * Examples:
- *   parseBeat("0")    → 0
- *   parseBeat("1")    → 1
- *   parseBeat("1/2")  → 0.5
- *   parseBeat("1/16") → 0.0625
- */
 export function parseBeat(value: string | number): number {
   if (typeof value === "number") {
     return Number.isFinite(value) ? value : 0;
@@ -119,7 +110,7 @@ export function getBeatPosition(
   beatsPerBar = 4,
 ): { bar: number; beat: number } {
   return {
-    bar:  Math.floor(beatIndex / beatsPerBar) + 1,
+    bar: Math.floor(beatIndex / beatsPerBar) + 1,
     beat: (beatIndex % beatsPerBar) + 1,
   };
 }
@@ -172,27 +163,46 @@ export function audioBeatsDiff(
 }
 
 /**
- * Parse a Bar:Beat notation string into an absolute beat count from song start.
+ * Parse a Bar:Beat or Bar:Beat:Tick notation string into an absolute beat count from song start.
  *
- * Format: "BAR:BEAT"  (both 1-indexed, like FL Studio)
- *   "1:1" → beat  0  (first beat of bar 1)
- *   "1:3" → beat  2  (third beat of bar 1)
- *   "2:1" → beat  4  (first beat of bar 2, 4/4)
- *   "6:1" → beat 20  (first beat of bar 6, 4/4)
- *   "7:1" → beat 24  (= 6 complete bars)
+ * Supports two formats (both 1-indexed, like FL Studio):
+ *
+ *   "BAR:BEAT" — standard beat-level precision
+ *     "1:1" → beat  0  (first beat of bar 1)
+ *     "1:3" → beat  2  (third beat of bar 1)
+ *     "2:1" → beat  4  (first beat of bar 2, 4/4)
+ *     "6:1" → beat 20  (first beat of bar 6, 4/4)
+ *
+ *   "BAR:BEAT:TICK" — sub-beat precision, same as FL Studio's B:B:T
+ *     Each beat = ppq ticks (default 96, FL Studio default PPQ)
+ *     "2:1:0"  → beat  4.000 (bar 2 beat 1, no offset)
+ *     "2:1:48" → beat  4.500 (bar 2 beat 1, half-beat = 48/96)
+ *     "2:1:96" → beat  5.000 (= bar 2 beat 2, one full beat later)
+ *     "3:2:24" → beat  9.250 (bar 3 beat 2, quarter-beat offset)
  *
  * Plain numbers are returned as-is (already in beats).
  *
- * @param value          - "BAR:BEAT" string or raw beat count
+ * @param value          - "BAR:BEAT" or "BAR:BEAT:TICK" string or raw beat count
  * @param timeSignature  - beats per bar (default 4 for 4/4)
+ * @param ppq            - pulses (ticks) per quarter note (default 96, matching FL Studio)
  */
-export function parseBarBeat(value: string | number, timeSignature = 4): number {
+export function parseBarBeat(value: string | number, timeSignature = 4, ppq = 96): number {
   if (typeof value === "number") return value;
   const parts = value.split(":").map(Number);
+
+  if (parts.length >= 3 && parts.every(Number.isFinite)) {
+    // BAR:BEAT:TICK format — sub-beat precision
+    const [bar, beat, tick] = parts;
+    const baseBeat = (bar - 1) * timeSignature + (beat - 1);
+    return baseBeat + tick / ppq;
+  }
+
   if (parts.length >= 2 && parts.every(Number.isFinite)) {
+    // BAR:BEAT format — standard
     const [bar, beat] = parts;
     return (bar - 1) * timeSignature + (beat - 1);
   }
+
   const scalar = parseFloat(String(value));
   return Number.isFinite(scalar) ? scalar : 0;
 }

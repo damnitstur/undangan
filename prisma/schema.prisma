@@ -104,23 +104,24 @@ model VerificationToken {
 }
 
 model Invitation {
-  id        String     @id @default(cuid())
-  title     String     @unique
-  slug      String     @unique
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
-  groom     Groom?
-  bride     Bride?
-  events    Event[]
-  venues    Venue[]
-  galleries Gallery[]
-  music     Music[]
-  stories   Story[]
-  guests    Guest[]
-  rsvps     RSVP[]
-  wishes    Wish[]
-  gifts     Gift[]
-  visitLogs VisitLog[]
+  id                 String     @id @default(cuid())
+  title              String     @unique
+  slug               String     @unique
+  sectionBackgrounds Json?
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+  groom              Groom?
+  bride              Bride?
+  events             Event[]
+  venues             Venue[]
+  galleries          Gallery[]
+  music              Music[]
+  stories            Story[]
+  guests             Guest[]
+  rsvps              RSVP[]
+  wishes             Wish[]
+  gifts              Gift[]
+  visitLogs          VisitLog[]
 }
 
 model Groom {

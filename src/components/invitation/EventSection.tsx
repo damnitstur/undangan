@@ -1,12 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars, react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import { Bell, Check, Calendar } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import LiquidGlass from "liquid-glass-react";
 import { saveSubscription } from "@/lib/actions/push";
 import { motion, useInView, type Variants } from "motion/react";
@@ -14,20 +15,20 @@ import animConfig from "@/data/animation-config.json";
 import { parseBeatMs, audioBeatsDiff, parseBarBeat } from "@/lib/beat-utils";
 import type { RefObject } from "react";
 
-interface HeroSectionProps {
+interface EventSectionProps {
   guest?: any;
   settings: any;
   invitation?: any;
+  bgOverride?: string;
   onRegisterPause?: (id: string, isPaused: boolean) => void;
   onSectionComplete?: () => void;
   isPlaying?: boolean;
   isAutoScrolling?: boolean;
   beatCount?: number;
   detectedBpm?: number;
-  /** Sub-beat precision anchor from useAudioBeatDetector. Optional — falls back to integer beatCount. */
   audioTimeRef?: RefObject<number>;
-  /** Audio anchor set before scroll starts — enables accurate beatsDiff from section entry. */
   sectionSnapAudioTimeRef?: RefObject<number>;
+  animationsDisabled?: boolean;
 }
 
 function urlBase64ToUint8Array(base64String: string) {
@@ -43,8 +44,6 @@ function urlBase64ToUint8Array(base64String: string) {
   return outputArray;
 }
 
-// Factory functions — defined outside component for clarity but called inside
-// so they pick up live cfg values (cfg comes from static JSON, never changes at runtime)
 function makeContainerVariants(stagger: number, delay: number): Variants {
   return {
     hidden: { opacity: 0 },
@@ -73,7 +72,7 @@ interface RollingTimeProps {
 
 function useTypewriter(text: string, speed = 75, startDelay = 0, trigger = false, resetSignal = 0) {
   const [displayed, setDisplayed] = useState("");
-  const [done, setDone]           = useState(false);
+  const [done, setDone] = useState(false);
 
   useEffect(() => {
     setDisplayed("");
@@ -135,9 +134,10 @@ function RollingTime({ time, trigger }: RollingTimeProps) {
   return <>{display}</>;
 }
 
-export const HeroSection = React.memo(function HeroSection({
+export const EventSection = React.memo(function EventSection({
   guest,
   settings,
+  bgOverride,
   onRegisterPause,
   onSectionComplete,
   isPlaying = false,
@@ -146,7 +146,9 @@ export const HeroSection = React.memo(function HeroSection({
   detectedBpm = 103.334,
   audioTimeRef,
   sectionSnapAudioTimeRef,
-}: HeroSectionProps) {
+  animationsDisabled = false,
+}: EventSectionProps) {
+  const containerRef = useRef<HTMLDivElement>(null)
   const [activeTab, setActiveTab] = useState(0); // 0: Akad, 1: Resepsi
   const [pendingTab, setPendingTab] = useState<number | null>(null);
   const pendingTabTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -184,6 +186,15 @@ export const HeroSection = React.memo(function HeroSection({
   const alarm1Active = true;
   const alarm2Active = true;
   const calendarActive = true;
+  const [isSubscribed, setIsSubscribed] = useState(false);
+
+  // colorClass: returns Tailwind color token based on active tab.
+  // Akad  → red/primary palette (existing brand color)
+  // Resepsi → card
+  const accentBg = activeTab === 0 ? "bg-primary" : "bg-secondary";
+  const accentBgMuted = activeTab === 0 ? "bg-primary-card/20" : "bg-card/20";
+  const accentBgPulse = activeTab === 0 ? "bg-primary/40" : "bg-card/40";
+  const accentText = activeTab === 0 ? "text-primary" : "text-primary";
   const [showHighlight, setShowHighlight] = useState(true);
 
   // ── Auto-sequence state (HeroIntroSection pattern) ───────────────────────────────
@@ -194,15 +205,27 @@ export const HeroSection = React.memo(function HeroSection({
   const beatCountRef = React.useRef(beatCount);
   useEffect(() => { beatCountRef.current = beatCount; }, [beatCount]);
 
-  // Local beat fallback — used when !isPlaying so the sequence still advances
+  // Local beat fallback — used when !isPlaying so the sequence still advances.
+  // When seqPhase becomes "done" the timer stops but localBeat stays at its last
+  // value (latchedLocalBeat) so cardVisible() keeps returning true.
   const [localBeat, setLocalBeat] = useState(0);
+  const latchedLocalBeatRef = React.useRef(0);
   useEffect(() => {
-    if (isPlaying || seqPhase === "idle" || seqPhase === "done") {
+    if (isPlaying || seqPhase === "idle") {
       setLocalBeat(0);
+      latchedLocalBeatRef.current = 0;
+      return;
+    }
+    if (seqPhase === "done") {
+      // Keep localBeat at its last value — do NOT reset to 0
       return;
     }
     const beatMs = 60000 / detectedBpm;
-    const t = setInterval(() => setLocalBeat(b => b + 1), beatMs);
+    const t = setInterval(() => setLocalBeat(b => {
+      const next = b + 1;
+      latchedLocalBeatRef.current = next;
+      return next;
+    }), beatMs);
     return () => clearInterval(t);
   }, [isPlaying, seqPhase, detectedBpm]);
 
@@ -262,7 +285,6 @@ export const HeroSection = React.memo(function HeroSection({
     }
   };
 
-
   const sectionRef = React.useRef<HTMLElement>(null);
   const scrollContainerRef = React.useRef<HTMLDivElement>(null);
   const scrollTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
@@ -270,7 +292,7 @@ export const HeroSection = React.memo(function HeroSection({
   const isAnimatingRef = React.useRef<boolean>(false);
 
   // Track if section and day wheel are in viewport
-  const isSectionInView = useInView(sectionRef, { once: false, margin: "-20% 0px -20% 0px" });
+  const isSectionInView = useInView(sectionRef, { once: false, margin: "-5% 0px -5% 0px" });
   const isWheelInView = useInView(scrollContainerRef, { once: false, amount: 0.25 });
 
   const buttonRef = React.useRef<HTMLDivElement>(null);
@@ -289,7 +311,10 @@ export const HeroSection = React.memo(function HeroSection({
     isPlaying && audioTimeRef && sectionEntryAudioTimeRef.current !== null
       ? audioBeatsDiff(audioTimeRef, sectionEntryAudioTimeRef.current, detectedBpm)
       : localBeat;
-  const cardVisible = (show: string | number) => isSectionInView && beatsDiff >= BB(show);
+
+  // cardVisible: gated by beatsDiff in timeline mode, always true when animationsDisabled.
+  const cardVisible = (show: string | number) =>
+    isSectionInView && (animationsDisabled || beatsDiff >= BB(show));
 
   // tabKey: selects the correct per-tab config block ("akad" | "resepsi").
   const tabKey = activeTab === 0 ? "akad" : "resepsi";
@@ -303,8 +328,9 @@ export const HeroSection = React.memo(function HeroSection({
     date: new Date(),
   };
   const bgImage =
+    bgOverride ||
     settings.galleries?.[0]?.imageUrl ||
-    "https://uleman.villapuncak.store/images/sample/fdbf49cbf3214553286e0d106d7740d6.jpg";
+    "https://uleman.villapuncak.store/images/1780503653663-5rxz5h.webp";
   const eventDateObj = new Date(activeEvent.date);
   // Indonesian long date format: "28 April 2026"
   const eventDateFormatted = eventDateObj.toLocaleDateString("id-ID", {
@@ -316,29 +342,37 @@ export const HeroSection = React.memo(function HeroSection({
 
   // Beat-gated typewriters: trigger when section is in view AND enough beats have elapsed.
   // resetSignal = activeTab ensures typewriter restarts when switching Akad ↔ Resepsi.
+  const btnLabel = isSubscribed ? "SUDAH DIAKTIFKAN" : "REMEMBER ME";
+  // Typewriter: bypass when animationsDisabled — show full text immediately
   const btnType = useTypewriter(
-    "REMEMBER ME",
+    btnLabel,
     parseBeatMs(cfg.button.charSpeed, detectedBpm),
     0,
-    isSectionInView && beatsDiff >= BB(cfg.button.show),
+    !animationsDisabled && isSectionInView && beatsDiff >= BB(cfg.button.show),
+    isSubscribed ? 1 : 0,
   );
-  // "The Long Story Short" is rendered word-by-word via beat-gated motion.span (no typewriter needed)
+  const buttonText = animationsDisabled ? btnLabel : btnType.displayed;
+
   const dateType = useTypewriter(
     eventDateFormatted,
     parseBeatMs(cfg.date.charSpeed, detectedBpm),
     0,
-    isSectionInView && beatsDiff >= BB(cfg.date.show),
-    activeTab, // reset typewriter when tab changes
+    !animationsDisabled && isSectionInView && beatsDiff >= BB(cfg.date.show),
+    activeTab,
   );
+  const dateText = animationsDisabled ? eventDateFormatted : dateType.displayed;
 
-  // allWordsDone: true once the last akad word color-change beat has passed.
-  // Color pulses only occur on the akad tab, so we always reference .akad.colorChange.
-  const allWordsDone = beatsDiff >= Math.max(
+  // allWordsDone: always true when animationsDisabled (no pause needed)
+  const allWordsDone = animationsDisabled || beatsDiff >= Math.max(
     BB(cfg.cards.longStory.story.akad.colorChange),
     BB(cfg.cards.longStory.short.akad.colorChange),
   );
 
   useEffect(() => {
+    if (animationsDisabled) {
+      onRegisterPause?.("hero-section", false);
+      return;
+    }
     if (isButtonInView && !allWordsDone) {
       onRegisterPause?.("hero-section", true);
     } else {
@@ -347,7 +381,7 @@ export const HeroSection = React.memo(function HeroSection({
     return () => {
       onRegisterPause?.("hero-section", false);
     };
-  }, [isButtonInView, allWordsDone, onRegisterPause]);
+  }, [isButtonInView, allWordsDone, onRegisterPause, animationsDisabled]);
 
   // 25 days provides ample scrolling distance for a premium rolling experience
   const dayWheel = Array.from({ length: 25 }, (_, i) => {
@@ -457,6 +491,12 @@ export const HeroSection = React.memo(function HeroSection({
   // Spin slot machine when activeTab changes (only while in view)
   useEffect(() => {
     if (!isSectionInView) return;
+    // Skip slot machine spin when animations are disabled
+    if (animationsDisabled) {
+      scrollToSelected("instant" as ScrollBehavior);
+      setShowHighlight(true);
+      return;
+    }
     const timer = setTimeout(() => {
       spinSlotMachine();
     }, cfg.slot.initialDelay);
@@ -464,7 +504,7 @@ export const HeroSection = React.memo(function HeroSection({
       clearTimeout(timer);
       if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
     };
-  }, [activeTab, isSectionInView]);
+  }, [activeTab, isSectionInView, animationsDisabled]);
 
   // ── Auto-sequence: beat-counting phases (same pattern as HeroIntroSection) ──────────
   // Phase order: idle → akad-spinning → waiting-switch → resepsi-spinning → done
@@ -535,58 +575,42 @@ export const HeroSection = React.memo(function HeroSection({
 
   // Sama seperti flow RSVP: minta izin notifikasi → daftar SW → subscribe push.
   const handleRememberMe = () => {
+    if (isSubscribed) return; // sudah subscribe, tidak perlu lagi
     triggerPushSubscription(
-      () => { },  // success toast sudah ditampilkan di dalam triggerPushSubscription
-      () => { }   // error toast sudah ditampilkan di dalam triggerPushSubscription
+      () => { setIsSubscribed(true); },
+      () => { }  // error toast sudah ditampilkan di dalam triggerPushSubscription
     );
   };
+
 
   return (
     <section
       id="event"
       ref={sectionRef}
-      className="min-h-svh relative flex flex-col py-2.5 gap-4 items-center text-center px-4 text-foreground overflow-hidden snap-start snap-always"
+      className="min-h-svh relative flex flex-col py-4 gap-4 items-center text-center px-4 overflow-hidden max-w-md snap-start snap-always"
     >
-      <div className="absolute inset-0 -z-10 select-none overflow-hidden">
-        <Image
-          src={bgImage}
-          alt="Wedding Background"
-          fill
-          sizes="100vw"
-          className="object-cover grayscale"
-        />
-        {/* Viewport-driven background overlay transition */}
-        <motion.div
-          initial={{ backgroundColor: "rgba(0, 0, 0, 1.0)" }}
-          animate={{
-            backgroundColor: isSectionInView ? "rgba(0, 0, 0, 0.55)" : "rgba(0, 0, 0, 1.0)"
-          }}
-          transition={{ duration: parseBeatMs(cfg.overlay.duration, detectedBpm) / 1000, ease: "easeInOut" }}
-          className="absolute inset-0"
-        />
-      </div>
-      <div />
+
       <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: isSectionInView ? 1 : 0 }}
-        transition={{ duration: 0.3 }}
-        className="w-full flex flex-col items-center gap-4 relative z-10"
+        initial={{ opacity: animationsDisabled ? 1 : 0 }}
+        animate={{ opacity: (animationsDisabled || isSectionInView) ? 1 : 0 }}
+        transition={{ duration: animationsDisabled ? 0 : 0.3 }}
+        className="w-full flex flex-col items-center gap-4 z-10"
       >
         <motion.div
           initial={{ opacity: 0, y: 35 }}
           animate={cardVisible(cfg.cards.tabs[tabKey].show) ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }}
           transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
-          className="inline-flex items-center bg-white/15 backdrop-blur-sm rounded-full p-1"
+          className="inline-flex items-center bg-card/15 backdrop-blur-sm rounded-full p-1"
         >
           <button
             onClick={() => handleTabClick(0)}
             className={cn(
               "px-6 py-2 text-xs font-semibold rounded-full transition-all duration-300 cursor-pointer relative",
               activeTab === 0
-                ? "bg-primary text-foreground font-bold"
-                : pendingTab === 0
-                  ? "bg-primary/40 text-foreground/80 font-bold animate-pulse"
-                  : "text-foreground/60 hover:text-foreground"
+                ? `${accentBg} text-primary-foreground font-bold`
+                : seqPhase === "akad-spinning" || seqPhase === "resepsi-spinning"
+                  ? `${accentBgPulse} opacity-80 font-bold`
+                  : "opacity-60 hover:opacity-100"
             )}
           >
             <span>Akad</span>
@@ -596,10 +620,10 @@ export const HeroSection = React.memo(function HeroSection({
             className={cn(
               "px-6 py-2 text-xs font-semibold rounded-full transition-all duration-300 cursor-pointer relative",
               activeTab === 1
-                ? "bg-secondary text-secondary-foreground font-bold"
+                ? "bg-card text-card-foreground font-bold"
                 : pendingTab === 1
-                  ? "bg-secondary/40 text-secondary-foreground/80 font-bold animate-pulse"
-                  : "text-foreground/60 hover:text-foreground"
+                  ? "bg-card/40 opacity-80 font-bold animate-pulse"
+                  : "opacity-60 hover:opacity-100"
             )}
           >
             <span>Resepsi</span>
@@ -612,14 +636,14 @@ export const HeroSection = React.memo(function HeroSection({
             initial={{ opacity: 0, y: 35 }}
             animate={cardVisible(cfg.cards.date[tabKey].show) ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }}
             transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
-            className="text-xl uppercase font-extrabold tracking-widest text-foreground block"
+            className="text-xl uppercase font-extrabold tracking-widest block"
           >
-            {dateType.displayed}
-            {!dateType.done && (
-              <span className="inline-block w-[2px] h-[1em] bg-foreground align-middle ml-0.5 animate-pulse" />
+            {dateText}
+            {!animationsDisabled && !dateType.done && (
+              <span className="inline-block w-[2px] h-[1em] align-middle ml-0.5 animate-pulse" />
             )}
           </motion.h3>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-4 max-w-md relative">
             <div className="flex flex-col gap-4">
               <motion.div
                 initial={{ opacity: 0, y: 35 }}
@@ -630,46 +654,36 @@ export const HeroSection = React.memo(function HeroSection({
                 transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
                 className="relative w-full h-[130px]"
               >
-                <div className="w-full h-full">
-                  <LiquidGlass
-                    cornerRadius={24}
-                    padding="0"
-                    mode="standard"
-                    elasticity={0}
-                    style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%" }}
-                    className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none cursor-pointer bg-white/10 rounded-[24px]"
-                  >
-                    <div className="w-full h-full flex flex-col justify-between text-foreground p-4">
-                      <div className="flex justify-end w-full">
-                        <button
-                          type="button"
-                          aria-label="Pengingat Akad aktif"
-                          className={cn(
-                            "w-8 h-4.5 rounded-full p-0.5 pointer-events-none flex items-center shadow-inner",
-                            alarm1Active ? "bg-primary-foreground" : "bg-primary-foreground/20"
-                          )}
-                        >
-                          <span
-                            className={cn(
-                              "w-3.5 h-3.5 rounded-full shadow transform transition-all duration-300",
-                              alarm1Active
-                                ? "bg-background translate-x-3.5 scale-100"
-                                : "bg-foreground translate-x-0 scale-90"
-                            )}
-                          />
-                        </button>
-                      </div>
-                      <div className="mt-1 text-left space-y-1">
-                        <span className="text-2xl font-bold font-sans tracking-tight text-foreground block">
-                          <RollingTime time={activeEvent.startTime || "08:00"} trigger={activeTab + "-" + isSectionInView} />
-                        </span>
-                        <span className="text-xs text-foreground/60 font-semibold tracking-wide block">
-                          {activeTab === 0 ? "Akad" : "Resepsi"}
-                        </span>
-                      </div>
+                <LiquidGlass
+                  cornerRadius={24}
+                  padding="0"
+                  mode="standard"
+                  elasticity={0}
+                  style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%", }}
+                  className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none cursor-pointer rounded-[24px] z-50 bg-white/10"
+
+                >
+                  <div className="w-full h-full flex flex-col justify-between p-4">
+                    <div className="flex justify-end w-full">
+                      <Switch
+                        checked={alarm1Active}
+                        aria-label="Pengingat Akad aktif"
+                        className={cn(
+                          "pointer-events-none scale-90",
+                          activeTab === 1 && "data-[state=checked]:bg-card data-[state=checked]:border-card"
+                        )}
+                      />
                     </div>
-                  </LiquidGlass>
-                </div>
+                    <div className="mt-1 text-left space-y-1">
+                      <span className="text-2xl font-bold font-sans tracking-tight block">
+                        <RollingTime time={activeEvent.startTime || "08:00"} trigger={activeTab + "-" + isSectionInView} />
+                      </span>
+                      <span className="text-xs opacity-60 font-semibold tracking-wide block">
+                        {activeTab === 0 ? "Akad" : "Resepsi"}
+                      </span>
+                    </div>
+                  </div>
+                </LiquidGlass>
               </motion.div>
 
               <motion.div
@@ -681,51 +695,39 @@ export const HeroSection = React.memo(function HeroSection({
                 transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
                 className="relative w-full h-[130px]"
               >
-                <div className="w-full h-full">
-                  <LiquidGlass
-                    cornerRadius={24}
-                    padding="0"
-                    mode="standard"
-                    elasticity={0}
-                    style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%" }}
-                    className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none cursor-pointer bg-white/10 rounded-[24px]"
-                  >
-                    <div className="w-full h-full flex flex-col justify-between text-foreground p-4">
-                      <div className="flex justify-end w-full">
-                        <button
-                          type="button"
-                          aria-label="Pengingat Resepsi aktif"
-                          className={cn(
-                            "w-8 h-4.5 rounded-full p-0.5 pointer-events-none flex items-center shadow-inner",
-                            alarm2Active ? "bg-primary-foreground" : "bg-primary-foreground/20"
-                          )}
-                        >
-                          <span
-                            className={cn(
-                              "w-3.5 h-3.5 rounded-full shadow transform transition-all duration-300",
-                              alarm2Active
-                                ? "bg-background translate-x-3.5 scale-100"
-                                : "bg-foreground translate-x-0 scale-90"
-                            )}
-                          />
-                        </button>
-                      </div>
-                      <div className="mt-1 text-left space-y-1">
-                        <span className="text-2xl font-bold font-sans tracking-tight text-foreground block">
-                          <RollingTime time={activeEvent.endTime || "09:00"} trigger={activeTab + "-" + isSectionInView} />
-                        </span>
-                        <span className="text-xs text-foreground/60 font-semibold tracking-wide block">
-                          {activeTab === 0 ? "Akad" : "Resepsi"}
-                        </span>
-                      </div>
+                <LiquidGlass
+                  cornerRadius={24}
+                  padding="0"
+                  mode="standard"
+                  elasticity={0}
+                  style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%", zIndex: 10 }}
+                  className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none cursor-pointer rounded-[24px]"
+                >
+                  <div className="w-full h-full flex flex-col justify-between p-4">
+                    <div className="flex justify-end w-full">
+                      <Switch
+                        checked={alarm2Active}
+                        aria-label="Pengingat Resepsi aktif"
+                        className={cn(
+                          "pointer-events-none scale-90",
+                          activeTab === 1 && "data-[state=checked]:bg-card data-[state=checked]:border-card"
+                        )}
+                      />
                     </div>
-                  </LiquidGlass>
-                </div>
+                    <div className="mt-1 text-left space-y-1">
+                      <span className="text-2xl font-bold font-sans tracking-tight block">
+                        <RollingTime time={activeEvent.endTime || "09:00"} trigger={activeTab + "-" + isSectionInView} />
+                      </span>
+                      <span className="text-xs opacity-60 font-semibold tracking-wide block">
+                        {activeTab === 0 ? "Akad" : "Resepsi"}
+                      </span>
+                    </div>
+                  </div>
+                </LiquidGlass>
               </motion.div>
             </div>
-
             <motion.div
-              initial={{ opacity: 0, y: 35 }}
+              initial={{ opacity: 1, y: 35 }}
               animate={
                 cardVisible(cfg.cards.dayWheel[tabKey].show)
                   ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }
@@ -733,93 +735,81 @@ export const HeroSection = React.memo(function HeroSection({
               transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
               className="relative w-full h-[274px]"
             >
-              <div className="w-full h-full">
-                <LiquidGlass
-                  cornerRadius={24}
-                  padding="0"
-                  mode="standard"
-                  elasticity={0}
-                  style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%" }}
-                  className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none bg-white/10 rounded-[24px]"
-                >
-                  <div className="w-full h-full flex flex-col justify-between text-foreground p-4">
-                    <div className="flex justify-between items-start">
-                      <Calendar className="h-4.5 w-4.5 text-foreground/80" />
-                      <button
-                        type="button"
-                        aria-label="Pengingat Kalender aktif"
-                        className={cn(
-                          "w-8 h-4.5 rounded-full p-0.5 pointer-events-none flex items-center shadow-inner",
-                          calendarActive ? "bg-primary-foreground" : "bg-primary-foreground/20"
-                        )}
-                      >
-                        <span
-                          className={cn(
-                            "w-3.5 h-3.5 rounded-full shadow transform transition-all duration-300",
-                            calendarActive
-                              ? "bg-background translate-x-3.5 scale-100"
-                              : "bg-foreground translate-x-0 scale-90"
-                          )}
-                        />
-                      </button>
+              <LiquidGlass
+                cornerRadius={24}
+                padding="0"
+                mode="standard"
+                elasticity={0}
+                style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%" }}
+                className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none rounded-[24px]"
+              >
+                <div className="w-full h-full flex flex-col justify-between p-4">
+                  <div className="flex justify-between items-start">
+                    <Calendar className="h-4.5 w-4.5 opacity-80" />
+                    <Switch
+                      checked={calendarActive}
+                      aria-label="Pengingat Kalender aktif"
+                      className={cn(
+                        "pointer-events-none scale-90",
+                        activeTab === 1 && "data-[state=checked]:bg-card data-[state=checked]:border-card"
+                      )}
+                    />
+                  </div>
+
+                  <div className="relative flex-1 overflow-hidden w-full mt-2">
+                    {/* Fixed Active Selector Overlay background behind the text */}
+                    <div
+                      className={cn(
+                        "absolute inset-x-1 top-1/2 -translate-y-1/2 h-[36px] rounded-xl shadow-md pointer-events-none z-0 transition-all duration-300 ease-out",
+                        accentBg,
+                        showHighlight ? "opacity-100 scale-100" : "opacity-0 scale-95"
+                      )}
+                    />
+
+                    {/* Fixed Active Selector Check Icon in front of the text */}
+                    <div
+                      className={cn(
+                        "absolute  right-4 top-1/2 -translate-y-1/2 pointer-events-none z-20 transition-all duration-300 ease-out flex items-center justify-center h-[36px]",
+                        showHighlight ? "opacity-100 scale-100" : "opacity-0 scale-95"
+                      )}
+                    >
+                      <Check className="h-4 w-4 stroke-[3]" />
                     </div>
 
-                    <div className="relative flex-1 overflow-hidden w-full mt-2">
-                      {/* Fixed Active Selector Overlay background behind the text */}
-                      <div
-                        className={cn(
-                          "absolute inset-x-1 top-1/2 -translate-y-1/2 h-[36px] rounded-xl shadow-md pointer-events-none z-0 transition-all duration-300 ease-out",
-                          activeTab === 0 ? "bg-primary" : "bg-secondary",
-                          showHighlight ? "opacity-100 scale-100" : "opacity-0 scale-95"
-                        )}
-                      />
-
-                      {/* Fixed Active Selector Check Icon in front of the text */}
-                      <div
-                        className={cn(
-                          "absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none z-20 transition-all duration-300 ease-out flex items-center justify-center h-[36px]",
-                          showHighlight ? "opacity-100 scale-100" : "opacity-0 scale-95"
-                        )}
-                      >
-                        <Check className="h-4 w-4 text-foreground stroke-[3]" />
-                      </div>
-
-                      <div
-                        ref={scrollContainerRef}
-                        className="h-[160px] overflow-hidden flex flex-col space-y-2 text-xl font-semibold select-none relative z-10 pointer-events-none"
-                        style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
-                      >
-                        {dayWheel.map((day, idx) => {
-                          const selectedIdx = Math.floor(dayWheel.length / 2);
-                          const isSelected = idx === selectedIdx && showHighlight;
-                          if (isSelected) {
-                            return (
-                              <div
-                                key={idx}
-                                className="text-foreground flex items-center justify-start px-3 h-[36px] font-bold snap-center shrink-0 mx-1 transition-all duration-300"
-                              >
-                                <span>{day}</span>
-                              </div>
-                            );
-                          }
+                    <div
+                      ref={scrollContainerRef}
+                      className="h-[160px] overflow-hidden flex flex-col space-y-2 text-xl font-semibold select-none relative z-10 pointer-events-none"
+                      style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+                    >
+                      {dayWheel.map((day, idx) => {
+                        const selectedIdx = Math.floor(dayWheel.length / 2);
+                        const isSelected = idx === selectedIdx && showHighlight;
+                        if (isSelected) {
                           return (
                             <div
                               key={idx}
-                              className="px-3 snap-center shrink-0 flex items-center justify-start text-foreground/40 h-[36px] transition-all duration-300"
+                              className="flex items-center justify-start px-3 h-[36px] font-bold snap-center shrink-0 mx-1 transition-all duration-300"
                             >
                               <span>{day}</span>
                             </div>
                           );
-                        })}
-                      </div>
+                        }
+                        return (
+                          <div
+                            key={idx}
+                            className="px-3 snap-center shrink-0 flex items-center justify-start opacity-40 h-[36px] transition-all duration-300"
+                          >
+                            <span>{day}</span>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
-                </LiquidGlass>
-              </div>
+                </div>
+              </LiquidGlass>
             </motion.div>
           </div>
         </div>
-
         <motion.div
           ref={buttonRef}
           initial={{ opacity: 0, y: 35 }}
@@ -830,7 +820,12 @@ export const HeroSection = React.memo(function HeroSection({
           <div>
             <Button
               onClick={handleRememberMe}
-              className="relative overflow-hidden bg-primary hover:bg-primary/95 text-foreground font-bold py-3.5 px-8 rounded-full shadow-lg transition-all duration-300 hover:scale-[1.03] active:scale-97 flex items-center justify-center gap-2 text-xs sm:text-sm tracking-wider cursor-pointer h-auto"
+              className={cn(
+                "relative",
+                isSubscribed
+                  ? `${accentBg} opacity-80 cursor-default`
+                  : `${accentBg} hover:opacity-95`
+              )}
             >
               <motion.span
                 initial={{ opacity: 0, scale: 0, rotate: -45 }}
@@ -841,34 +836,27 @@ export const HeroSection = React.memo(function HeroSection({
                 <Bell className="h-4 w-4" />
               </motion.span>
               <span>
-                {btnType.displayed}
-                {isButtonInView && !btnType.done && <Cursor />}
+                {buttonText}
+                {!animationsDisabled && isButtonInView && !btnType.done && <Cursor />}
               </span>
             </Button>
           </div>
         </motion.div>
-
-        {/* "The Long Story Short" / "We Chose Each Other" — dual-phase word reveal.
-             Phase 1 (akad):   beatsDiff 0–14 → shows akad words with red color pulse.
-             Phase 2 (resepsi): beatsDiff >= resepsiOffset → shows resepsi words, no color change. */}
         <div className="w-full text-left max-w-md pt-4">
           {(["the", "long"] as const).map((key) => {
             const w = cfg.cards.longStory[key];
             const tabData = w[tabKey];
             const isVisible = cardVisible(tabData.show);
-            const isRed = activeTab === 0 && isVisible
+            const isRed = (isAutoScrolling || isPlaying) && activeTab === 0 && isVisible
               && beatsDiff >= BB(tabData.colorChange)
               && beatsDiff < BB(tabData.colorRevert);
             return (
               <motion.span
                 key={`${key}-${tabKey}`}
-                initial={{ opacity: 0, y: 35, color: "#ffffff" }}
-                animate={isVisible
-                  ? { opacity: 1, y: 0, color: isRed ? "#ef4444" : "#ffffff" }
-                  : { opacity: 0, y: 35, color: "#ffffff" }
-                }
+                initial={{ opacity: 0, y: 35 }}
+                animate={isVisible ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }}
                 transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
-                className="text-6xl font-bold tracking-tighter leading-none inline-block mr-4"
+                className={`text-6xl font-bold tracking-tighter leading-none inline-block mr-4 transition-colors duration-300 ${isRed ? "text-primary" : ""}`}
               >
                 {tabData.text}
               </motion.span>
@@ -879,24 +867,37 @@ export const HeroSection = React.memo(function HeroSection({
             const w = cfg.cards.longStory[key];
             const tabData = w[tabKey];
             const isVisible = cardVisible(tabData.show);
-            const isRed = activeTab === 0 && isVisible
+            const isRed = (isAutoScrolling || isPlaying) && activeTab === 0 && isVisible
               && beatsDiff >= BB(tabData.colorChange)
               && beatsDiff < BB(tabData.colorRevert);
             return (
               <motion.span
                 key={`${key}-${tabKey}`}
-                initial={{ opacity: 0, y: 35, color: "#ffffff" }}
-                animate={isVisible
-                  ? { opacity: 1, y: 0, color: isRed ? "#ef4444" : "#ffffff" }
-                  : { opacity: 0, y: 35, color: "#ffffff" }
-                }
+                initial={{ opacity: 0, y: 35 }}
+                animate={isVisible ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }}
                 transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
-                className="text-6xl font-bold tracking-tighter leading-none inline-block mr-4"
+                className={`text-6xl font-bold tracking-tighter leading-none inline-block mr-4 transition-colors duration-300 ${isRed ? "text-primary" : ""}`}
               >
                 {tabData.text}
               </motion.span>
             );
           })}
+        </div>
+        <div className="absolute inset-0 -z-10 select-none overflow-hidden">
+          <Image
+            src={bgImage}
+            alt="Wedding Background"
+            fill
+            sizes="100vw"
+            className="object-cover"
+          />
+          {/* Viewport-driven background overlay — opacity only, color from theme */}
+          <motion.div
+            initial={{ opacity: 1 }}
+            animate={{ opacity: isSectionInView ? 0.55 : 1 }}
+            transition={{ duration: parseBeatMs(cfg.overlay.duration, detectedBpm) / 1000, ease: "easeInOut" }}
+            className="absolute inset-0 bg-card"
+          />
         </div>
       </motion.div>
     </section>

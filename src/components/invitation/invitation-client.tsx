@@ -5,12 +5,14 @@ import { useEffect, useState, useRef, useCallback, memo } from "react";
 import { useSearchParams } from "next/navigation";
 import { trackVisit } from "@/lib/actions/analytics";
 import { AnimatePresence } from "motion/react";
+import { useTheme } from "next-themes";
 import staticText from "@/data/static-content.json";
 import animConfig from "@/data/animation-config.json";
 import { useAudioBeatDetector } from "@/hooks/useAudioBeatDetector";
+import type { MotionMode } from "@/types/motion";
 import { WelcomeScreen } from "./WelcomeScreen";
-import { HeroIntroSection } from "./HeroIntroSection";
-import { HeroSection } from "./HeroSection";
+import { Hero } from "./Hero";
+import { EventSection } from "./EventSection";
 import { BrideGroomSection } from "./BrideGroomSection";
 import { MomentSection } from "./MomentSection";
 import { LocationSection } from "./LocationSection";
@@ -54,7 +56,12 @@ export function InvitationClient({
   const t = searchParams.get("t");
   const isVerified = Boolean(guestId && t && guestId === t);
   const { invitation } = staticText;
+  const bg: Record<string, string> = (settings.sectionBackgrounds as Record<string, string>) || {};
   const [isOpen, setIsOpen] = useState(false);
+  const [motionMode, setMotionMode] = useState<MotionMode>("full");
+  const animationsDisabled = motionMode === "off";
+  const { theme, setTheme } = useTheme();
+  const isDark = theme === "dark";
   const [rsvp, setRsvp] = useState<any | null>(initialRSVP);
   const [isAutoScrolling, setIsAutoScrolling] = useState(false);
   // autoScrollStopped: true saat user sengaja kill (Stop), bukan sekadar jeda.
@@ -83,7 +90,7 @@ export function InvitationClient({
     beatFloatRef,
     audioTimeRef,
   } = useAudioBeatDetector({
-    musicUrl: "/audio-proxy/1.mp3",
+    musicUrl: "/audio-proxy/2.mp3",
     loop: settings.music?.[0]?.loop ?? true,
     manualBpm: AUDIO_BPM,
     beatOffset: AUDIO_BEAT_OFFSET,
@@ -96,6 +103,12 @@ export function InvitationClient({
     audio.currentTime = 0;
     if (!isPlaying) initializeAndPlay();
   }, [isPlaying]);
+
+  // Baca motionMode dari localStorage saat mount
+  useEffect(() => {
+    const saved = localStorage.getItem("motion-mode") as MotionMode | null;
+    if (saved === "off" || saved === "full") setMotionMode(saved);
+  }, []);
 
   // Set ke false jika ingin selalu menampilkan welcome screen setiap kali reload (sangat membantu saat development)
   // Set ke true jika ingin mengaktifkan cache localStorage kembali
@@ -148,7 +161,7 @@ export function InvitationClient({
   };
 
   // Ref untuk restartAutoScroll — menghindari TDZ karena handleNavigate dideklarasikan lebih dulu
-  const restartAutoScrollRef = useRef<() => void>(() => {});
+  const restartAutoScrollRef = useRef<() => void>(() => { });
 
   // Navigation lock: suppress section completion callbacks during manual navigation.
   // Prevents old in-view sections from firing onSectionComplete when audio jumps far ahead.
@@ -299,8 +312,8 @@ export function InvitationClient({
     }
   };
 
-  // Instantly scroll to the first section (HeroSection) when auto-scroll starts.
-  // HeroSection then drives its own completion via onSectionComplete.
+  // Instantly scroll to the first section (EventSection) when auto-scroll starts.
+  // EventSection then drives its own completion via onSectionComplete.
   useEffect(() => {
     if (isAutoScrolling) {
       sectionEntryAudioTimeRef.current = audioRef.current?.currentTime ?? 0;
@@ -314,7 +327,8 @@ export function InvitationClient({
   // 1. Auto-scroll aktif (isAutoScrolling)
   // 2. Invitation sudah dibuka tapi user belum stop manual (HeroIntro & restart phase)
   // Tidak blokir saat user memang sengaja Stop (autoScrollStopped = true)
-  const shouldBlockScroll = isAutoScrolling || (isOpen && !autoScrollStopped);
+  // Tidak blokir sama sekali saat animationsDisabled (user browse bebas)
+  const shouldBlockScroll = !animationsDisabled && (isAutoScrolling || (isOpen && !autoScrollStopped));
   useEffect(() => {
     const container = wrapperRef.current;
     if (!container || !shouldBlockScroll) return;
@@ -368,12 +382,14 @@ export function InvitationClient({
     setAutoScrollStopped(true); // natural completion = unlock manual scroll
   }, []);
 
-  const handleOpenInvitation = () => {
+  const handleOpenInvitation = (mode: MotionMode) => {
+    setMotionMode(mode);
     if (ENABLE_WELCOME_SCREEN_CACHE) {
       localStorage.setItem("invitation_opened", "1");
     }
     setIsOpen(true);
-    initializeAndPlay();
+    // Hanya play musik saat mode "full"
+    if (mode === "full") initializeAndPlay();
   };
 
   // RENDER
@@ -393,12 +409,14 @@ export function InvitationClient({
 
       {isOpen && (
         <div className='h-dvh relative overflow-x-hidden min-h-dvh overflow-y-auto snap-y snap-mandatory scroll-smooth' ref={wrapperRef}>
-          <HeroIntroSection
+          <Hero
             settings={settings}
+            bgOverride={bg.hero}
             onAllDone={() => {
               // Jangan restart jika user sengaja Stop — biarkan mereka browse bebas
               if (autoScrollStopped) return;
-              setIsAutoScrolling(true); // triggers runSnapping() → scroll to HeroSection
+              if (animationsDisabled) return; // mode off: tidak ada auto-scroll
+              setIsAutoScrolling(true); // triggers runSnapping() → scroll to EventSection
             }}
             isPlaying={isPlaying}
             beatCount={beatCount}
@@ -406,12 +424,14 @@ export function InvitationClient({
             isAutoScrolling={isAutoScrolling}
             resetKey={sectionResetKey}
             audioTimeRef={audioTimeRef}
+            animationsDisabled={animationsDisabled}
           />
 
-          <HeroSection
+          <EventSection
             guest={guest}
             settings={settings}
             invitation={invitation}
+            bgOverride={bg.event}
             isPlaying={isPlaying}
             isAutoScrolling={isAutoScrolling}
             beatCount={beatCount}
@@ -420,10 +440,12 @@ export function InvitationClient({
             onSectionComplete={handleSectionComplete}
             audioTimeRef={audioTimeRef}
             sectionSnapAudioTimeRef={sectionSnapAudioTimeRef}
+            animationsDisabled={animationsDisabled}
           />
           <LocationSection
             settings={settings}
             invitation={invitation}
+            bgOverride={bg.location}
             isPlaying={isPlaying}
             isAutoScrolling={isAutoScrolling}
             beatCount={beatCount}
@@ -432,10 +454,12 @@ export function InvitationClient({
             onSectionComplete={handleSectionComplete}
             audioTimeRef={audioTimeRef}
             sectionSnapAudioTimeRef={sectionSnapAudioTimeRef}
+            animationsDisabled={animationsDisabled}
           />
           <BrideGroomSection
             settings={settings}
             invitation={invitation}
+            bgOverride={bg.brideGroom}
             isPlaying={isPlaying}
             isAutoScrolling={isAutoScrolling}
             detectedBpm={detectedBpm}
@@ -443,6 +467,7 @@ export function InvitationClient({
             onSectionComplete={handleSectionComplete}
             audioTimeRef={audioTimeRef}
             sectionSnapAudioTimeRef={sectionSnapAudioTimeRef}
+            animationsDisabled={animationsDisabled}
           />
           <MomentSection
             settings={settings}
@@ -454,12 +479,14 @@ export function InvitationClient({
             onSectionComplete={handleSectionComplete}
             audioTimeRef={audioTimeRef}
             sectionSnapAudioTimeRef={sectionSnapAudioTimeRef}
+            animationsDisabled={animationsDisabled}
           />
           <RSVPSection
             guest={guest}
             settings={settings}
             invitation={invitation}
             rsvp={rsvp}
+            bgOverride={bg.rsvp}
             onRSVPChange={setRsvp}
             isVerified={isVerified}
             isPlaying={isPlaying}
@@ -468,6 +495,7 @@ export function InvitationClient({
             detectedBpm={detectedBpm}
             onRegisterPause={handleRegisterPause}
             onSectionComplete={handleSectionComplete}
+            animationsDisabled={animationsDisabled}
           />
           <MemoWishesSection
             guest={guest}
@@ -482,14 +510,17 @@ export function InvitationClient({
           />
           <MemoInvitationFooter onInView={handleFooterInView} />
 
-          <MemoAutoScrollControls
-            isAutoScrolling={isAutoScrolling}
-            autoScrollStopped={autoScrollStopped}
-            setIsAutoScrolling={setIsAutoScrolling}
-            stopAutoScroll={stopAutoScroll}
-            restartAutoScroll={restartAutoScroll}
-            showScrollBlocked={showScrollBlocked}
-          />
+          {/* Auto-scroll controls: sembunyikan saat animationsDisabled */}
+          {!animationsDisabled && (
+            <MemoAutoScrollControls
+              isAutoScrolling={isAutoScrolling}
+              autoScrollStopped={autoScrollStopped}
+              setIsAutoScrolling={setIsAutoScrolling}
+              stopAutoScroll={stopAutoScroll}
+              restartAutoScroll={restartAutoScroll}
+              showScrollBlocked={showScrollBlocked}
+            />
+          )}
 
           <MemoMusicButton isPlaying={isPlaying} toggleMusic={toggleMusic} restartMusic={restartMusic} beatCount={beatCount} />
           <MemoBottomNav
@@ -497,6 +528,38 @@ export function InvitationClient({
             isAutoScrolling={isAutoScrolling}
             onSeekAudio={process.env.NODE_ENV === "development" ? handleSeekAudio : undefined}
           />
+
+          {/* Motion mode + Dark mode toggles — pojok kiri atas */}
+          <div className="fixed top-3 left-3 z-50 flex flex-col gap-1.5">
+            {/* Motion toggle */}
+            <button
+              onClick={() => {
+                const next: MotionMode = motionMode === "full" ? "off" : "full";
+                setMotionMode(next);
+                localStorage.setItem("motion-mode", next);
+                if (next === "off") {
+                  setIsAutoScrolling(false);
+                  setAutoScrollStopped(true);
+                  audioRef.current?.pause();
+                }
+              }}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[10px] font-semibold tracking-wider bg-background/60 backdrop-blur-sm border border-border/40 text-foreground/60 hover:text-foreground transition-colors cursor-pointer select-none"
+              aria-label="Toggle motion mode"
+            >
+              <span className={`w-1.5 h-1.5 rounded-full ${motionMode === "full" ? "bg-primary" : "bg-foreground/30"}`} />
+              {motionMode === "full" ? "ANIMASI" : "STATIS"}
+            </button>
+
+            {/* Dark mode toggle */}
+            <button
+              onClick={() => setTheme(isDark ? "light" : "dark")}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[10px] font-semibold tracking-wider bg-background/60 backdrop-blur-sm border border-border/40 text-foreground/60 hover:text-foreground transition-colors cursor-pointer select-none"
+              aria-label="Toggle dark mode"
+            >
+              <span>{isDark ? "☀" : "☾"}</span>
+              {isDark ? "TERANG" : "GELAP"}
+            </button>
+          </div>
 
           {/* [DEBUG] Beat clock + auto-scroll diagnostics — hapus sebelum production */}
           {/* {(() => {

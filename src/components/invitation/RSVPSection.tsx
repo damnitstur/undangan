@@ -33,6 +33,7 @@ interface RSVPSectionProps {
   settings: any;
   invitation: any;
   rsvp: any | null;
+  bgOverride?: string;
   onRSVPChange?: (rsvp: any) => void;
   setLocalWishes?: React.Dispatch<React.SetStateAction<any[]>>;
   isVerified?: boolean;
@@ -42,6 +43,7 @@ interface RSVPSectionProps {
   isAutoScrolling?: boolean;
   beatCount?: number;
   detectedBpm?: number;
+  animationsDisabled?: boolean;
 }
 
 function useTypewriter(text: string, speed = 75, startDelay = 80, trigger = false) {
@@ -81,6 +83,8 @@ export const RSVPSection = React.memo(function RSVPSection({
   isAutoScrolling = false,
   beatCount = 0,
   detectedBpm = 103.334,
+  animationsDisabled = false,
+  bgOverride,
 }: RSVPSectionProps) {
   const [rsvpStatus, setRsvpStatus] = useState<"HADIR" | "TIDAK_HADIR">("HADIR");
   const [rsvpCount, setRsvpCount] = useState(2);
@@ -93,7 +97,11 @@ export const RSVPSection = React.memo(function RSVPSection({
   const isInView = useInView(sectionRef, { once: false, margin: "-20% 0px -20% 0px" });
 
   const cfg = animConfig.sections.rsvp as any;
-  const headerType = useTypewriter("RSVP", parseBeatMs(cfg.header.charSpeed, detectedBpm), parseBeatMs(cfg.header.startDelay, detectedBpm), isInView);
+  // Typewriter: bypass when animationsDisabled
+  const headerTrigger = isInView;
+  const headerType = useTypewriter("RSVP", parseBeatMs(cfg.header.charSpeed, detectedBpm), animationsDisabled ? 0 : parseBeatMs(cfg.header.startDelay, detectedBpm), !animationsDisabled && headerTrigger);
+  const headerText = animationsDisabled ? "RSVP" : headerType.displayed;
+  const headerDone = animationsDisabled || headerType.done;
 
   // Section-driven completion: call onSectionComplete when totalBars beats have elapsed.
   // RSVPSection has no audioBeatsDiff clock, so uses beatCount + entry-beat tracking.
@@ -121,7 +129,7 @@ export const RSVPSection = React.memo(function RSVPSection({
   const isGiftsInView = useInView(giftsRef, { once: false, amount: 0.15 });
 
   useEffect(() => {
-    if (isInView && !headerType.done) {
+    if (isInView && !headerDone) {
       onRegisterPause?.("rsvp-section", true);
     } else {
       onRegisterPause?.("rsvp-section", false);
@@ -129,7 +137,7 @@ export const RSVPSection = React.memo(function RSVPSection({
     return () => {
       onRegisterPause?.("rsvp-section", false);
     };
-  }, [isInView, headerType.done, onRegisterPause]);
+  }, [isInView, headerDone, onRegisterPause]);
 
   // ── Gifts section: 4-beat dwell then fire onSectionComplete to advance auto-scroll
   const giftsEntryBeatRef = useRef<number | null>(null);
@@ -239,6 +247,7 @@ export const RSVPSection = React.memo(function RSVPSection({
   };
 
   const bgImage =
+    bgOverride ||
     settings.galleries?.[3]?.imageUrl ||
     settings.galleries?.[0]?.imageUrl ||
     "https://images.unsplash.com/photo-1519741497674-611481863552?w=1600";
@@ -247,7 +256,7 @@ export const RSVPSection = React.memo(function RSVPSection({
     <div id="rsvp" className="scroll-mt-20 w-full" ref={sectionRef}>
 
       {/* 1. Unified RSVP & Doa Restu Form Section */}
-      <section className="min-h-svh flex flex-col justify-start items-center py-10 px-6 text-white text-center relative overflow-hidden snap-start snap-always w-full">
+      <section className="min-h-svh flex flex-col justify-start items-center py-10 px-6 text-center relative overflow-hidden snap-start snap-always w-full">
         {/* Background Image with Dark Overlay */}
         <div className="absolute inset-0 -z-10 select-none overflow-hidden">
           <Image
@@ -257,7 +266,7 @@ export const RSVPSection = React.memo(function RSVPSection({
             sizes="100vw"
             className="object-cover"
           />
-          <div className="absolute inset-0 bg-black/80 z-0" />
+          <div className="absolute inset-0 bg-card/80 z-0" />
         </div>
 
         <div className="w-full max-w-md mx-auto space-y-6 z-10">
@@ -265,23 +274,23 @@ export const RSVPSection = React.memo(function RSVPSection({
           {/* Section title header */}
           <motion.div
             className="flex items-center gap-3 justify-start"
-            initial={{ opacity: 0, y: 16 }}
-            animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
-            transition={{ duration: 0.5, ease: "easeOut" }}
+            initial={{ opacity: animationsDisabled ? 1 : 0, y: animationsDisabled ? 0 : 16 }}
+            animate={(animationsDisabled || isInView) ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
+            transition={{ duration: animationsDisabled ? 0 : 0.5, ease: "easeOut" }}
           >
-            <Mail className="h-6 w-6 text-white stroke-[2]" />
-            <h3 className="text-2xl font-bold text-white tracking-wide font-sans min-h-[2rem] flex items-center">
+            <Mail className="h-6 w-6 text-foreground stroke-[2]" />
+            <h3 className="text-2xl font-bold tracking-wide font-sans min-h-[2rem] flex items-center">
               <span>
-                {headerType.displayed}
-                {isInView && !headerType.done && <Cursor />}
+                {headerText}
+                {!animationsDisabled && isInView && !headerType.done && <Cursor />}
               </span>
             </h3>
           </motion.div>
 
           <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
-            transition={{ duration: 0.5, ease: "easeOut", delay: 0.15 }}
+            initial={{ opacity: animationsDisabled ? 1 : 0, y: animationsDisabled ? 0 : 24 }}
+            animate={(animationsDisabled || isInView) ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
+            transition={{ duration: animationsDisabled ? 0 : 0.5, ease: "easeOut", delay: animationsDisabled ? 0 : 0.15 }}
           >
             {!isVerified ? (
               /* Tampilan jika tautan tidak valid / tidak terverifikasi (Locked Mode) */
@@ -349,26 +358,26 @@ export const RSVPSection = React.memo(function RSVPSection({
             ) : (
               <form onSubmit={handleRSVPSubmit} className="space-y-6 text-left max-w-sm mx-auto">
 
-                <h4 className="text-xl font-bold text-white tracking-wide font-sans mb-6">
+                <h4 className="text-xl font-bold tracking-wide font-sans mb-6">
                   Konfirmasi RSVP &amp; Doa Restu
                 </h4>
 
                 {/* Nama Tamu Field */}
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-white/80 font-semibold uppercase tracking-wider font-sans block ml-2">
+                  <Label className="text-xs text-foreground/80 font-semibold uppercase tracking-wider font-sans block ml-2">
                     Nama tamu
                   </Label>
                   <Input
                     type="text"
                     value={guest?.name || ""}
                     disabled
-                    className="w-full bg-white/5 border-white/10 text-white placeholder:text-white/30"
+                    className="w-full bg-foreground/5 border-border text-foreground placeholder:text-muted-foreground"
                   />
                 </div>
 
                 {/* Konfirmasi Kehadiran Field */}
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-white/80 font-semibold uppercase tracking-wider font-sans block ml-2">
+                  <Label className="text-xs text-foreground/80 font-semibold uppercase tracking-wider font-sans block ml-2">
                     konfirmasi kehadiran
                   </Label>
                   <div className="grid grid-cols-2 gap-4">
@@ -379,7 +388,7 @@ export const RSVPSection = React.memo(function RSVPSection({
                         "rounded-full text-sm font-bold border transition-all duration-300 cursor-pointer shadow-sm",
                         rsvpStatus === "HADIR"
                           ? "bg-primary hover:bg-primary/90 text-foreground border-primary"
-                          : "bg-white/10 text-white hover:bg-white/20 border-white/10"
+                          : "bg-foreground/10 text-foreground hover:bg-foreground/20 border-border"
                       )}
                     >
                       Saya hadir
@@ -391,7 +400,7 @@ export const RSVPSection = React.memo(function RSVPSection({
                         "rounded-full text-sm font-bold border transition-all duration-300 cursor-pointer shadow-sm",
                         rsvpStatus === "TIDAK_HADIR"
                           ? "bg-primary hover:bg-primary/90 text-foreground border-primary"
-                          : "bg-white/10 text-white hover:bg-white/20 border-white/10"
+                          : "bg-foreground/10 text-foreground hover:bg-foreground/20 border-border"
                       )}
                     >
                       Berhalangan
@@ -402,14 +411,14 @@ export const RSVPSection = React.memo(function RSVPSection({
                 {/* Jumlah Pax Field (Only shown if attending) */}
                 {rsvpStatus === "HADIR" && (
                   <div className="space-y-1.5">
-                    <Label className="text-xs text-white/80 font-semibold uppercase tracking-wider font-sans block ml-2">
+                    <Label className="text-xs text-foreground/80 font-semibold uppercase tracking-wider font-sans block ml-2">
                       Jumlah pax / Jumlah tamu
                     </Label>
                     <Select
                       value={rsvpCount.toString()}
                       onValueChange={(value) => setRsvpCount(parseInt(value))}
                     >
-                      <SelectTrigger className="w-full bg-white/5 border-white/10 text-white">
+                      <SelectTrigger className="w-full bg-foreground/5 border-border text-foreground">
                         <SelectValue placeholder="Pilih jumlah pax" />
                       </SelectTrigger>
                       <SelectContent className="bg-card text-foreground border">
@@ -427,14 +436,14 @@ export const RSVPSection = React.memo(function RSVPSection({
 
                 {/* Doa Restu Field */}
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-white/80 font-semibold uppercase tracking-wider font-sans block ml-2">
+                  <Label className="text-xs text-foreground/80 font-semibold uppercase tracking-wider font-sans block ml-2">
                     Doa Restu
                   </Label>
                   <Textarea
                     value={rsvpNotes}
                     onChange={(e) => setRsvpNotes(e.target.value)}
                     placeholder="Tulis ucapan selamat & doa restu Anda..."
-                    className="w-full bg-white/5 border-white/10 text-white placeholder:text-white/30"
+                    className="w-full bg-foreground/5 border-border text-foreground placeholder:text-muted-foreground"
                   />
                 </div>
 
@@ -485,7 +494,7 @@ export const RSVPSection = React.memo(function RSVPSection({
 
       {/* 3. Amplop Digital Gifts Section */}
       {settings.gifts?.length > 0 && (
-        <section id="ampau" ref={giftsRef} className="min-h-svh flex flex-col justify-start items-center py-10 px-6 text-white text-center relative overflow-hidden snap-start snap-always w-full border-t border-white/10">
+        <section id="ampau" ref={giftsRef} className="min-h-svh flex flex-col justify-start items-center py-10 px-6 text-center relative overflow-hidden snap-start snap-always w-full border-t border-border">
           {/* Background Image with Dark Overlay */}
           <div className="absolute inset-0 -z-10 select-none overflow-hidden">
             <Image
@@ -495,7 +504,7 @@ export const RSVPSection = React.memo(function RSVPSection({
               sizes="100vw"
               className="object-cover"
             />
-            <div className="absolute inset-0 bg-black/80 z-0" />
+            <div className="absolute inset-0 bg-card/80 z-0" />
           </div>
 
           <div className="w-full max-w-md mx-auto space-y-8 z-10">
@@ -507,10 +516,10 @@ export const RSVPSection = React.memo(function RSVPSection({
               animate={isGiftsInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
               transition={{ duration: 0.5, ease: "easeOut" }}
             >
-              <h4 className="text-xl font-bold text-white tracking-wide font-sans">
+              <h4 className="text-xl font-bold tracking-wide font-sans">
                 Amplop Digital
               </h4>
-              <p className="text-xs text-white/70 leading-relaxed font-sans max-w-sm mx-auto">
+              <p className="text-xs text-foreground/70 leading-relaxed font-sans max-w-sm mx-auto">
                 Bagi bapak/ibu/rekan sekalian yang ingin mengirimkan kado amplop digital secara online dapat menggunakan opsi berikut:
               </p>
             </motion.div>
@@ -523,20 +532,20 @@ export const RSVPSection = React.memo(function RSVPSection({
                   initial={{ opacity: 0, y: 24 }}
                   animate={isGiftsInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
                   transition={{ duration: 0.45, ease: "easeOut", delay: 0.1 + idx * 0.1 }}
-                  className="bg-white/10 backdrop-blur-sm rounded-3xl p-5 flex flex-col justify-between items-center text-center shadow-lg border border-white/10 space-y-4 min-h-[190px]"
+                  className="bg-foreground/10 backdrop-blur-sm rounded-3xl p-5 flex flex-col justify-between items-center text-center shadow-lg border border-border space-y-4 min-h-[190px]"
                 >
-                  <span className="text-[9px] uppercase font-extrabold tracking-widest px-3 py-1 bg-white/20 text-white rounded-full">
+                  <span className="text-[9px] uppercase font-extrabold tracking-widest px-3 py-1 bg-foreground/20 text-foreground rounded-full">
                     Bank
                   </span>
 
                   <div className="space-y-1">
-                    <span className="font-bold text-white text-sm block font-mono">
+                    <span className="font-bold text-sm block font-mono">
                       {item.bankName?.replace("Bank Central Asia (BCA)", "BCA") || "BCA"}
                     </span>
-                    <div className="text-white bg-white/10 py-2 px-3.5 rounded-xl font-mono text-xs tracking-wider font-bold shadow-inner max-w-full truncate">
+                    <div className="bg-foreground/10 py-2 px-3.5 rounded-xl font-mono text-xs tracking-wider font-bold shadow-inner max-w-full truncate">
                       {item.accountNumber}
                     </div>
-                    <span className="text-[10px] text-white/70 font-bold block max-w-full truncate">
+                    <span className="text-[10px] text-foreground/70 font-bold block max-w-full truncate">
                       a.n {item.accountHolder}
                     </span>
                   </div>

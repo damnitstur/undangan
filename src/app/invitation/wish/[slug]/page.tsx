@@ -7,9 +7,9 @@ import type { Metadata } from "next";
 import weddingData from "@/data/wedding-data.json";
 import mockWeddingData from "@/data/mock-wedding-data.json";
 
-// Wishes di halaman ini perlu lebih sering refresh — tamu dibuka setelah notif
-export const revalidate = 30;
-export const dynamicParams = true;
+// force-dynamic agar searchParams bisa dipakai untuk isVerified di server.
+// Wishes di-cache via unstable_cache (30 detik) agar tetap ringan.
+export const dynamic = "force-dynamic";
 
 const staticSettings = weddingData;
 
@@ -25,7 +25,7 @@ const getCachedGuest = unstable_cache(
   { tags: ["guests"], revalidate: 86400 }
 );
 
-// ─── Cache: RSVP (60 detik) ───────────────────────────────────────────────────
+// ─── Cache: RSVP per guestId (60 detik) ──────────────────────────────────────
 const getCachedRSVP = unstable_cache(
   async (guestId: string) => {
     if (guestId.startsWith("mock-")) return null;
@@ -38,7 +38,7 @@ const getCachedRSVP = unstable_cache(
   { tags: ["rsvp"], revalidate: 60 }
 );
 
-// ─── Cache: Wishes — revalidate lebih sering (30 detik) ──────────────────────
+// ─── Cache: Wishes awal (30 detik — halaman notif harus fresh) ───────────────
 const getCachedWishes = unstable_cache(
   async () => {
     const res = await getApprovedWishesPaginated(0, 10);
@@ -69,7 +69,7 @@ export async function generateMetadata({
     return {
       title,
       description: "Lihat dan balas ucapan do'a restu pernikahan.",
-      robots: { index: false }, // jangan di-index search engine
+      robots: { index: false },
     };
   } catch {
     return { title: "Do'a Restu — Undangan Pernikahan" };
@@ -79,10 +79,13 @@ export async function generateMetadata({
 // ─── Page ─────────────────────────────────────────────────────────────────────
 export default async function WishPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ t?: string }>;
 }) {
   const { slug } = await params;
+  const { t } = await searchParams;
 
   // 1. Guest (cached 24h)
   let guest: any = null;
@@ -92,7 +95,10 @@ export default async function WishPage({
 
   if (!guest) return notFound();
 
-  // 2. RSVP + Wishes — paralel
+  // 2. isVerified dihitung di server — aman karena force-dynamic
+  const isVerified = Boolean(guest && t && guest.id === t);
+
+  // 3. RSVP + Wishes — paralel
   const [initialRSVP, { wishes, hasMore }] = await Promise.all([
     getCachedRSVP(guest.id).catch(() => null),
     getCachedWishes(),
@@ -105,7 +111,7 @@ export default async function WishPage({
       initialWishes={wishes}
       initialHasMore={hasMore}
       initialRSVP={initialRSVP}
-      guestId={guest.id}
+      isVerified={isVerified}
     />
   );
 }

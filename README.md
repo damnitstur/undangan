@@ -4,7 +4,7 @@ A modern, high-performance, and feature-rich Digital Wedding Invitation system b
 
 ---
 
-## 🚀 Key Features
+## Key Features
 
 - **Public Personalized Invitations (`/invitation/[slug]`)**:
   - Uses **Incremental Static Generation (ISG)** via `generateStaticParams` for blazing-fast loading speeds.
@@ -21,7 +21,7 @@ A modern, high-performance, and feature-rich Digital Wedding Invitation system b
 
 ---
 
-## 🛠️ Technology Stack
+## Technology Stack
 
 - **Core Framework**: Next.js 16.2.6 (Turbopack, App Router)
 - **Database / ORM**: PostgreSQL & Prisma 7
@@ -32,7 +32,7 @@ A modern, high-performance, and feature-rich Digital Wedding Invitation system b
 
 ---
 
-## 📁 Directory Structure
+## Directory Structure
 
 ```text
 ├── prisma/
@@ -57,7 +57,7 @@ A modern, high-performance, and feature-rich Digital Wedding Invitation system b
 
 ---
 
-## ⚙️ Getting Started (Local Development)
+## Getting Started (Local Development)
 
 ### 1. Install Dependencies
 Make sure you have [Bun](https://bun.sh) installed:
@@ -86,7 +86,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ---
 
-## 🧪 Demo Mode (Database Fallback)
+## Demo Mode (Database Fallback)
 
 If the PostgreSQL database is offline or not configured yet, the app **automatically falls back to Demo Mode** so you can view all pages and test the admin dashboard interface seamlessly:
 
@@ -98,7 +98,7 @@ If the PostgreSQL database is offline or not configured yet, the app **automatic
 
 ---
 
-## 📦 Production Build
+## Production Build
 
 To build and compile optimized outputs for deployment:
 ```bash

@@ -1,52 +1,52 @@
 {
   "groom": {
-    "id": "dev-groom",
-    "name": "Pria Ganteng",
-    "nickname": "Pria",
-    "fatherName": "Pria solo itu",
-    "motherName": "ibu puan",
-    "photoUrl": "https://uleman.villapuncak.store/images/sample/fdbf49cbf3214553286e0d106d7740d6.jpg"
+    "id": "cmpp9u5ck000104l6t8f25r88",
+    "name": "Rizki Tarwiansyah",
+    "nickname": "Bicot",
+    "fatherName": "Hedri",
+    "motherName": "Siti Rutibah",
+    "photoUrl": "https://uleman.villapuncak.store/images/1780503584564-7bep1p.webp"
   },
   "bride": {
-    "id": "dev-bride",
-    "name": "Tipu daya wanita",
-    "nickname": "Nita",
-    "fatherName": "Bpk MBG",
-    "motherName": "Ibu wati",
-    "photoUrl": "https://uleman.villapuncak.store/images/sample/fdbf49cbf3214553286e0d106d7740d6.jpg"
+    "id": "cmpp9u3fu000004l64tlh1670",
+    "name": "Nur Zahro",
+    "nickname": "Ara",
+    "fatherName": "Omay",
+    "motherName": "Omah",
+    "photoUrl": "https://uleman.villapuncak.store/images/1780503601274-sn503x.webp"
   },
   "events": [
     {
-      "id": "cmppa3gmf000304l6va65rj2w",
+      "id": "cmpy8uloi000004jrwepx3udm",
       "type": "AKAD",
       "title": "Akad",
-      "date": "2026-06-28T00:00:00.000Z",
+      "date": "2026-06-18T00:00:00.000Z",
       "startTime": "08:00",
       "endTime": "09:00",
       "timezone": "Asia/Jakarta",
       "description": "",
       "venue": {
         "id": "cmppa0k4z000204l69wlrs171",
-        "name": "Cijujung ",
-        "address": "Cijujung, Kecamatan Sukaraja, Kabupaten Bogor 16710",
+        "name": "Sentul ",
+        "address": "Kampung Jembatan, RT 06/ RW 06, Desa Cijujung, Kecamatan Sukaraja, Kabupaten Bogor 16710",
         "mapsUrl": "https://maps.app.goo.gl/LwNcAUDvSpjiUxVu9?g_st=ic",
         "embedUrl": null,
         "navigationUrl": null
       }
     },
     {
-      "id": "cmppqcagx000004l2073k3sse",
+      "id": "cmpyf66h9000204jms1ibfli3",
       "type": "RESEPSI",
       "title": "Resepsi",
-      "date": "2026-06-28T00:00:00.000Z",
-      "startTime": "09:50",
-      "endTime": "21:40",
+      "date": "2026-06-18T00:00:00.000Z",
+      "startTime": "09:00",
+      "endTime": "11:00",
       "timezone": "Asia/Jakarta",
       "description": "",
       "venue": {
         "id": "cmppa0k4z000204l69wlrs171",
-        "name": "Cijujung ",
-        "address": "Cijujung, Kecamatan Sukaraja, Kabupaten Bogor 16710",
+        "name": "Sentul ",
+        "address": "Kampung Jembatan, RT 06/ RW 06, Desa Cijujung, Kecamatan Sukaraja, Kabupaten Bogor 16710",
         "mapsUrl": "https://maps.app.goo.gl/LwNcAUDvSpjiUxVu9?g_st=ic",
         "embedUrl": null,
         "navigationUrl": null
@@ -56,18 +56,35 @@
   "venues": [
     {
       "id": "cmppa0k4z000204l69wlrs171",
-      "name": "Cijujung ",
-      "address": "Cijujung, Kecamatan Sukaraja, Kabupaten Bogor 16710",
+      "name": "Sentul ",
+      "address": "Kampung Jembatan, RT 06/ RW 06, Desa Cijujung, Kecamatan Sukaraja, Kabupaten Bogor 16710",
       "mapsUrl": "https://maps.app.goo.gl/LwNcAUDvSpjiUxVu9?g_st=ic",
       "embedUrl": null,
       "navigationUrl": null
     }
   ],
-  "galleries": [],
+  "galleries": [
+    {
+      "id": "cmpzdlhml000104ie2k3qbwl4",
+      "imageUrl": "https://uleman.villapuncak.store/images/1780570297706-fbfw4r.webp",
+      "title": null,
+      "alt": "Wedding photo",
+      "order": 1,
+      "isCover": true
+    },
+    {
+      "id": "cmpy9wqrl000204jmjpd742eo",
+      "imageUrl": "https://uleman.villapuncak.store/images/1780570348461-jai8xx.webp",
+      "title": null,
+      "alt": "Wedding photo",
+      "order": 2,
+      "isCover": true
+    }
+  ],
   "music": [
     {
       "id": "cmpolz2yz000004jtunol1lkl",
-      "fileUrl": "https://uleman.villapuncak.store/audio/1779919385570-htd92t.mp3",
+      "fileUrl": "https://uleman.villapuncak.store/audio/1.mp3",
       "autoplay": true,
       "loop": false,
       "sourceType": "URL"
@@ -75,19 +92,54 @@
   ],
   "gifts": [
     {
-      "id": "dev-gift-1",
+      "id": "cmppa788j000204lhtd4navxy",
       "bankName": "Mandiri",
-      "accountNumber": "123456789",
-      "accountHolder": "Pria solo itu",
+      "accountNumber": "1330026197632",
+      "accountHolder": "Rizki Tarwiansyah",
+      "qrCodeUrl": "",
       "type": "BANK"
     },
     {
-      "id": "dev-gift-2",
-      "bankName": "Mandiri",
-      "accountNumber": "123456789",
-      "accountHolder": "Pria solo itu",
-      "type": "BANK"
+      "id": "cmppa7po6000304lhwia529ny",
+      "bankName": "OVO",
+      "accountNumber": "085156756431",
+      "accountHolder": "Rizki Tarwiansyah",
+      "qrCodeUrl": "",
+      "type": "EWALLET"
     }
   ],
-  "stories": []
+  "stories": [
+    {
+      "id": "cmpyf16kv000004jm58c4xsmy",
+      "title": "2025",
+      "description": "Katanya cinta dapat tumbuh dengan kebersamaan. Seiring berjalannya waktu, pertemuan itu berkembang menjadi kisah yang kami rawat perlahan. Kami menjalin hubungan yang diproses dengan belajar dan bertumbuh tentang kepercayaan, pengertian, dan bagaimana saling menjaga. Bukan perjalanan yang selalu mudah, tapi selalu kami perjuangakan dengan keyakinan dan doa, bahwa hati yang ditujukan untuk menetap akan selalu menemukan jalannya untuk bertahan.",
+      "date": "2025-02-05T00:00:00.000Z",
+      "imageUrl": null,
+      "order": 0
+    },
+    {
+      "id": "cmpy8hmge000004jvh76tj0jx",
+      "title": "The Worlds Collide",
+      "description": "Tidak ada yang kebetulan di dunia ini. Semua sudah tersusun dengan sangat rapi oleh Sang Maha Kuasa. Kita tidak bisa memilih kepada siapa kita akan jatuh cinta. Kami bertemu pertama kalinya tanpa sengaja pada tahun 2024.",
+      "date": "2024-01-01T00:00:00.000Z",
+      "imageUrl": null,
+      "order": 1
+    },
+    {
+      "id": "cmpyf1ytu000004jl1zb5r4nn",
+      "title": "A Promise Carved In Time",
+      "description": "Setelah bertahun-tahun saling mengenal dan belajar tentang arti sabar dan pengertian, ia datang membawa niat tulus bersama restu kedua orang tuanya. Hari itu menjadi saksi bisu ketika dua hati menyatukan harapan dalam ridha keluarga dan bimbingan-Nya",
+      "date": "2026-06-01T00:00:00.000Z",
+      "imageUrl": null,
+      "order": 2
+    },
+    {
+      "id": "cmpyf3709000104jmrrpomupo",
+      "title": "his Love Led Us Home",
+      "description": "Akhirnya kami melangkah ke hari yang selama ini kami panjatkan dalam doa. Bukan karena waktu panjang, tapi karena keyakinan yang kuat bahwa cinta yang diridhoi Allah pasti akan menemui jalannya. Sebagaimana yang disampaikan oleh Sayyidina Ali bin Abi Thalib : \"Apa yang menjadi takdirmu akan menemukan jalannya untuk menemui mu",
+      "date": "2026-06-18T00:00:00.000Z",
+      "imageUrl": null,
+      "order": 3
+    }
+  ]
 }
