@@ -20,7 +20,7 @@ export default function GalleryPage() {
     title: "",
     description: "",
     imageUrl: "",
-    order: 0,
+    orderStr: "",   // stored as string to allow clearing
     isCover: false,
   });
 
@@ -34,7 +34,7 @@ export default function GalleryPage() {
     onSuccess: (res) => {
       if (res.success) {
         toast.success("Foto galeri berhasil disimpan!");
-        setForm({ title: "", description: "", imageUrl: "", order: 0, isCover: false });
+        setForm({ title: "", description: "", imageUrl: "", orderStr: "", isCover: false });
         setSelectedId(null);
         queryClient.invalidateQueries({ queryKey: ["admin-gallery"] });
       } else {
@@ -108,7 +108,13 @@ export default function GalleryPage() {
             <CardTitle className="text-sm">{selectedId ? "Edit Foto" : "Unggah Foto Baru"}</CardTitle>
             <CardDescription>Masukkan info foto prewedding Anda</CardDescription>
           </CardHeader>
-          <form onSubmit={(e) => { e.preventDefault(); saveMutation.mutate(form); }}>
+          <form onSubmit={(e) => {
+            e.preventDefault();
+            saveMutation.mutate({
+              ...form,
+              order: form.orderStr === "" ? 0 : parseInt(form.orderStr) || 0,
+            });
+          }}>
             <CardContent className="p-6 space-y-4">
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-muted-foreground">Judul Foto (Opsional)</label>
@@ -131,7 +137,12 @@ export default function GalleryPage() {
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-muted-foreground">Urutan Tampilan</label>
-                <Input type="number" value={form.order} onChange={(e) => setForm({ ...form, order: parseInt(e.target.value) || 0 })} placeholder="0" required />
+                <Input
+                  type="number"
+                  value={form.orderStr}
+                  onChange={(e) => setForm({ ...form, orderStr: e.target.value })}
+                  placeholder="0"
+                />
               </div>
               <div className="flex items-center justify-between border-t border-border pt-3">
                 <div className="space-y-0.5">
@@ -146,7 +157,10 @@ export default function GalleryPage() {
                   <span>{selectedId ? "Update" : "Simpan"} Foto</span>
                 </Button>
                 {selectedId && (
-                  <Button type="button" variant="ghost" onClick={() => { setSelectedId(null); setForm({ title: "", description: "", imageUrl: "", order: 0, isCover: false }); }}>Batal</Button>
+                  <Button type="button" variant="ghost" onClick={() => {
+                    setSelectedId(null);
+                    setForm({ title: "", description: "", imageUrl: "", orderStr: "", isCover: false });
+                  }}>Batal</Button>
                 )}
               </div>
             </CardContent>
@@ -162,24 +176,52 @@ export default function GalleryPage() {
             {items.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {items.map((item: any) => (
-                  <div key={item.id} className="relative rounded-xl overflow-hidden border border-border group shadow-sm">
-                    <img src={item.imageUrl} alt={item.title || "Wedding Photo"} className="h-48 w-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                    {item.isCover && (
-                      <Badge className="absolute top-3 left-3 text-[10px]">
-                        <Star className="h-3 w-3 mr-1 fill-current" />Cover
-                      </Badge>
-                    )}
-                    <div className="absolute inset-0 bg-foreground/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-between p-3.5">
-                      <div className="text-background">
-                        <span className="font-semibold block text-xs truncate max-w-[150px]">{item.title || "Tanpa Judul"}</span>
-                        <span className="text-[10px] opacity-80">Urutan: {item.order}</span>
-                      </div>
-                      <div className="flex gap-1 shrink-0">
-                        <Button variant="secondary" size="sm" className="h-8 py-1 px-2.5 text-xs font-semibold rounded-lg" onClick={() => { setSelectedId(item.id); setForm({ title: item.title || "", description: item.description || "", imageUrl: item.imageUrl, order: item.order, isCover: item.isCover }); }}>Edit</Button>
-                        <Button variant="destructive" size="sm" className="h-8 w-8 p-0 rounded-lg" onClick={() => { if (confirm("Hapus foto ini dari galeri?")) deleteMutation.mutate(item.id); }}>
-                          <Trash className="h-4 w-4" />
+                  <div key={item.id} className="rounded-xl overflow-hidden border border-border shadow-sm bg-card">
+                    {/* Image */}
+                    <div className="relative h-44 w-full overflow-hidden group">
+                      <img
+                        src={item.imageUrl}
+                        alt={item.title || "Wedding Photo"}
+                        className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                      {item.isCover && (
+                        <Badge className="absolute top-3 left-3 text-[10px]">
+                          <Star className="h-3 w-3 mr-1 fill-current" />Cover
+                        </Badge>
+                      )}
+                      {/* Hover actions overlay */}
+                      <div className="absolute inset-0 bg-foreground/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="h-8 px-3 text-xs font-semibold"
+                          onClick={() => {
+                            setSelectedId(item.id);
+                            setForm({
+                              title: item.title || "",
+                              description: item.description || "",
+                              imageUrl: item.imageUrl,
+                              orderStr: String(item.order ?? ""),
+                              isCover: item.isCover,
+                            });
+                          }}
+                        >Edit</Button>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          className="h-8 px-3 text-xs font-semibold"
+                          onClick={() => { if (confirm("Hapus foto ini dari galeri?")) deleteMutation.mutate(item.id); }}
+                        >
+                          <Trash className="h-3.5 w-3.5" />
                         </Button>
                       </div>
+                    </div>
+                    {/* Info */}
+                    <div className="px-3 py-2 flex items-center justify-between">
+                      <span className="text-xs font-semibold truncate max-w-[160px]">
+                        {item.title || "Tanpa Judul"}
+                      </span>
+                      <span className="text-[10px] text-muted-foreground shrink-0">#{item.order}</span>
                     </div>
                   </div>
                 ))}
