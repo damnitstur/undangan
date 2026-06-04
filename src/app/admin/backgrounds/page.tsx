@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useRef } from "react";
+export const dynamic = "force-dynamic";
+
+import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getWeddingSettings, updateSectionBackgrounds } from "@/lib/actions/settings";
 import { getGalleryItems } from "@/lib/actions/gallery";
@@ -71,8 +73,8 @@ export default function BackgroundsPage() {
   });
 
   // Populate local state from DB once loaded
-  const [initialized, setInitialized] = useState(false);
-  if (settings && !initialized) {
+  useEffect(() => {
+    if (!settings) return;
     const bg = ((settings as any).sectionBackgrounds as Record<string, string>) || {};
     setUrls({
       hero: bg.hero || "",
@@ -81,8 +83,8 @@ export default function BackgroundsPage() {
       location: bg.location || "",
       rsvp: bg.rsvp || "",
     });
-    setInitialized(true);
-  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!settings]);
 
   const saveMutation = useMutation({
     mutationFn: (data: Record<string, string>) => updateSectionBackgrounds(data),
