@@ -13,7 +13,7 @@
       "hero": 0,
       "event": 9.47,
       "acara": 25.79,
-      "mempelai": 35.00,
+      "mempelai": 34.21,
       "moment": 50.63,
       "story": 44.5,
       "rsvp": 46.44,
@@ -22,12 +22,12 @@
     }
   },
   "sections": {
-    "heroIntro": {
-      "totalBars": "4:1",
+    "hero": {
+      "totalBars": "4:3",
       "elements": {
         "label": {
           "charSpeed": "1/8",
-          "show": "0:3"
+          "show": "1:1"
         },
         "name": {
           "charSpeed": "1/8",
@@ -58,7 +58,7 @@
         }
       }
     },
-    "hero": {
+    "event": {
       "totalBars": "8:4",
       "overlay": {
         "show": "1:3",
@@ -191,7 +191,7 @@
       }
     },
     "location": {
-      "totalBars": "4:4",
+      "totalBars": "4:3",
       "elements": {
         "header": {
           "show": "1:1",
@@ -327,7 +327,7 @@
         {
           "text": "And you know",
           "show": "7:3:0",
-          "hide": "8:3:0"
+          "hide": "9:3:0"
         }
       ]
     },

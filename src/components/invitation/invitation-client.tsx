@@ -223,8 +223,8 @@ export function InvitationClient({
 
   // Map BottomNav HTML targetId → SECTION_ORDER key
   const NAV_TARGET_TO_SECTION_KEY: Record<string, string> = {
-    hero: "heroIntro",
-    event: "hero",
+    hero: "hero",
+    event: "event",
     acara: "location",
     mempelai: "brideGroom",
     moment: "moment",
@@ -292,22 +292,31 @@ export function InvitationClient({
   };
 
   const scheduleWatchdogFor = (targetId: string) => {
-    clearWatchdog();
-
     const sectionKey = NAV_TARGET_TO_SECTION_KEY[targetId] ?? targetId;
 
-    const dwellBeats =
-      (animConfig.scroll as any).perSectionPauseBeats?.[sectionKey] ??
-      (animConfig.scroll as any).defaultPauseBeats ??
-      8;
+    const sectionCfg = (animConfig.sections as any)[sectionKey];
+    const totalBarsStr = sectionCfg?.totalBars;
+
+    let dwellBeats = 8;
+    if (totalBarsStr) {
+      const TS = animConfig.audio.timeSignature[0] as number;
+      dwellBeats = parseBarBeat(totalBarsStr, TS);
+    } else {
+      dwellBeats =
+        (animConfig.scroll as any).perSectionPauseBeats?.[sectionKey] ??
+        (animConfig.scroll as any).defaultPauseBeats ??
+        8;
+    }
 
     const bpm = detectedBpm > 0 ? detectedBpm : (AUDIO_BPM > 0 ? AUDIO_BPM : 113.994);
-    const delayMs = dwellBeats * (60 / bpm) * 1000 + 1200;
+    // Tambahkan delay margin agar watchdog hanya bertindak sebagai fail-safe sejati
+    const delayMs = dwellBeats * (60 / bpm) * 1000 + 1500;
 
     watchdogTimerRef.current = setTimeout(() => {
       if (!autoScrollGateRef.current) return;
       if (isProgrammaticNavRef.current) return;
 
+      console.log(`[Watchdog] Fired for section: ${sectionKey} after ${dwellBeats} beats.`);
       runSnapping();
     }, delayMs);
   };
@@ -328,9 +337,9 @@ export function InvitationClient({
   // When auto-scroll is active: stop it, navigate cleanly, restart after 1500ms settle.
   // When auto-scroll is off: navigate only, no restart.
   const handleNavigate = useCallback((targetId: string, seekTime = 0) => {
-    // Navigasi ke heroIntro = sama seperti "Dari Awal"
+    // Navigasi ke hero = sama seperti "Dari Awal"
     const sectionKey = NAV_TARGET_TO_SECTION_KEY[targetId] ?? targetId;
-    if (sectionKey === "heroIntro") {
+    if (sectionKey === "hero") {
       if (!animationsDisabled) restartAutoScrollRef.current();
       else {
         const container = wrapperRef.current;
@@ -460,14 +469,20 @@ export function InvitationClient({
   // - Normal start (Hero onAllDone): kick immediately → Hero → EventSection
   // - Nav restart (timer): kick immediately → current section → next section
   useEffect(() => {
+    console.log("[Client] isAutoScrolling changed effect:", {
+      isAutoScrolling,
+      skipInitialSnap: skipInitialSnapRef.current
+    });
     if (!isAutoScrolling) return;
     sectionEntryAudioTimeRef.current = audioRef.current?.currentTime ?? 0;
     
     if (skipInitialSnapRef.current) {
+      console.log("[Client] skipInitialSnap was true, skipping snap and resetting to false.");
       skipInitialSnapRef.current = false;
       return;
     }
     
+    console.log("[Client] Running snapping from isAutoScrolling effect.");
     runSnapping();
   }, [isAutoScrolling]);
 
@@ -517,6 +532,10 @@ export function InvitationClient({
 
   // Stable callback untuk Hero — inline arrow dalam JSX akan bypass memo Hero
   const handleHeroAllDone = useCallback(() => {
+    console.log("[Client] handleHeroAllDone called!", {
+      autoScrollStopped,
+      animationsDisabled
+    });
     if (autoScrollStopped) return;
     if (animationsDisabled) return;
 

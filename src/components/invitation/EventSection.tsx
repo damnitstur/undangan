@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars, react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars, react-hooks/exhaustive-deps, react-hooks/refs, react-hooks/set-state-in-effect */
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
@@ -43,15 +43,15 @@ const ES_BELL_SPRING = {
   stiffness: ES_cfg?.bell?.stiffness ?? 260,
   damping: ES_cfg?.bell?.damping ?? 20,
 } as const;
-const ES_T30   = { duration: 0.3 } as const;
+const ES_T30 = { duration: 0.3 } as const;
 const ES_T30_0 = { duration: 0 } as const;
-const ES_HIDDEN   = { opacity: 0, y: 35 } as const;
-const ES_VISIBLE  = { opacity: 1, y: 0 } as const;
+const ES_HIDDEN = { opacity: 0, y: 35 } as const;
+const ES_VISIBLE = { opacity: 1, y: 0 } as const;
 const ES_HIDDEN_0 = { opacity: 0, y: 0 } as const;
 const ES_VISIBLE_D = { opacity: 1, y: 35 } as const;  // downward visible (for slide-from-bottom)
 const ES_OPACITY_0 = { opacity: 0 } as const;
 const ES_OPACITY_1 = { opacity: 1 } as const;
-const ES_BELL_HIDDEN  = { opacity: 0, scale: 0, rotate: -45 } as const;
+const ES_BELL_HIDDEN = { opacity: 0, scale: 0, rotate: -45 } as const;
 const ES_BELL_VISIBLE = { opacity: 1, scale: 1, rotate: 0 } as const;
 
 function urlBase64ToUint8Array(base64String: string) {
@@ -153,6 +153,23 @@ function RollingTime({ time, trigger }: RollingTimeProps) {
 
   return <>{display}</>;
 }
+
+const GLASS_STYLE_DEFAULT = {
+  position: "absolute",
+  top: "50%",
+  left: "50%",
+  width: "100%",
+  height: "100%",
+} as const;
+
+const GLASS_STYLE_Z10 = {
+  position: "absolute",
+  top: "50%",
+  left: "50%",
+  width: "100%",
+  height: "100%",
+  zIndex: 10,
+} as const;
 
 export const EventSection = React.memo(function EventSection({
   guest,
@@ -288,7 +305,7 @@ export const EventSection = React.memo(function EventSection({
   const buttonRef = React.useRef<HTMLDivElement>(null);
   const isButtonInView = useInView(buttonRef, { once: false, margin: "-20% 0px -20% 0px" });
 
-  const cfg = animConfig.sections.hero as any;
+  const cfg = animConfig.sections.event as any;
   const containerVariants = makeContainerVariants(cfg.container.stagger, cfg.container.delay);
   const itemVariants = makeItemVariants(cfg.spring.stiffness, cfg.spring.damping);
   const TS = animConfig.audio.timeSignature[0] as number; // beats per bar (4 for 4/4)
@@ -647,13 +664,14 @@ export const EventSection = React.memo(function EventSection({
               >
                 <LiquidGlass
                   cornerRadius={24}
+                  displacementScale={25}
                   padding="0"
-                  mode="standard"
-                  elasticity={0}
                   blurAmount={0}
-                  style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%", }}
-                  className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none cursor-pointer rounded-[24px] z-50 bg-white/10"
-
+                  saturation={120}
+                  aberrationIntensity={10}
+                  elasticity={5}
+                  style={GLASS_STYLE_DEFAULT}
+                  className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none cursor-pointer rounded-[24px] z-50"
                 >
                   <div className="w-full h-full flex flex-col justify-between p-4">
                     <div className="flex justify-end w-full">
@@ -689,11 +707,13 @@ export const EventSection = React.memo(function EventSection({
               >
                 <LiquidGlass
                   cornerRadius={24}
+                  displacementScale={25}
                   padding="0"
-                  mode="standard"
-                  elasticity={0}
                   blurAmount={0}
-                  style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%", zIndex: 10 }}
+                  saturation={120}
+                  aberrationIntensity={10}
+                  elasticity={5}
+                  style={GLASS_STYLE_Z10}
                   className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none cursor-pointer rounded-[24px]"
                 >
                   <div className="w-full h-full flex flex-col justify-between p-4">
@@ -730,16 +750,18 @@ export const EventSection = React.memo(function EventSection({
             >
               <LiquidGlass
                 cornerRadius={24}
+                displacementScale={25}
                 padding="0"
-                mode="standard"
-                elasticity={0}
                 blurAmount={0}
-                style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%" }}
+                saturation={120}
+                aberrationIntensity={10}
+                elasticity={5}
+                style={GLASS_STYLE_DEFAULT}
                 className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none rounded-[24px]"
               >
                 <div className="w-full h-full flex flex-col justify-between p-4">
                   <div className="flex justify-between items-start">
-                    <Calendar className="h-4.5 w-4.5 opacity-80" />
+                    <Calendar className="h-4.5 w-4.5" />
                     <Switch
                       checked={calendarActive}
                       aria-label="Pengingat Kalender aktif"
@@ -884,6 +906,7 @@ export const EventSection = React.memo(function EventSection({
             src={bgImage}
             alt="Wedding Background"
             fill
+            priority
             sizes="100vw"
             className="object-cover"
           />

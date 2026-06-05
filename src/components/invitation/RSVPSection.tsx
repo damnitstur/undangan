@@ -266,6 +266,7 @@ export const RSVPSection = React.memo(function RSVPSection({
             src={bgImage}
             alt="Wedding Backdrop"
             fill
+            priority
             sizes="100vw"
             className="object-cover"
           />
@@ -504,6 +505,7 @@ export const RSVPSection = React.memo(function RSVPSection({
               src={bgImage}
               alt="Wedding Backdrop"
               fill
+              priority
               sizes="100vw"
               className="object-cover"
             />

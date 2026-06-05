@@ -1,8 +1,8 @@
 {
   "sectionBackgrounds": {
     "hero": "https://uleman.villapuncak.store/images/1780570297706-fbfw4r.webp",
-    "rsvp": "https://uleman.villapuncak.store/images/1780593897312-jteez6.webp",
-    "event": "https://uleman.villapuncak.store/images/1780570348461-jai8xx.webp",
+    "event": "https://uleman.villapuncak.store/images/1780658322164-dnz2cp.webp",
+    "rsvp": "https://uleman.villapuncak.store/images/1780593836342-nki2op.webp",
     "location": "https://uleman.villapuncak.store/images/1780658620816-4ixlaf.webp",
     "brideGroom": "https://uleman.villapuncak.store/images/1780593864139-jo2li6.webp"
   },
@@ -71,30 +71,6 @@
     }
   ],
   "galleries": [
-    {
-      "id": "cmq0tzq8c000004jnph16hq0i",
-      "imageUrl": "https://uleman.villapuncak.store/images/1780658322164-dnz2cp.webp",
-      "title": null,
-      "alt": "Wedding photo",
-      "order": 0,
-      "isCover": false
-    },
-    {
-      "id": "cmq0u1o7f000004jrb2aa4skc",
-      "imageUrl": "https://uleman.villapuncak.store/images/1780658413080-2zsu04.webp",
-      "title": null,
-      "alt": "Wedding photo",
-      "order": 0,
-      "isCover": false
-    },
-    {
-      "id": "cmq0u2j3y000104jn7gohg1vf",
-      "imageUrl": "https://uleman.villapuncak.store/images/1780658452891-z71xxd.webp",
-      "title": null,
-      "alt": "Wedding photo",
-      "order": 0,
-      "isCover": false
-    },
     {
       "id": "cmpzdlhml000104ie2k3qbwl4",
       "imageUrl": "https://uleman.villapuncak.store/images/1780570297706-fbfw4r.webp",

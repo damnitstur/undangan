@@ -12,45 +12,6 @@ interface UseAudioBeatDetectorProps {
   enableBeatCountState?: boolean;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Onset-energy auto-correlation BPM estimator
-// Collects an energy-flux onset envelope, then finds the lag (period) that
-// maximises auto-correlation → converts to BPM.
-// ─────────────────────────────────────────────────────────────────────────────
-function estimateBpmFromOnsets(onsets: number[], sampleRate: number): number | null {
-  if (onsets.length < 64) return null;
-
-  // Auto-correlate the onset envelope
-  // We search lags corresponding to 50–220 BPM
-  const minLag = Math.floor((60 / 220) * sampleRate);
-  const maxLag = Math.ceil((60 / 50) * sampleRate);
-
-  let bestLag = 0;
-  let bestCorr = -Infinity;
-
-  for (let lag = minLag; lag <= maxLag && lag < onsets.length; lag++) {
-    let corr = 0;
-    const len = onsets.length - lag;
-    for (let i = 0; i < len; i++) {
-      corr += onsets[i] * onsets[i + lag];
-    }
-    corr /= len;
-    if (corr > bestCorr) {
-      bestCorr = corr;
-      bestLag = lag;
-    }
-  }
-
-  if (bestLag === 0) return null;
-  return (60 / bestLag) * sampleRate;
-}
-
-// Auto-correlation onset buffer — accumulate at ~60fps → 1 sample per frame
-// We treat each frame's bass energy as one "onset sample"
-// The "sample rate" of this buffer is the RAF call rate (≈60 fps)
-const ONSET_SAMPLE_RATE = 60; // fps ≈ Hz
-const ONSET_BUFFER_SIZE = ONSET_SAMPLE_RATE * 8; // 8 seconds of data
-
 export function useAudioBeatDetector({
   musicUrl = "/audio-proxy/untitled.mp3",
   loop = true,
@@ -64,25 +25,13 @@ export function useAudioBeatDetector({
   const [audioUrl, setAudioUrl] = useState<string>("");
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const audioContextRef = useRef<AudioContext | null>(null);
-  const analyserRef = useRef<AnalyserNode | null>(null);
-  const sourceRef = useRef<MediaElementAudioSourceNode | null>(null);
 
-  // Virtual clock tracking
-  const virtualTimeRef = useRef<number>(0);
-  const lastFrameTimeRef = useRef<number | null>(null);
-  const audioCleanupRef = useRef<(() => void) | null>(null);
-
-  // Direct DOM refs — zero-re-render debug display
+  // Direct DOM refs — placeholder untuk debug display agar kompatibel dengan DebugMetronome
   const freqRef = useRef<HTMLSpanElement | null>(null);
   const bpmRef = useRef<HTMLSpanElement | null>(null);
-  const bpmConfRef = useRef<HTMLSpanElement | null>(null); // confidence indicator
+  const bpmConfRef = useRef<HTMLSpanElement | null>(null);
 
-  const onsetBufferRef = useRef<number[]>([]);
-
-
-  const detectedBpmRef = useRef<number>(0);      // 0 = unknown / not yet detected
-  const bpmConfidenceRef = useRef<string>("—");  // "low" | "ok" | "good"
+  const detectedBpmRef = useRef<number>(manualBpm > 0 ? manualBpm : 113.994);
 
   // Manual override refs — updated via useEffect so RAF always reads latest
   const manualBpmRef = useRef<number>(manualBpm);
@@ -93,13 +42,13 @@ export function useAudioBeatDetector({
   // RAF references
   const lastBeatRef = useRef(-1);
   const rafRef = useRef<number | null>(null);
-  const frameCountRef = useRef(0);
 
   // Sub-beat float precision refs — updated every RAF, never trigger re-renders.
-  // beatFloatRef: float beat position (e.g. 4.73). For debug / global beat display.
-  // audioTimeRef: raw audio.currentTime. Use as anchor for section-relative timing.
   const beatFloatRef = useRef<number>(0);
   const audioTimeRef = useRef<number>(0);
+  const beatCountRef = useRef<number>(0);
+
+  const audioCleanupRef = useRef<(() => void) | null>(null);
 
   // Helper to create Audio element with graceful CORS fallback
   const createAudio = useCallback((url: string, loopSetting: boolean) => {
@@ -118,9 +67,6 @@ export function useAudioBeatDetector({
         
         audio.play().then(() => {
           setIsPlaying(true);
-          if (audioContextRef.current?.state === "suspended") {
-            audioContextRef.current.resume();
-          }
         }).catch((playErr) => {
           console.error("Fallback play failed:", playErr);
         });
@@ -128,37 +74,6 @@ export function useAudioBeatDetector({
     });
 
     return audio;
-  }, []);
-
-  // ── Setup Web Audio Analyser ──────────────────────────────────────────────
-  const setupAudioAnalysis = useCallback((audio: HTMLAudioElement) => {
-    if (audioContextRef.current) return;
-    try {
-      audio.crossOrigin = "anonymous";
-
-      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
-      const ctx = new AudioContextClass();
-
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 256;        // 128 bins — enough for bass isolation
-      analyser.smoothingTimeConstant = 0.6; // reduce jitter without smearing peaks
-
-      const source = ctx.createMediaElementSource(audio);
-      source.connect(analyser);
-      analyser.connect(ctx.destination);
-
-      audioContextRef.current = ctx;
-      analyserRef.current = analyser;
-      sourceRef.current = source;
-    } catch (err) {
-      console.warn("Web Audio Analyser setup failed:", err);
-    }
-  }, []);
-
-  const resumeAudioContext = useCallback(() => {
-    if (audioContextRef.current?.state === "suspended") {
-      audioContextRef.current.resume();
-    }
   }, []);
 
   // ── Register Audio Event Listeners ─────────────────────────────────────────
@@ -170,8 +85,8 @@ export function useAudioBeatDetector({
     };
     const handlePlay = () => setIsPlaying(true);
     const handleSeeked = () => {
-      virtualTimeRef.current = audio.currentTime;
-      lastFrameTimeRef.current = performance.now();
+      // Sync clock immediately on user seek
+      audioTimeRef.current = audio.currentTime;
     };
 
     audio.addEventListener("ended", handleEnded);
@@ -204,28 +119,25 @@ export function useAudioBeatDetector({
     cleanupAudio();
     const audio = createAudio(url, loop);
     audioRef.current = audio;
-    setupAudioAnalysis(audio);
 
     const cleanupListeners = registerAudioListeners(audio);
     audioCleanupRef.current = cleanupListeners;
     return audio;
-  }, [cleanupAudio, createAudio, loop, setupAudioAnalysis, registerAudioListeners]);
+  }, [cleanupAudio, createAudio, loop, registerAudioListeners]);
 
-  // Resets the virtual clock and attempts to seek the audio element
+  // Resets the virtual clock and seeks the audio element
   const resetVirtualClock = useCallback((time = 0) => {
-    virtualTimeRef.current = time;
-    lastFrameTimeRef.current = performance.now();
     audioTimeRef.current = time;
 
-    const isManual = manualBpmRef.current > 0;
-    const bpm = isManual
+    const bpm = manualBpmRef.current > 0
       ? manualBpmRef.current
-      : (detectedBpmRef.current > 0 ? detectedBpmRef.current : 103.334);
-    const offset = isManual ? beatOffsetRef.current : 0;
+      : (detectedBpmRef.current > 0 ? detectedBpmRef.current : 113.994);
+    const offset = manualBpmRef.current > 0 ? beatOffsetRef.current : 0;
     const spb = 60 / bpm;
     const beatFloat = Math.max(0, (time - offset) / spb);
 
     beatFloatRef.current = beatFloat;
+    beatCountRef.current = Math.floor(beatFloat);
     lastBeatRef.current = Math.floor(beatFloat);
     if (enableBeatCountState) {
       setBeatCount(Math.floor(beatFloat));
@@ -256,7 +168,6 @@ export function useAudioBeatDetector({
 
         const contentLength = response.headers.get("content-length");
         if (!contentLength) {
-          // If content-length is missing, load directly but set progress to 100
           setLoadProgress(100);
           if (active) setAudioUrl(musicUrl);
           return;
@@ -307,162 +218,59 @@ export function useAudioBeatDetector({
   // Instantiate the Audio element once the preloaded/stream URL is resolved
   useEffect(() => {
     if (audioUrl) {
-      // Avoid destroying a playing streaming instance when the blob finishes loading
       if (audioRef.current && (isPlaying || !audioRef.current.paused)) {
-        console.log("Audio is already playing/streaming, skipping blob replacement.");
         return;
       }
       initAudio(audioUrl);
     }
   }, [audioUrl, initAudio]);
 
-
-  // ── RAF tick: frequency analysis + beat detection + BPM estimation ────────
+  // ── RAF tick: read currentTime directly to update the Beat Clock (No Drift Correction) ──
   useEffect(() => {
     if (!isPlaying) {
       if (rafRef.current) {
         cancelAnimationFrame(rafRef.current);
         rafRef.current = null;
       }
-      lastFrameTimeRef.current = null; // Reset frame time on pause
       return;
     }
 
     const tick = () => {
-      // 1. Calculate delta time and update virtual clock
-      const now = performance.now();
-      if (lastFrameTimeRef.current === null) {
-        lastFrameTimeRef.current = now;
-      }
-      const delta = (now - lastFrameTimeRef.current) / 1000;
-      lastFrameTimeRef.current = now;
-
-      virtualTimeRef.current += delta;
-
       const audio = audioRef.current;
-      const isAudioActive = audio && !audio.paused;
+      if (audio && !audio.paused) {
+        const t = audio.currentTime;
+        audioTimeRef.current = t;
 
-      // 2. Perform frequency analysis + BPM estimation ONLY if audio is active
-      if (isAudioActive && analyserRef.current && audioContextRef.current) {
-        frameCountRef.current++;
-        const binCount = analyserRef.current.frequencyBinCount;
-        const dataArray = new Uint8Array(binCount);
-        analyserRef.current.getByteFrequencyData(dataArray);
+        const bpm = manualBpmRef.current > 0
+          ? manualBpmRef.current
+          : (detectedBpmRef.current > 0 ? detectedBpmRef.current : 113.994);
+        const offset = manualBpmRef.current > 0 ? beatOffsetRef.current : 0;
+        const spb = 60 / bpm; // seconds per beat
 
-        // Peak frequency display
-        let maxVal = 0;
-        let maxIndex = 0;
-        let sum = 0;
-        for (let i = 0; i < binCount; i++) {
-          sum += dataArray[i];
-          if (dataArray[i] > maxVal) { maxVal = dataArray[i]; maxIndex = i; }
-        }
-        const average = sum / binCount;
-        const sampleRate = audioContextRef.current.sampleRate;
-        const fftSize = analyserRef.current.fftSize;
-        const peakFreq = maxIndex * (sampleRate / fftSize);
-        const isAudioDataActive = maxVal > 8;
+        const beatFloat = Math.max(0, (t - offset) / spb);
+        beatFloatRef.current = beatFloat;
 
-        if (freqRef.current) {
-          freqRef.current.innerText = isAudioDataActive
-            ? `${Math.round(peakFreq)} Hz (${Math.round((average / 255) * 100)}%)`
-            : "0 Hz (0%)";
-        }
-
-        // Bass energy
-        const bassEnergy = (dataArray[0] + dataArray[1] + dataArray[2] + dataArray[3]) / 4;
-
-        // Onset envelope accumulation
-        const onsets = onsetBufferRef.current;
-        onsets.push(isAudioDataActive ? bassEnergy : 0);
-        if (onsets.length > ONSET_BUFFER_SIZE) onsets.shift();
-
-        // Re-estimate BPM every 2 seconds — SKIP in manual mode
-        if (manualBpmRef.current === 0 && frameCountRef.current % 120 === 0 && onsets.length >= 64) {
-          const estimated = estimateBpmFromOnsets(onsets, ONSET_SAMPLE_RATE);
-          if (estimated !== null && estimated >= 50 && estimated <= 220) {
-            detectedBpmRef.current = estimated;
-            if (onsets.length >= ONSET_BUFFER_SIZE * 0.75) {
-              bpmConfidenceRef.current = "good";
-            } else if (onsets.length >= 120) {
-              bpmConfidenceRef.current = "ok";
-            } else {
-              bpmConfidenceRef.current = "low";
-            }
-          }
-        }
-
-        if (manualBpmRef.current > 0) {
-          detectedBpmRef.current = manualBpmRef.current;
-          bpmConfidenceRef.current = "manual";
-        }
-      } else {
-        if (freqRef.current) freqRef.current.innerText = "0 Hz (0%)";
-      }
-
-      // 3. Drift correction ONLY if audio is active
-      if (isAudioActive) {
-        const drift = virtualTimeRef.current - audio.currentTime;
-        
-        // Dynamic playbackRate / seek adjustment based on drift
-        if (drift > 3.0 && audio.readyState >= 1) {
-          // Large drift -> Seek instantly to catch up
-          let targetSeekTime = virtualTimeRef.current;
-          if (audio.duration && isFinite(audio.duration)) {
-            if (loop) {
-              targetSeekTime = virtualTimeRef.current % audio.duration;
-            } else {
-              targetSeekTime = Math.min(virtualTimeRef.current, audio.duration);
-            }
-          }
-          try {
-            audio.currentTime = targetSeekTime;
-            audio.playbackRate = 1.0;
-          } catch (err) {
-            console.warn("Failed to seek audio during drift correction:", err);
-          }
-        } else if (drift > 0.05) {
-          // Lagging slightly -> Speed up (up to 1.15x)
-          // Scale it smoothly between 1.05 and 1.15 based on drift size
-          const speedBoost = Math.min(0.15, drift * 0.05); // drift: 0.1 -> 0.005, 3.0 -> 0.15
-          audio.playbackRate = 1.0 + speedBoost;
-        } else if (drift < -0.05) {
-          // Leading slightly -> Slow down (down to 0.85x)
-          const speedReduction = Math.min(0.15, Math.abs(drift) * 0.05);
-          audio.playbackRate = 1.0 - speedReduction;
-        } else {
-          // Synced
-          audio.playbackRate = 1.0;
-        }
-      }
-
-      // 4. Update the Beat Clock using virtualTimeRef.current (smooth, uninterrupted)
-      const isManual = manualBpmRef.current > 0;
-      const bpm = isManual
-        ? manualBpmRef.current
-        : (detectedBpmRef.current > 0 ? detectedBpmRef.current : 103.334);
-      const offset = isManual ? beatOffsetRef.current : 0;
-      const spb = 60 / bpm; // seconds per beat
-      const currentBeat = Math.max(0, Math.floor((virtualTimeRef.current - offset) / spb));
-
-      if (currentBeat !== lastBeatRef.current) {
-        lastBeatRef.current = currentBeat;
+        const currentBeat = Math.floor(beatFloat);
         beatCountRef.current = currentBeat;
-        if (enableBeatCountState) {
-          setBeatCount(currentBeat);
+
+        if (currentBeat !== lastBeatRef.current) {
+          lastBeatRef.current = currentBeat;
+          if (enableBeatCountState) {
+            setBeatCount(currentBeat);
+          }
         }
-      }
 
-      // Sub-beat float precision - updated every RAF
-      beatFloatRef.current = Math.max(0, (virtualTimeRef.current - offset) / spb);
-      audioTimeRef.current = virtualTimeRef.current;
-
-      // BPM display update
-      if (bpmRef.current) {
-        const displayBpm = detectedBpmRef.current > 0 ? detectedBpmRef.current : bpm;
-        const label = manualBpmRef.current > 0 ? "(manual)" : bpmConfidenceRef.current;
-        bpmRef.current.innerText = `BPM: ${displayBpm.toFixed(3)}`;
-        if (bpmConfRef.current) bpmConfRef.current.innerText = label;
+        // Debug DOM refs update
+        if (bpmRef.current) {
+          const displayBpm = detectedBpmRef.current > 0 ? detectedBpmRef.current : bpm;
+          bpmRef.current.innerText = `BPM: ${displayBpm.toFixed(3)}`;
+        }
+        if (bpmConfRef.current) {
+          bpmConfRef.current.innerText = manualBpmRef.current > 0 ? "(manual)" : "production";
+        }
+        if (freqRef.current) {
+          freqRef.current.innerText = "Audio timeline active";
+        }
       }
 
       rafRef.current = requestAnimationFrame(tick);
@@ -490,37 +298,33 @@ export function useAudioBeatDetector({
       setIsPlaying(false);
     } else {
       setIsPlaying(true);
-      audio.play().then(() => {
-        resumeAudioContext();
-      }).catch((err) => console.error("Play failed:", err));
+      audio.play().catch((err) => console.error("Play failed:", err));
     }
-  }, [musicUrl, isPlaying, initAudio, resumeAudioContext]);
+  }, [musicUrl, isPlaying, initAudio]);
 
   // ── Auto-play on invitation open ─────────────────────────────────────────
   const initializeAndPlay = useCallback(() => {
-    setIsPlaying(true); // Start animations immediately!
+    setIsPlaying(true);
     if (!audioRef.current) {
       initAudio(musicUrl);
     }
     
     const audio = audioRef.current;
-    audio?.play().then(() => {
-      resumeAudioContext();
-    }).catch((err) => {
+    audio?.play().catch((err) => {
       console.warn("Autoplay blocked by browser:", err);
     });
-  }, [musicUrl, initAudio, resumeAudioContext]);
+  }, [musicUrl, initAudio]);
 
   // ── Cleanup ───────────────────────────────────────────────────────────────
   useEffect(() => {
     return () => {
       cleanupAudio();
-      audioContextRef.current?.close();
-      audioContextRef.current = null;
     };
   }, [cleanupAudio]);
 
-  const beatCountRef = useRef(0); // mirrors beatCount state without causing re-renders in consumers
+  // Placeholders for audio analysis API to prevent consumer errors
+  const setupAudioAnalysis = useCallback(() => {}, []);
+  const resumeAudioContext = useCallback(() => {}, []);
 
   return {
     beatCount,
@@ -537,7 +341,6 @@ export function useAudioBeatDetector({
     resumeAudioContext,
     loadProgress,
     resetVirtualClock,
-    // Sub-beat precision refs (read-only from consumers, updated every RAF)
     beatFloatRef,
     audioTimeRef,
   };

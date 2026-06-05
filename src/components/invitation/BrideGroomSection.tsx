@@ -11,21 +11,21 @@ import { parseBeatMs, audioBeatsDiff, parseBarBeat } from "@/lib/beat-utils";
 
 // Module-level constants — stable references, tidak dibuat ulang tiap render
 const BG_cfg = (animConfig.sections as any).brideGroom;
-const BG_SPRING      = { type: "spring" as const, stiffness: 70, damping: 18 };
+const BG_SPRING = { type: "spring" as const, stiffness: 70, damping: 18 };
 const BG_SPRING_SOFT = { type: "spring" as const, stiffness: 60, damping: 14 };
-const BG_T0          = { duration: 0 } as const;
-const BG_T05         = { duration: 0.05, ease: "easeInOut" } as const;
-const BG_T50         = { duration: 0.5, ease: "easeOut" } as const;
-const BG_T58         = { duration: 0.58 } as const;
-const BG_OPACITY_0   = { opacity: 0 } as const;
-const BG_OPACITY_1   = { opacity: 1 } as const;
-const BG_HIDDEN_Y18  = { opacity: 0, y: 18 } as const;
-const BG_HIDDEN_Y16  = { opacity: 0, y: 16 } as const;
-const BG_HIDDEN_Y36  = { opacity: 0, y: 36 } as const;
-const BG_VISIBLE     = { opacity: 1, y: 0 } as const;
-const BG_HIDDEN_L50  = { opacity: 0, x: -50 } as const;
-const BG_HIDDEN_R50  = { opacity: 0, x: 50 } as const;
-const BG_VISIBLE_X   = { opacity: 1, x: 0 } as const;
+const BG_T0 = { duration: 0 } as const;
+const BG_T05 = { duration: 0.05, ease: "easeInOut" } as const;
+const BG_T50 = { duration: 0.5, ease: "easeOut" } as const;
+const BG_T58 = { duration: 0.58 } as const;
+const BG_OPACITY_0 = { opacity: 0 } as const;
+const BG_OPACITY_1 = { opacity: 1 } as const;
+const BG_HIDDEN_Y18 = { opacity: 0, y: 18 } as const;
+const BG_HIDDEN_Y16 = { opacity: 0, y: 16 } as const;
+const BG_HIDDEN_Y36 = { opacity: 0, y: 36 } as const;
+const BG_VISIBLE = { opacity: 1, y: 0 } as const;
+const BG_HIDDEN_L50 = { opacity: 0, x: -50 } as const;
+const BG_HIDDEN_R50 = { opacity: 0, x: 50 } as const;
+const BG_VISIBLE_X = { opacity: 1, x: 0 } as const;
 const BG_VISIBLE_D16 = { opacity: 1, y: 16 } as const;
 const BG_VISIBLE_D36 = { opacity: 1, y: 36 } as const;
 
@@ -208,7 +208,7 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
       </div>
 
       {/* ── Lyric overlay (auto-scroll only) ───────────────────────── */}
-      <div className="absolute top-25  left-1/2 -translate-x-1/2 z-50 pointer-events-none w-full px-6 text-center">
+      <div className="absolute top-1/3 -translate-y-1/2 left-1/2 -translate-x-1/2 z-50 pointer-events-none w-full px-6 text-center">
         <AnimatePresence mode="wait">
           {activeLyric && (
             <motion.p
@@ -217,7 +217,7 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
               animate={BG_VISIBLE}
               exit={BG_OPACITY_0}
               transition={BG_T05}
-              className="text-3xl text-primary leading-relax tracking-tight font-black italic"
+              className="text-6xl text-right text-primary leading-none tracking-tight font-black italic"
             >
               {activeLyric.text}
             </motion.p>
@@ -384,7 +384,7 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
 
       {/* ── Cinematic fade-to-black: starts rel beat 20 → completes at 19:01:00 (beat 76) when MomentSection enters ── */}
       <motion.div
-        className="absolute inset-0 bg-background z-50 pointer-events-none"
+        className="absolute inset-0 bg-background z-40 pointer-events-none"
         initial={{ opacity: 0 }}
         animate={{ opacity: isAutoScrolling && vis(cfg.elements.fadeOut.show) ? 1 : 0 }}
         transition={{

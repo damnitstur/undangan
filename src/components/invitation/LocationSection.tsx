@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars, react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars, react-hooks/set-state-in-effect, react-hooks/exhaustive-deps, react-hooks/refs */
 "use client";
 
 import React, { useState, useEffect, useRef, useMemo, RefObject } from "react";
@@ -11,17 +11,17 @@ import animConfig from "@/data/animation-config.json";
 import { parseBeatMs, audioBeatsDiff, parseBarBeat } from "@/lib/beat-utils";
 
 // Module-level constants — stable references, tidak dibuat ulang tiap render
-const LS_SPRING      = { type: "spring" as const, stiffness: 80, damping: 20 };
-const LS_SPRING_D18  = { type: "spring" as const, stiffness: 80, damping: 20, delay: 0.18 };
-const LS_T0          = { duration: 0 } as const;
-const LS_T35         = { duration: 0.35, ease: "easeOut" } as const;
-const LS_T58         = { duration: 0.58, ease: "easeOut" } as const;
-const LS_VISIBLE     = { opacity: 1, y: 0 } as const;
-const LS_HIDDEN_Y16  = { opacity: 0, y: 16 } as const;
-const LS_HIDDEN_Y24  = { opacity: 0, y: 24 } as const;
-const LS_HIDDEN_Y15  = { opacity: 0, y: 15 } as const;
-const LS_HIDDEN_Y14  = { opacity: 0, y: 14 } as const;
-const LS_SCALE_1     = { scale: 1 } as const;
+const LS_SPRING = { type: "spring" as const, stiffness: 80, damping: 20 };
+const LS_SPRING_D18 = { type: "spring" as const, stiffness: 80, damping: 20, delay: 0.18 };
+const LS_T0 = { duration: 0 } as const;
+const LS_T35 = { duration: 0.35, ease: "easeOut" } as const;
+const LS_T58 = { duration: 0.58, ease: "easeOut" } as const;
+const LS_VISIBLE = { opacity: 1, y: 0 } as const;
+const LS_HIDDEN_Y16 = { opacity: 0, y: 16 } as const;
+const LS_HIDDEN_Y24 = { opacity: 0, y: 24 } as const;
+const LS_HIDDEN_Y15 = { opacity: 0, y: 15 } as const;
+const LS_HIDDEN_Y14 = { opacity: 0, y: 14 } as const;
+const LS_SCALE_1 = { scale: 1 } as const;
 const LS_SCALE_PULSE = { scale: [1, 1.15, 1] };
 
 interface LocationSectionProps {
@@ -240,7 +240,7 @@ export const LocationSection = React.memo(function LocationSection({
           {/* Header */}
           <motion.div
             className="flex items-center gap-3 justify-left"
-          initial={animationsDisabled ? LS_VISIBLE : LS_HIDDEN_Y16}
+            initial={animationsDisabled ? LS_VISIBLE : LS_HIDDEN_Y16}
             animate={cardVisible(cfg.elements.header.show) ? LS_VISIBLE : LS_HIDDEN_Y16}
             transition={animationsDisabled ? LS_T0 : LS_T58}
           >
@@ -303,19 +303,20 @@ export const LocationSection = React.memo(function LocationSection({
             src={bgImage}
             alt="Wedding Backdrop"
             fill
+            priority
             sizes="100vw"
             className="object-cover"
           />
           <div className="absolute inset-0 bg-card/65 z-0" />
         </div>
 
-        <div className="flex h-full w-full max-w-md z-10">
+        <div className="flex h-full w-full max-w-md py-10 z-10">
           {/* Quote — fades in at beat 3 */}
           <motion.p
             initial={animationsDisabled ? LS_VISIBLE : LS_HIDDEN_Y14}
             animate={cardVisible(cfg.elements.quote.show) ? LS_VISIBLE : LS_HIDDEN_Y14}
             transition={animationsDisabled ? LS_T0 : LS_T58}
-            className="text-white/75 text-3xl font-bold text-left leading-none"
+            className="text-white/75 text-sm font-bold text-left leading-none"
           >
             &ldquo;{quoteDisplayed}
             {!animationsDisabled && isSectionInView && !quoteType.done && <Cursor />}&rdquo;

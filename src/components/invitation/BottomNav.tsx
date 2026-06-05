@@ -61,6 +61,13 @@ interface BottomNavProps {
   isAutoScrolling?: boolean;
 }
 
+const BOTTOM_NAV_GLASS_STYLE = {
+  position: "fixed",
+  top: "93%",
+  left: "50%",
+  zIndex: 50,
+} as const;
+
 export function BottomNav({ onNavigate, onSeekAudio, isAutoScrolling = false }: BottomNavProps) {
   const [activeSection, setActiveSection] = useState("hero");
   const [activeDropSection, setActiveDropSection] = useState<string | null>(null);
@@ -231,7 +238,7 @@ export function BottomNav({ onNavigate, onSeekAudio, isAutoScrolling = false }: 
         saturation={130}
         aberrationIntensity={2}
         elasticity={0}
-        style={{ position: "fixed", top: "93%", left: "50%", zIndex: 50 }}
+        style={BOTTOM_NAV_GLASS_STYLE}
         className="rounded-[32px]"
       >
         <div
