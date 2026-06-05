@@ -7,7 +7,7 @@ type StableGoogleMapProps = {
   className?: string;
 };
 
-export function StableGoogleMap({ address, className }: StableGoogleMapProps) {
+export const StableGoogleMap = React.memo(function StableGoogleMap({ address, className }: StableGoogleMapProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
 
   const iframeSrc = useMemo(() => {
@@ -46,4 +46,4 @@ export function StableGoogleMap({ address, className }: StableGoogleMapProps) {
       <div className="absolute inset-0 z-10" />
     </div>
   );
-}
+});

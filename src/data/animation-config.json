@@ -13,8 +13,9 @@
       "hero": 0,
       "event": 9.47,
       "acara": 25.79,
-      "mempelai": 34.21,
-      "moment": 41.8,
+      "mempelai": 35.00,
+      "moment": 50.63,
+      "story": 44.5,
       "rsvp": 46.44,
       "ampau": 58.06,
       "wishes": 60
@@ -22,7 +23,7 @@
   },
   "sections": {
     "heroIntro": {
-      "totalBars": "4:2",
+      "totalBars": "4:1",
       "elements": {
         "label": {
           "charSpeed": "1/8",
@@ -369,6 +370,19 @@
           "show": "1:1",
           "charSpeed": "1/8"
         }
+      }
+    },
+    "story": {
+      "totalBars": "16:1",
+      "elements": {
+        "header": {
+          "show": "1:1",
+          "charSpeed": "1/8",
+          "text": "Our Story"
+        }
+      },
+      "item": {
+        "staggerBeats": 3
       }
     },
     "footer": {

@@ -1,9 +1,10 @@
 "use client";
+/* eslint-disable @typescript-eslint/no-unused-vars */
 
 import React, { useEffect, useRef, useState } from "react";
 import {
   Home, Calendar, MapPin, Heart, Camera,
-  MessageSquare, Gift, LayoutGrid, Plus,
+  MessageSquare, Gift, LayoutGrid, Plus, BookOpen,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import dynamic from "next/dynamic";
@@ -44,6 +45,7 @@ interface DropItem {
 
 const dropItems: DropItem[] = [
   { icon: MessageSquare, targetId: "rsvp", seekTime: _st.rsvp ?? 0, label: "Pesan" },
+  { icon: BookOpen, targetId: "story", seekTime: _st.story ?? 0, label: "Cerita" },
   { icon: Gift, targetId: "ampau", seekTime: _st.ampau ?? 0, label: "Ampau" },
   { icon: LayoutGrid, targetId: "wishes", seekTime: _st.wishes ?? 0, label: "Ucapan" },
 ];
@@ -138,11 +140,9 @@ export function BottomNav({ onNavigate, onSeekAudio, isAutoScrolling = false }: 
   }, []);
 
   const handleNavClick = (
-    e: React.MouseEvent<HTMLAnchorElement>,
     targetId: string,
     seekTime: number,
   ) => {
-    e.preventDefault();
     setActiveSection(targetId);
     setDropOpen(false);
     onNavigate?.(targetId, seekTime);
@@ -226,13 +226,13 @@ export function BottomNav({ onNavigate, onSeekAudio, isAutoScrolling = false }: 
       <LiquidGlass
         cornerRadius={32}
         padding="0"
-        displacementScale={64}
-        blurAmount={0.1}
+        displacementScale={130}
+        blurAmount={0}
         saturation={130}
         aberrationIntensity={2}
-        elasticity={0.35}
+        elasticity={0}
         style={{ position: "fixed", top: "93%", left: "50%", zIndex: 50 }}
-        className="bg-foreground/5 rounded-[32px]"
+        className="rounded-[32px]"
       >
         <div
           className="flex items-center rounded-[32px] px-1.5"
@@ -243,14 +243,14 @@ export function BottomNav({ onNavigate, onSeekAudio, isAutoScrolling = false }: 
             const Icon = item.icon;
 
             return (
-              <a
-                key={item.href}
-                href={item.href}
+              <button
+                key={item.targetId}
+                type="button"
                 title={`${item.label} · ${item.seekTime.toFixed(2)}s`}
-                onClick={(e) => handleNavClick(e, item.targetId, item.seekTime)}
+                onClick={() => handleNavClick(item.targetId, item.seekTime)}
                 className={cn(
-                  "flex flex-col items-center justify-center py-2.5 rounded-2xl transition-all duration-300 flex-1 text-center relative cursor-pointer",
-                  idx < navItems.length - 1 && "border-r border-white/10"
+                  "flex flex-col items-center justify-center py-2.5 transition-all duration-300 flex-1 text-center relative cursor-pointer",
+                  idx < navItems.length - 1 && "border-r"
                 )}
               >
                 <div
@@ -265,9 +265,9 @@ export function BottomNav({ onNavigate, onSeekAudio, isAutoScrolling = false }: 
                 </div>
 
                 {isActive && (
-                  <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 bg-white rounded-full  animate-pulse" />
+                  <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-2.5 h-1 bg-primary rounded-full animate-pulse" />
                 )}
-              </a>
+              </button>
             );
           })}
         </div>

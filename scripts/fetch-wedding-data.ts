@@ -41,6 +41,7 @@ async function main() {
   console.log(`Found invitation: ${invitation.title}`);
 
   const weddingData = {
+    sectionBackgrounds: invitation.sectionBackgrounds ?? null,
     groom: invitation.groom
       ? {
           id: invitation.groom.id,

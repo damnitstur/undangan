@@ -25,12 +25,34 @@ interface EventSectionProps {
   onSectionComplete?: () => void;
   isPlaying?: boolean;
   isAutoScrolling?: boolean;
-  beatCount?: number;
   detectedBpm?: number;
   audioTimeRef?: RefObject<number>;
   sectionSnapAudioTimeRef?: RefObject<number>;
   animationsDisabled?: boolean;
 }
+
+// ── Module-level motion constants ── stable references, tidak dibuat ulang tiap render
+const ES_cfg = (animConfig.sections as any).event;
+const ES_SPRING = {
+  type: "spring",
+  stiffness: ES_cfg?.spring?.stiffness ?? 200,
+  damping: ES_cfg?.spring?.damping ?? 20,
+} as const;
+const ES_BELL_SPRING = {
+  type: "spring",
+  stiffness: ES_cfg?.bell?.stiffness ?? 260,
+  damping: ES_cfg?.bell?.damping ?? 20,
+} as const;
+const ES_T30   = { duration: 0.3 } as const;
+const ES_T30_0 = { duration: 0 } as const;
+const ES_HIDDEN   = { opacity: 0, y: 35 } as const;
+const ES_VISIBLE  = { opacity: 1, y: 0 } as const;
+const ES_HIDDEN_0 = { opacity: 0, y: 0 } as const;
+const ES_VISIBLE_D = { opacity: 1, y: 35 } as const;  // downward visible (for slide-from-bottom)
+const ES_OPACITY_0 = { opacity: 0 } as const;
+const ES_OPACITY_1 = { opacity: 1 } as const;
+const ES_BELL_HIDDEN  = { opacity: 0, scale: 0, rotate: -45 } as const;
+const ES_BELL_VISIBLE = { opacity: 1, scale: 1, rotate: 0 } as const;
 
 function urlBase64ToUint8Array(base64String: string) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -92,7 +114,7 @@ function useTypewriter(text: string, speed = 75, startDelay = 0, trigger = false
       return () => clearInterval(interval);
     }, startDelay);
     return () => clearTimeout(timeout);
-  }, [trigger, resetSignal]); // resetSignal forces restart on tab change
+  }, [trigger, resetSignal]);
 
   return { displayed, done };
 }
@@ -108,7 +130,7 @@ function RollingTime({ time, trigger }: RollingTimeProps) {
 
   useEffect(() => {
     let ticks = 0;
-    const maxTicks = 12; // ~800ms total — settles by beat 2 (6:04:00)
+    const maxTicks = 12;
     let timeoutId: NodeJS.Timeout;
 
     const tick = () => {
@@ -116,14 +138,11 @@ function RollingTime({ time, trigger }: RollingTimeProps) {
       if (ticks >= maxTicks) {
         setDisplay(time);
       } else {
-        // Progressive quadratic deceleration: fast shuffle → slow settle
         const progress = ticks / maxTicks;
         const delay = 20 + Math.pow(progress, 2.5) * 160;
-
         const randHour = String(Math.floor(Math.random() * 6) + 8).padStart(2, "0");
         const randMin = String(Math.floor(Math.random() * 6) * 10).padStart(2, "0");
         setDisplay(`${randHour}:${randMin}`);
-
         timeoutId = setTimeout(tick, delay);
       }
     };
@@ -143,21 +162,15 @@ export const EventSection = React.memo(function EventSection({
   onSectionComplete,
   isPlaying = false,
   isAutoScrolling = false,
-  beatCount = 0,
   detectedBpm = 103.334,
   audioTimeRef,
   sectionSnapAudioTimeRef,
   animationsDisabled = false,
 }: EventSectionProps) {
   const containerRef = useRef<HTMLDivElement>(null)
-  const [activeTab, setActiveTab] = useState(0); // 0: Akad, 1: Resepsi
+  const [activeTab, setActiveTab] = useState(0);
   const [pendingTab, setPendingTab] = useState<number | null>(null);
   const pendingTabTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // Beat-synced tab switch:
-  // 1. Poll every 100ms until the slot machine animation finishes (isAnimatingRef = false).
-  // 2. Then wait 1 bar (4 beats) before switching — so the transition lands on a downbeat.
-  // 3. If music is off, switch immediately after animation ends (no extra bar wait).
   const handleTabClick = (tabIndex: number) => {
     if (activeTab === tabIndex) return;
 
@@ -168,10 +181,8 @@ export const EventSection = React.memo(function EventSection({
 
     const scheduleSwitch = () => {
       if (isAnimatingRef.current) {
-        // Spin still running — check again in 100ms (no React state touch, just a ref read)
         pendingTabTimerRef.current = setTimeout(scheduleSwitch, 100);
       } else {
-        // Animation done — wait 1 bar then switch
         pendingTabTimerRef.current = setTimeout(() => {
           setActiveTab(tabIndex);
           setPendingTab(null);
@@ -182,43 +193,27 @@ export const EventSection = React.memo(function EventSection({
     scheduleSwitch();
   };
 
-  // Semua 3 toggle card selalu aktif — visual indicator saja, tidak interaktif.
-  // Push notification subscription di-trigger via handleRememberMe (tombol REMEMBER ME).
   const alarm1Active = true;
   const alarm2Active = true;
   const calendarActive = true;
   const [isSubscribed, setIsSubscribed] = useState(false);
-
-  // colorClass: returns Tailwind color token based on active tab.
-  // Akad  → red/primary palette (existing brand color)
-  // Resepsi → card
   const accentBg = activeTab === 0 ? "bg-primary" : "bg-secondary";
   const accentBgMuted = activeTab === 0 ? "bg-primary-card/20" : "bg-card/20";
-  const accentBgPulse = activeTab === 0 ? "bg-primary/40" : "bg-card/40";
+  const accentBgPulse = activeTab === 0 ? "bg-primary/40" : "bg-secondary/40";
   const accentText = activeTab === 0 ? "text-primary" : "text-primary";
   const [showHighlight, setShowHighlight] = useState(true);
 
-  // ── Auto-sequence state (HeroIntroSection pattern) ───────────────────────────────
   type SeqPhase = "idle" | "akad-spinning" | "waiting-switch" | "resepsi-spinning" | "done";
   const [seqPhase, setSeqPhase] = useState<SeqPhase>("idle");
   const seqBeatStartRef = React.useRef(0);
-  // beatCountRef: holds latest beatCount without adding to effect deps
-  const beatCountRef = React.useRef(beatCount);
-  useEffect(() => { beatCountRef.current = beatCount; }, [beatCount]);
-
-  // Local beat fallback — used when !isPlaying so the sequence still advances.
-  // When seqPhase becomes "done" the timer stops but localBeat stays at its last
-  // value (latchedLocalBeat) so cardVisible() keeps returning true.
   const [localBeat, setLocalBeat] = useState(0);
   const latchedLocalBeatRef = React.useRef(0);
   useEffect(() => {
-    if (isPlaying || seqPhase === "idle") {
+    // Local beat interval always runs when phase is active.
+    // Removed isPlaying guard — EventSection is now self-driven, beatCount prop eliminated.
+    if (seqPhase === "idle") {
       setLocalBeat(0);
       latchedLocalBeatRef.current = 0;
-      return;
-    }
-    if (seqPhase === "done") {
-      // Keep localBeat at its last value — do NOT reset to 0
       return;
     }
     const beatMs = 60000 / detectedBpm;
@@ -228,15 +223,10 @@ export const EventSection = React.memo(function EventSection({
       return next;
     }), beatMs);
     return () => clearInterval(t);
-  }, [isPlaying, seqPhase, detectedBpm]);
+  }, [seqPhase, detectedBpm]); // removed isPlaying — interval runs regardless
 
-  const effectiveBeat = isPlaying ? beatCount : localBeat;
-
-  // sectionEntryAudioTimeRef: captures audio.currentTime when section first enters view.
-  // Used as the origin for audioBeatsDiff — more stable than integer beatCount anchor
-  // because it's absolute against the audio file, immune to BPM detection drift.
+  const effectiveBeat = localBeat; // always self-driven; no more beatCount prop dependency
   const sectionEntryAudioTimeRef = React.useRef<number | null>(null);
-
   const triggerPushSubscription = async (onSuccess: () => void, onError: () => void) => {
     if (!("serviceWorker" in navigator && "PushManager" in window)) {
       toast.error("Perangkat/browser Anda tidak mendukung Notifikasi Push.");
@@ -292,7 +282,6 @@ export const EventSection = React.memo(function EventSection({
   const animationFrameRef = React.useRef<number | null>(null);
   const isAnimatingRef = React.useRef<boolean>(false);
 
-  // Track if section and day wheel are in viewport
   const isSectionInView = useInView(sectionRef, { once: false, margin: "-5% 0px -5% 0px" });
   const isWheelInView = useInView(scrollContainerRef, { once: false, amount: 0.25 });
 
@@ -343,7 +332,7 @@ export const EventSection = React.memo(function EventSection({
 
   // Beat-gated typewriters: trigger when section is in view AND enough beats have elapsed.
   // resetSignal = activeTab ensures typewriter restarts when switching Akad ↔ Resepsi.
-  const btnLabel = isSubscribed ? "SUDAH DIAKTIFKAN" : "REMEMBER ME";
+  const btnLabel = isSubscribed ? "Active" : "Remember Me";
   // Typewriter: bypass when animationsDisabled — show full text immediately
   const btnType = useTypewriter(
     btnLabel,
@@ -532,6 +521,7 @@ export const EventSection = React.memo(function EventSection({
   // 2. Start sequence when section enters view
   useEffect(() => {
     if (!isSectionInView || seqPhase !== "idle") return;
+    if (animationsDisabled) return; // skip auto-swap when animations are off
     // Prefer snap anchor (set BEFORE scroll starts) over live audio time (set AFTER scroll ends).
     // Same pattern as Location/BrideGroom/Moment — ensures beatsDiff accounts for scroll duration.
     const snapTime = sectionSnapAudioTimeRef?.current;
@@ -539,7 +529,7 @@ export const EventSection = React.memo(function EventSection({
       (snapTime !== undefined && snapTime >= 0 ? snapTime : audioTimeRef?.current) ?? null;
     seqBeatStartRef.current = effectiveBeat;
     setSeqPhase("akad-spinning");
-  }, [isSectionInView, seqPhase]);
+  }, [isSectionInView, seqPhase, animationsDisabled]);
 
   // 3. Advance phases on every beat
   //    spinBeats = beats needed to complete spin (3000ms) + initial delay (350ms)
@@ -592,15 +582,15 @@ export const EventSection = React.memo(function EventSection({
     >
 
       <motion.div
-        initial={{ opacity: animationsDisabled ? 1 : 0 }}
+        initial={animationsDisabled ? ES_OPACITY_1 : ES_OPACITY_0}
         animate={{ opacity: (animationsDisabled || isSectionInView) ? 1 : 0 }}
-        transition={{ duration: animationsDisabled ? 0 : 0.3 }}
+        transition={animationsDisabled ? ES_T30_0 : ES_T30}
         className="w-full flex flex-col items-center gap-4 z-10"
       >
         <motion.div
-          initial={{ opacity: 0, y: 35 }}
-          animate={cardVisible(cfg.cards.tabs[tabKey].show) ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }}
-          transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
+          initial={ES_HIDDEN}
+          animate={cardVisible(cfg.cards.tabs[tabKey].show) ? ES_VISIBLE : ES_HIDDEN}
+          transition={ES_SPRING}
           className="inline-flex items-center bg-card/15 backdrop-blur-sm rounded-full p-1"
         >
           <button
@@ -621,9 +611,9 @@ export const EventSection = React.memo(function EventSection({
             className={cn(
               "px-6 py-2 text-xs font-semibold rounded-full transition-all duration-300 cursor-pointer relative",
               activeTab === 1
-                ? "bg-card text-card-foreground font-bold"
+                ? "bg-secondary text-primary-foreground font-bold"
                 : pendingTab === 1
-                  ? "bg-card/40 opacity-80 font-bold animate-pulse"
+                  ? "bg-secondary/40 opacity-80 font-bold animate-pulse"
                   : "opacity-60 hover:opacity-100"
             )}
           >
@@ -634,9 +624,9 @@ export const EventSection = React.memo(function EventSection({
         {/* Cards grid */}
         <div className="w-full text-left max-w-md space-y-4">
           <motion.h3
-            initial={{ opacity: 0, y: 35 }}
-            animate={cardVisible(cfg.cards.date[tabKey].show) ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }}
-            transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
+            initial={ES_HIDDEN}
+            animate={cardVisible(cfg.cards.date[tabKey].show) ? ES_VISIBLE : ES_HIDDEN}
+            transition={ES_SPRING}
             className="text-xl uppercase font-extrabold tracking-widest block"
           >
             {dateText}
@@ -647,12 +637,12 @@ export const EventSection = React.memo(function EventSection({
           <div className="grid grid-cols-2 gap-4 max-w-md relative">
             <div className="flex flex-col gap-4">
               <motion.div
-                initial={{ opacity: 0, y: 35 }}
+                initial={ES_HIDDEN}
                 animate={
                   cardVisible(cfg.cards.startTime[tabKey].show)
-                    ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }
+                    ? ES_VISIBLE : ES_HIDDEN
                 }
-                transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
+                transition={ES_SPRING}
                 className="relative w-full h-[130px]"
               >
                 <LiquidGlass
@@ -660,6 +650,7 @@ export const EventSection = React.memo(function EventSection({
                   padding="0"
                   mode="standard"
                   elasticity={0}
+                  blurAmount={0}
                   style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%", }}
                   className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none cursor-pointer rounded-[24px] z-50 bg-white/10"
 
@@ -671,7 +662,7 @@ export const EventSection = React.memo(function EventSection({
                         aria-label="Pengingat Akad aktif"
                         className={cn(
                           "pointer-events-none scale-90",
-                          activeTab === 1 && "data-[state=checked]:bg-card data-[state=checked]:border-card"
+                          activeTab === 1 && "data-[state=checked]:bg-secondary data-[state=checked]:border-secondary"
                         )}
                       />
                     </div>
@@ -688,12 +679,12 @@ export const EventSection = React.memo(function EventSection({
               </motion.div>
 
               <motion.div
-                initial={{ opacity: 0, y: 35 }}
+                initial={ES_HIDDEN}
                 animate={
                   cardVisible(cfg.cards.endTime[tabKey].show)
-                    ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }
+                    ? ES_VISIBLE : ES_HIDDEN
                 }
-                transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
+                transition={ES_SPRING}
                 className="relative w-full h-[130px]"
               >
                 <LiquidGlass
@@ -701,6 +692,7 @@ export const EventSection = React.memo(function EventSection({
                   padding="0"
                   mode="standard"
                   elasticity={0}
+                  blurAmount={0}
                   style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%", zIndex: 10 }}
                   className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none cursor-pointer rounded-[24px]"
                 >
@@ -711,7 +703,7 @@ export const EventSection = React.memo(function EventSection({
                         aria-label="Pengingat Resepsi aktif"
                         className={cn(
                           "pointer-events-none scale-90",
-                          activeTab === 1 && "data-[state=checked]:bg-card data-[state=checked]:border-card"
+                          activeTab === 1 && "data-[state=checked]:bg-secondary data-[state=checked]:border-secondary"
                         )}
                       />
                     </div>
@@ -728,12 +720,12 @@ export const EventSection = React.memo(function EventSection({
               </motion.div>
             </div>
             <motion.div
-              initial={{ opacity: 1, y: 35 }}
+              initial={ES_VISIBLE_D}
               animate={
                 cardVisible(cfg.cards.dayWheel[tabKey].show)
-                  ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }
+                  ? ES_VISIBLE : ES_HIDDEN
               }
-              transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
+              transition={ES_SPRING}
               className="relative w-full h-[274px]"
             >
               <LiquidGlass
@@ -741,6 +733,7 @@ export const EventSection = React.memo(function EventSection({
                 padding="0"
                 mode="standard"
                 elasticity={0}
+                blurAmount={0}
                 style={{ position: "absolute", top: "50%", left: "50%", width: "100%", height: "100%" }}
                 className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none rounded-[24px]"
               >
@@ -752,7 +745,7 @@ export const EventSection = React.memo(function EventSection({
                       aria-label="Pengingat Kalender aktif"
                       className={cn(
                         "pointer-events-none scale-90",
-                        activeTab === 1 && "data-[state=checked]:bg-card data-[state=checked]:border-card"
+                        activeTab === 1 && "data-[state=checked]:bg-secondary data-[state=checked]:border-secondary"
                       )}
                     />
                   </div>
@@ -761,7 +754,7 @@ export const EventSection = React.memo(function EventSection({
                     {/* Fixed Active Selector Overlay background behind the text */}
                     <div
                       className={cn(
-                        "absolute inset-x-1 top-1/2 -translate-y-1/2 h-[36px] rounded-xl shadow-md pointer-events-none z-0 transition-all duration-300 ease-out",
+                        "absolute inset-x-1 top-1/2 -translate-y-1/2 h-[36px] rounded-xl pointer-events-none z-0 transition-all duration-300 ease-out",
                         accentBg,
                         showHighlight ? "opacity-100 scale-100" : "opacity-0 scale-95"
                       )}
@@ -813,25 +806,27 @@ export const EventSection = React.memo(function EventSection({
         </div>
         <motion.div
           ref={buttonRef}
-          initial={{ opacity: 0, y: 35 }}
-          animate={cardVisible(cfg.cards.button[tabKey].show) ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }}
-          transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
+          initial={ES_HIDDEN}
+          animate={cardVisible(cfg.cards.button[tabKey].show) ? ES_VISIBLE : ES_HIDDEN}
+          transition={ES_SPRING}
           className="w-full flex justify-center"
         >
           <div>
             <Button
               onClick={handleRememberMe}
+              size='lg'
               className={cn(
                 "relative",
                 isSubscribed
                   ? `${accentBg} opacity-80 cursor-default`
                   : `${accentBg} hover:opacity-95`
               )}
+
             >
               <motion.span
-                initial={{ opacity: 0, scale: 0, rotate: -45 }}
-                animate={cardVisible(cfg.cards.button[tabKey].show) ? { opacity: 1, scale: 1, rotate: 0 } : { opacity: 0, scale: 0, rotate: -45 }}
-                transition={{ type: "spring", stiffness: cfg.bell.stiffness, damping: cfg.bell.damping }}
+                initial={ES_BELL_HIDDEN}
+                animate={cardVisible(cfg.cards.button[tabKey].show) ? ES_BELL_VISIBLE : ES_BELL_HIDDEN}
+                transition={ES_BELL_SPRING}
                 className="inline-flex"
               >
                 <Bell className="h-4 w-4" />
@@ -854,9 +849,9 @@ export const EventSection = React.memo(function EventSection({
             return (
               <motion.span
                 key={`${key}-${tabKey}`}
-                initial={{ opacity: 0, y: 35 }}
-                animate={isVisible ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }}
-                transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
+                initial={ES_HIDDEN}
+                animate={isVisible ? ES_VISIBLE : ES_HIDDEN}
+                transition={ES_SPRING}
                 className={`text-6xl font-bold tracking-tighter leading-none inline-block mr-4 transition-colors duration-300 ${isRed ? "text-primary" : ""}`}
               >
                 {tabData.text}
@@ -874,9 +869,9 @@ export const EventSection = React.memo(function EventSection({
             return (
               <motion.span
                 key={`${key}-${tabKey}`}
-                initial={{ opacity: 0, y: 35 }}
-                animate={isVisible ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }}
-                transition={{ type: "spring", stiffness: cfg.spring.stiffness, damping: cfg.spring.damping }}
+                initial={ES_HIDDEN}
+                animate={isVisible ? ES_VISIBLE : ES_HIDDEN}
+                transition={ES_SPRING}
                 className={`text-6xl font-bold tracking-tighter leading-none inline-block mr-4 transition-colors duration-300 ${isRed ? "text-primary" : ""}`}
               >
                 {tabData.text}
@@ -894,7 +889,7 @@ export const EventSection = React.memo(function EventSection({
           />
           {/* Viewport-driven background overlay — opacity only, color from theme */}
           <motion.div
-            initial={{ opacity: 1 }}
+            initial={ES_OPACITY_1}
             animate={{ opacity: isSectionInView ? 0.55 : 1 }}
             transition={{ duration: parseBeatMs(cfg.overlay.duration, detectedBpm) / 1000, ease: "easeInOut" }}
             className="absolute inset-0 bg-card"

@@ -10,6 +10,20 @@ import { motion, useInView, AnimatePresence } from "motion/react";
 import animConfig from "@/data/animation-config.json";
 import { parseBeatMs, audioBeatsDiff, parseBarBeat } from "@/lib/beat-utils";
 
+// Module-level constants — stable references, tidak dibuat ulang tiap render
+const LS_SPRING      = { type: "spring" as const, stiffness: 80, damping: 20 };
+const LS_SPRING_D18  = { type: "spring" as const, stiffness: 80, damping: 20, delay: 0.18 };
+const LS_T0          = { duration: 0 } as const;
+const LS_T35         = { duration: 0.35, ease: "easeOut" } as const;
+const LS_T58         = { duration: 0.58, ease: "easeOut" } as const;
+const LS_VISIBLE     = { opacity: 1, y: 0 } as const;
+const LS_HIDDEN_Y16  = { opacity: 0, y: 16 } as const;
+const LS_HIDDEN_Y24  = { opacity: 0, y: 24 } as const;
+const LS_HIDDEN_Y15  = { opacity: 0, y: 15 } as const;
+const LS_HIDDEN_Y14  = { opacity: 0, y: 14 } as const;
+const LS_SCALE_1     = { scale: 1 } as const;
+const LS_SCALE_PULSE = { scale: [1, 1.15, 1] };
+
 interface LocationSectionProps {
   settings: any;
   invitation: any;
@@ -18,7 +32,6 @@ interface LocationSectionProps {
   onSectionComplete?: () => void;
   isPlaying?: boolean;
   isAutoScrolling?: boolean;
-  beatCount?: number;
   detectedBpm?: number;
   audioTimeRef?: RefObject<number>;
   /** Anchor time captured at scroll-start moment — eliminates scroll-animation delay. */
@@ -78,7 +91,6 @@ export const LocationSection = React.memo(function LocationSection({
   onSectionComplete,
   isPlaying = false,
   isAutoScrolling = false,
-  beatCount = 0,
   detectedBpm = 103.334,
   audioTimeRef,
   sectionSnapAudioTimeRef,
@@ -190,7 +202,7 @@ export const LocationSection = React.memo(function LocationSection({
   );
 
 
-  const springCfg = { type: "spring" as const, stiffness: 80, damping: 20 };
+  const springCfg = LS_SPRING; // alias, stiffness 80 damping 20
 
   const headerText = animationsDisabled ? "Location" : headerType.displayed;
   const btnText = animationsDisabled ? "Lihat di google maps" : btnType.displayed;
@@ -228,14 +240,14 @@ export const LocationSection = React.memo(function LocationSection({
           {/* Header */}
           <motion.div
             className="flex items-center gap-3 justify-left"
-            initial={{ opacity: animationsDisabled ? 1 : 0, y: animationsDisabled ? 0 : 16 }}
-            animate={cardVisible(cfg.elements.header.show) ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
-            transition={{ duration: animationsDisabled ? 0 : 0.58, ease: "easeOut" }}
+          initial={animationsDisabled ? LS_VISIBLE : LS_HIDDEN_Y16}
+            animate={cardVisible(cfg.elements.header.show) ? LS_VISIBLE : LS_HIDDEN_Y16}
+            transition={animationsDisabled ? LS_T0 : LS_T58}
           >
             <motion.span
-              animate={isPlaying ? { scale: [1, 1.15, 1] } : { scale: 1 }}
-              transition={{ duration: animationsDisabled ? 0 : 0.35, ease: "easeOut" }}
-              key={isPlaying ? beatCount : "static"}
+              animate={isPlaying ? LS_SCALE_PULSE : LS_SCALE_1}
+              transition={animationsDisabled ? LS_T0 : LS_T35}
+              key={isPlaying ? localBeat : "static"}
             >
               <MapPin className="h-5 w-5 text-white stroke-[2]" />
             </motion.span>
@@ -249,9 +261,9 @@ export const LocationSection = React.memo(function LocationSection({
 
           {/* Google Maps iframe — slides in at beat 1 */}
           <motion.div
-            initial={{ opacity: animationsDisabled ? 1 : 0, y: animationsDisabled ? 0 : 24 }}
-            animate={cardVisible(cfg.elements.map.show) ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
-            transition={animationsDisabled ? { duration: 0 } : springCfg}
+            initial={animationsDisabled ? LS_VISIBLE : LS_HIDDEN_Y24}
+            animate={cardVisible(cfg.elements.map.show) ? LS_VISIBLE : LS_HIDDEN_Y24}
+            transition={animationsDisabled ? LS_T0 : LS_SPRING}
             className="w-full"
           >
             <StableGoogleMap
@@ -262,9 +274,9 @@ export const LocationSection = React.memo(function LocationSection({
 
           {/* Button — follows map, slight stagger */}
           <motion.div
-            initial={{ opacity: animationsDisabled ? 1 : 0, y: animationsDisabled ? 0 : 15 }}
-            animate={cardVisible(cfg.elements.map.show) ? { opacity: 1, y: 0 } : { opacity: 0, y: 15 }}
-            transition={animationsDisabled ? { duration: 0 } : { ...springCfg, delay: 0.18 }}
+            initial={animationsDisabled ? LS_VISIBLE : LS_HIDDEN_Y15}
+            animate={cardVisible(cfg.elements.map.show) ? LS_VISIBLE : LS_HIDDEN_Y15}
+            transition={animationsDisabled ? LS_T0 : LS_SPRING_D18}
             className="flex justify-center"
           >
             <Button
@@ -284,7 +296,7 @@ export const LocationSection = React.memo(function LocationSection({
       </div>
 
       {/* ── 2. Quote block (bottom half) with background image ──────────── */}
-      <div className="relative flex-1 flex flex-col justify-center items-center py-6 px-6 w-full overflow-hidden z-10">
+      <div className="relative flex-1 flex flex-col items-center py-6 px-6 w-full overflow-hidden z-10">
         {/* Backdrop */}
         <div className="absolute inset-0 -z-10 select-none overflow-hidden">
           <Image
@@ -297,31 +309,17 @@ export const LocationSection = React.memo(function LocationSection({
           <div className="absolute inset-0 bg-card/65 z-0" />
         </div>
 
-        <div className="space-y-4 pb-2 w-full max-w-md z-10">
+        <div className="flex h-full w-full max-w-md z-10">
           {/* Quote — fades in at beat 3 */}
           <motion.p
-            initial={{ opacity: animationsDisabled ? 1 : 0, y: animationsDisabled ? 0 : 14 }}
-            animate={cardVisible(cfg.elements.quote.show) ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
-            transition={{ duration: animationsDisabled ? 0 : 0.58, ease: "easeOut" }}
-            className="text-white/95 font-serif italic text-xs sm:text-sm leading-relaxed px-4 min-h-[4.5rem] text-left"
+            initial={animationsDisabled ? LS_VISIBLE : LS_HIDDEN_Y14}
+            animate={cardVisible(cfg.elements.quote.show) ? LS_VISIBLE : LS_HIDDEN_Y14}
+            transition={animationsDisabled ? LS_T0 : LS_T58}
+            className="text-white/75 text-3xl font-bold text-left leading-none"
           >
             &ldquo;{quoteDisplayed}
             {!animationsDisabled && isSectionInView && !quoteType.done && <Cursor />}&rdquo;
           </motion.p>
-
-          {/* Couple divider — appears after quote done */}
-          <motion.div
-            initial={{ opacity: animationsDisabled ? 1 : 0, y: animationsDisabled ? 0 : 12 }}
-            animate={quoteDone ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
-            transition={{ duration: animationsDisabled ? 0 : 0.58, ease: "easeOut" }}
-            className="flex items-center justify-between gap-4 text-[10px] font-serif w-full max-w-xs mx-auto text-white/50"
-          >
-            <span className="flex-1 border-b border-dotted border-white/20 h-1" />
-            <span className="uppercase tracking-[0.2em] text-[9px] text-white/80 font-bold">
-              {settings.groom?.nickname || "Pria"} &amp; {settings.bride?.nickname || "Nita"}
-            </span>
-            <span className="flex-1 border-b border-dotted border-white/20 h-1" />
-          </motion.div>
         </div>
       </div>
     </section>

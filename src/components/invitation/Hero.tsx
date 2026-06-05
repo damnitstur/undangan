@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars, react-hooks/exhaustive-deps */
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { motion } from "motion/react";
 import Image from "next/image";
 import animConfig from "@/data/animation-config.json";
@@ -9,12 +9,23 @@ import staticText from "@/data/static-content.json";
 import { parseBeatMs, parseBarBeat } from "@/lib/beat-utils";
 import type { RefObject } from "react";
 
+// Module-level constants — stable references, tidak dibuat ulang tiap render
+const H_OVERLAY_INITIAL = { opacity: 1 } as const;
+const H_OVERLAY2_INITIAL_EN = { opacity: 0 } as const;
+const H_OVERLAY2_INITIAL_DIS = { opacity: 1 } as const;
+const H_FADE_INITIAL_EN = { opacity: 0 } as const;
+const H_FADE_INITIAL_DIS = { opacity: 1 } as const;
+const H_FADE_ANIMATE = { opacity: 1 } as const;
+const H_T58_EN  = { duration: 0.58, ease: "easeInOut" } as const;
+const H_T_DIS   = { duration: 0 } as const;
+const H_T116_EN = { duration: 1.16, ease: "easeInOut" } as const;
+const H_T174_EN = { duration: 1.74, ease: "easeInOut" } as const;
+
 interface HeroProps {
   settings: any;
   bgOverride?: string;
   onAllDone?: () => void;
   isPlaying?: boolean;
-  beatCount?: number;
   detectedBpm?: number;
   isAutoScrolling?: boolean;
   resetKey?: number;
@@ -71,7 +82,6 @@ export const Hero = React.memo(function Hero({
   settings,
   onAllDone,
   isPlaying = false,
-  beatCount = 0,
   detectedBpm = 103.334,
   isAutoScrolling = false,
   resetKey = 0,
@@ -104,14 +114,15 @@ export const Hero = React.memo(function Hero({
   const musicPaused = hasEverPlayedRef.current && !isPlaying;
 
   useEffect(() => {
-    if (isPlaying || hasEverPlayedRef.current) return;
+    // Always run a local interval as a re-render trigger so audioBeat (from audioTimeRef ref)
+    // is re-evaluated each beat, regardless of whether beatCount prop is provided.
     localBeatRef.current = 0;
     setLocalBeat(0);
     const totalFallbackBeats = BB(cfg.totalBars) + 6;
     const timer = setInterval(() => {
       localBeatRef.current += 1;
       setLocalBeat(localBeatRef.current);
-      if (localBeatRef.current >= totalFallbackBeats) clearInterval(timer);
+      if (!isPlaying && localBeatRef.current >= totalFallbackBeats) clearInterval(timer);
     }, SPB * 1000);
     return () => clearInterval(timer);
   }, [isPlaying]);
@@ -159,20 +170,29 @@ export const Hero = React.memo(function Hero({
 
   const topDone = animationsDisabled || name.done;
   const wordDurationSec = parseBeatMs(cfg.elements.words.transitionDuration, BPM) / 1000;
-  const wordReveal = (showBB: string | number) => {
+
+  // wordReveal via useMemo agar object referensi stabil antar render
+  // Hanya berubah saat audioBeat atau animationsDisabled berubah
+  const wordReveal = useMemo(() => {
     if (animationsDisabled) {
-      return {
+      const staticProps = {
         initial: { opacity: 1, y: 0 },
         animate: { opacity: 1, y: 0 },
-        transition: { duration: 0 }
+        transition: { duration: 0 },
       };
+      return (_showBB: string | number) => staticProps;
     }
-    return {
-      initial: { opacity: 0, y: 28 },
-      animate: audioBeat >= BB(showBB) ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 },
-      transition: { duration: wordDurationSec, ease: [0.22, 1, 0.36, 1] as const },
-    };
-  };
+    const hiddenState = { opacity: 0, y: 28 } as const;
+    const visibleState = { opacity: 1, y: 0 } as const;
+    const t = { duration: wordDurationSec, ease: [0.22, 1, 0.36, 1] as const };
+    return (showBB: string | number) => ({
+      initial: hiddenState,
+      animate: audioBeat >= BB(showBB) ? visibleState : hiddenState,
+      transition: t,
+    });
+  // audioBeat berubah per-beat (integer) — cukup granular untuk animasi
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [audioBeat, animationsDisabled, wordDurationSec]);
 
   const totalBeats = BB(cfg.totalBars);
 
@@ -187,7 +207,7 @@ export const Hero = React.memo(function Hero({
       onAllDoneCalledRef.current = true;
       onAllDone?.();
     }
-  }, [beatCount, localBeat, animationsDisabled]);
+  }, [localBeat, animationsDisabled]);
 
 
 
@@ -208,22 +228,22 @@ export const Hero = React.memo(function Hero({
         />
 
         <motion.div
-          initial={{ opacity: 1 }}
+          initial={H_OVERLAY_INITIAL}
           animate={{ opacity: topDone ? 0.6 : 1 }}
-          transition={{ duration: animationsDisabled ? 0 : 1.16, ease: "easeInOut" }}
+          transition={animationsDisabled ? H_T_DIS : H_T116_EN}
           className="absolute inset-0 z-0 bg-card"
         />
         <motion.div
-          initial={animationsDisabled ? { opacity: 0 } : { opacity: 1 }}
+          initial={animationsDisabled ? H_OVERLAY2_INITIAL_DIS : H_OVERLAY2_INITIAL_EN}
           animate={{ opacity: topDone ? 0 : 1 }}
-          transition={{ duration: animationsDisabled ? 0 : 1.74, ease: "easeInOut" }}
+          transition={animationsDisabled ? H_T_DIS : H_T174_EN}
           className="absolute inset-0 bg-card/88 z-10 pointer-events-none"
         />
       </div>
       <motion.div
-        initial={animationsDisabled ? { opacity: 1 } : { opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: animationsDisabled ? 0 : 0.58, ease: "easeInOut" }}
+        initial={animationsDisabled ? H_FADE_INITIAL_DIS : H_FADE_INITIAL_EN}
+        animate={H_FADE_ANIMATE}
+        transition={animationsDisabled ? H_T_DIS : H_T58_EN}
         className="w-full h-full flex flex-col items-center justify-between flex-1 relative z-20 pointer-events-none"
       >
         <motion.div
@@ -243,7 +263,7 @@ export const Hero = React.memo(function Hero({
         </motion.div>
         <div className="flex-1" />
         <div className="w-full text-left max-w-md space-y-0.5 mb-36 pointer-events-auto">
-          <h1 className="text-6xl font-bold tracking-tighter  leading-none overflow-hidden">
+          <h1 className="text-6xl font-bold tracking-tighter leading-none overflow-hidden">
             <motion.span
               {...wordReveal(cfg.elements.words.a.show)}
               className="inline-block mr-3"

@@ -8,6 +8,17 @@ import { motion, AnimatePresence, useInView } from "motion/react";
 import animConfig from "@/data/animation-config.json";
 import { parseBeatMs, audioBeatsDiff, parseBarBeat } from "@/lib/beat-utils";
 
+// Module-level constants — stable references, tidak dibuat ulang tiap render
+const MS_T0         = { duration: 0 } as const;
+const MS_T28        = { duration: 0.28, ease: "easeOut" } as const;
+const MS_T50        = { duration: 0.5, ease: "easeOut" } as const;
+const MS_T08_LIN    = { duration: 0.08, ease: "linear" } as const;
+const MS_VISIBLE    = { opacity: 1, y: 0 } as const;
+const MS_HIDDEN_Y18 = { opacity: 0, y: 18 } as const;
+const MS_HIDDEN_Y8  = { opacity: 0, y: 8 } as const;
+const MS_HIDDEN_YN10 = { opacity: 0, y: -10 } as const;
+const MS_WIDTH_0    = { width: "0%" } as const;
+
 // ── Transition variants — cycle per photo index ─────────────────────────────
 // Each entry: how the photo slides IN (initial) and OUT (exit)
 const PHOTO_VARIANTS: Array<{
@@ -204,7 +215,7 @@ export const MomentSection = React.memo(function MomentSection({
             initial={variant.initial}
             animate={variant.animate}
             exit={variant.exit}
-            transition={{ duration: cfg.photo.transition.duration as number, ease: [0.4, 0, 0.2, 1] }}
+            transition={{ duration: cfg.photo.transition.duration as number, ease: [0.4, 0, 0.2, 1] as const }}
           >
             {/* Ken Burns wrapper — scale + pan over photo duration */}
             <div
@@ -236,8 +247,8 @@ export const MomentSection = React.memo(function MomentSection({
           {activeLyric && (
             <motion.p
               key={activeLyric.text}
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
+              initial={MS_HIDDEN_Y18}
+              animate={MS_VISIBLE}
               exit={{ opacity: 0, y: -14 }}
               transition={{ duration: cfg.lyric.transition.duration as number, ease: "easeInOut" }}
               className="text-foreground/45 text-3xl font-light capitalize drop-shadow-lg"
@@ -251,9 +262,9 @@ export const MomentSection = React.memo(function MomentSection({
       {/* ── Header ───────────────────────────────────────────────────────────── */}
       <motion.div
         className="relative z-10 flex items-center gap-2.5"
-        initial={{ opacity: animationsDisabled ? 1 : 0, y: animationsDisabled ? 0 : -10 }}
-        animate={(animationsDisabled || isSectionInView) ? { opacity: 1, y: 0 } : { opacity: 0, y: -10 }}
-        transition={{ duration: animationsDisabled ? 0 : 0.5, ease: "easeOut" }}
+        initial={animationsDisabled ? MS_VISIBLE : MS_HIDDEN_YN10}
+        animate={(animationsDisabled || isSectionInView) ? MS_VISIBLE : MS_HIDDEN_YN10}
+        transition={animationsDisabled ? MS_T0 : MS_T50}
       >
         <Camera className="h-5 w-5 text-foreground/60 stroke-[2] shrink-0" />
         <h3 className="text-xl font-bold tracking-wide font-sans">
@@ -268,10 +279,10 @@ export const MomentSection = React.memo(function MomentSection({
         <AnimatePresence mode="wait">
           <motion.p
             key={photoIdx}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
+            initial={MS_HIDDEN_Y8}
+            animate={MS_VISIBLE}
             exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.28, ease: "easeOut" }}
+            transition={MS_T28}
             className="text-xs font-extrabold tracking-[0.25em] uppercase text-foreground/40 font-sans select-none"
           >
             {String(photoIdx + 1).padStart(2, "0")}&nbsp;/&nbsp;{String(photos.length).padStart(2, "0")}
@@ -291,9 +302,9 @@ export const MomentSection = React.memo(function MomentSection({
                 {isCurrent && (
                   <motion.div
                     className="absolute inset-y-0 left-0 bg-foreground rounded-full"
-                    initial={{ width: "0%" }}
+                    initial={MS_WIDTH_0}
                     animate={{ width: `${photoProgress * 100}%` }}
-                    transition={{ duration: 0.08, ease: "linear" }}
+                    transition={MS_T08_LIN}
                   />
                 )}
               </div>

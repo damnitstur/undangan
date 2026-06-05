@@ -2,11 +2,32 @@
 "use client";
 
 import React, { useState, useEffect, useRef, RefObject } from "react";
+import { Heart } from "lucide-react";
 import Image from "next/image";
 import { motion, useInView, AnimatePresence } from "motion/react";
 import { cn } from "@/lib/utils";
 import animConfig from "@/data/animation-config.json";
 import { parseBeatMs, audioBeatsDiff, parseBarBeat } from "@/lib/beat-utils";
+
+// Module-level constants — stable references, tidak dibuat ulang tiap render
+const BG_cfg = (animConfig.sections as any).brideGroom;
+const BG_SPRING      = { type: "spring" as const, stiffness: 70, damping: 18 };
+const BG_SPRING_SOFT = { type: "spring" as const, stiffness: 60, damping: 14 };
+const BG_T0          = { duration: 0 } as const;
+const BG_T05         = { duration: 0.05, ease: "easeInOut" } as const;
+const BG_T50         = { duration: 0.5, ease: "easeOut" } as const;
+const BG_T58         = { duration: 0.58 } as const;
+const BG_OPACITY_0   = { opacity: 0 } as const;
+const BG_OPACITY_1   = { opacity: 1 } as const;
+const BG_HIDDEN_Y18  = { opacity: 0, y: 18 } as const;
+const BG_HIDDEN_Y16  = { opacity: 0, y: 16 } as const;
+const BG_HIDDEN_Y36  = { opacity: 0, y: 36 } as const;
+const BG_VISIBLE     = { opacity: 1, y: 0 } as const;
+const BG_HIDDEN_L50  = { opacity: 0, x: -50 } as const;
+const BG_HIDDEN_R50  = { opacity: 0, x: 50 } as const;
+const BG_VISIBLE_X   = { opacity: 1, x: 0 } as const;
+const BG_VISIBLE_D16 = { opacity: 1, y: 16 } as const;
+const BG_VISIBLE_D36 = { opacity: 1, y: 36 } as const;
 
 interface BrideGroomSectionProps {
   settings: any;
@@ -155,7 +176,7 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
     charSpeed, 0, brideNameType.done,
   );
 
-  const springCfg = { type: "spring" as const, stiffness: 70, damping: 18 };
+  const springCfg = BG_SPRING; // alias untuk backward compat
 
   // Static text fallbacks when animations are disabled
   const groomName = settings.groom?.name || "Nama Mempelai Pria";
@@ -178,7 +199,7 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
     <section
       ref={sectionRef}
       id="mempelai"
-      className="h-full min-h-svh relative flex flex-col justify-between py-4 px-6 text-white overflow-hidden snap-start snap-always w-full"
+      className="h-full min-h-svh relative flex flex-col justify-between py-4 px-6 overflow-hidden snap-start snap-always w-full"
     >
       {/* Background */}
       <div className="absolute inset-0 -z-10 select-none overflow-hidden">
@@ -192,11 +213,11 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
           {activeLyric && (
             <motion.p
               key={activeLyric.text}
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -14 }}
-              transition={{ duration: 0.05, ease: "easeInOut" }}
-              className="text-3xl text-rose-500 leading-relax tracking-tight font-black italic"
+              initial={BG_HIDDEN_Y18}
+              animate={BG_VISIBLE}
+              exit={BG_OPACITY_0}
+              transition={BG_T05}
+              className="text-3xl text-primary leading-relax tracking-tight font-black italic"
             >
               {activeLyric.text}
             </motion.p>
@@ -208,47 +229,48 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
 
         {/* ── 1. Section header ──────────────────────────────────────────── */}
         <motion.div
-          className="flex items-center gap-2 mt-2"
-          initial={{ opacity: animationsDisabled ? 1 : 0, y: animationsDisabled ? 0 : 16 }}
-          animate={(animationsDisabled || isSectionInView) ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
-          transition={{ duration: animationsDisabled ? 0 : 0.5, ease: "easeOut" }}
+          className="flex items-center gap-2 mt-2 text-foreground"
+          initial={animationsDisabled ? BG_VISIBLE : BG_HIDDEN_Y16}
+          animate={(animationsDisabled || isSectionInView) ? BG_VISIBLE : BG_HIDDEN_Y16}
+          transition={animationsDisabled ? BG_T0 : BG_T50}
         >
-          <h3 className="text-lg font-bold text-white tracking-wide font-sans opacity-60 uppercase text-xs">
+          <Heart className="h-5 w-5 stroke-[2]" />
+          <h3 className="text-lg font-bold tracking-wide font-sans uppercase">
             Bride &amp; Groom
           </h3>
         </motion.div>
 
         {/* ── 2. Profile cards: groom from left, bride from right ────────── */}
-        <div className="grid grid-cols-2 gap-4 w-full">
+        <div className="grid grid-cols-2 w-full">
 
           {/* Groom — slides from LEFT */}
           <motion.div
             className="flex flex-col gap-2"
-            initial={{ opacity: animationsDisabled ? 1 : 0, x: animationsDisabled ? 0 : -50 }}
-            animate={vis(cfg.elements.groom.show) ? { opacity: 1, x: 0 } : { opacity: 0, x: -50 }}
-            transition={animationsDisabled ? { duration: 0 } : springCfg}
+            initial={animationsDisabled ? BG_VISIBLE_X : BG_HIDDEN_L50}
+            animate={vis(cfg.elements.groom.show) ? BG_VISIBLE_X : BG_HIDDEN_L50}
+            transition={animationsDisabled ? BG_T0 : BG_SPRING}
           >
             {/* Photo */}
-            <div className="relative w-full aspect-[0.75] overflow-hidden rounded-3xl border border-white/10 shadow-md">
+            <div className="relative w-full aspect-[0.75] rounded-l-3xl overflow-hidden">
               <Image
                 src={settings.groom?.photoUrl || "https://images.unsplash.com/photo-1519741497674-611481863552?w=500"}
                 alt="Groom"
                 fill
                 sizes="(max-width: 768px) 50vw, 33vw"
-                className="object-cover grayscale contrast-[1.1]"
+                className="object-cover"
               />
             </div>
             {/* Info */}
             <div className="space-y-0.5 text-left">
-              <h4 className="text-sm font-bold text-white leading-tight min-h-[1.25rem]">
+              <h4 className="text-lg font-bold leading-tight">
                 {groomNameDisplayed}
                 {!animationsDisabled && vis(cfg.elements.groom.show) && !groomNameType.done && <Cursor />}
               </h4>
-              <p className="text-[10px] text-white/50 font-mono uppercase tracking-wider">
+              <p className="text-xs font-mono uppercase tracking-wider">
                 {invitation?.mempelai?.groomParentLabel || "putra dari"}
               </p>
               {(settings.groom?.fatherName || settings.groom?.motherName) && (
-                <p className="text-[10px] text-primary font-mono leading-relaxed min-h-[1rem]">
+                <p className="text-xs text-primary font-mono leading-relaxed min-h-[1rem]">
                   {groomParentsDisplayed}
                   {!animationsDisabled && groomNameType.done && !groomParentsType.done && <Cursor />}
                 </p>
@@ -259,31 +281,31 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
           {/* Bride — slides from RIGHT */}
           <motion.div
             className="flex flex-col gap-2"
-            initial={{ opacity: animationsDisabled ? 1 : 0, x: animationsDisabled ? 0 : 50 }}
-            animate={vis(cfg.elements.bride.show) ? { opacity: 1, x: 0 } : { opacity: 0, x: 50 }}
-            transition={animationsDisabled ? { duration: 0 } : springCfg}
+            initial={animationsDisabled ? BG_VISIBLE_X : BG_HIDDEN_R50}
+            animate={vis(cfg.elements.bride.show) ? BG_VISIBLE_X : BG_HIDDEN_R50}
+            transition={animationsDisabled ? BG_T0 : BG_SPRING}
           >
             {/* Photo */}
-            <div className="relative w-full aspect-[0.75] overflow-hidden rounded-3xl border border-white/10 shadow-md">
+            <div className="relative w-full aspect-[0.75] rounded-r-3xl  overflow-hidden">
               <Image
                 src={settings.bride?.photoUrl || "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?w=500"}
                 alt="Bride"
                 fill
                 sizes="(max-width: 768px) 50vw, 33vw"
-                className="object-cover grayscale contrast-[1.1]"
+                className="object-cover"
               />
             </div>
             {/* Info */}
             <div className="space-y-0.5 text-left">
-              <h4 className="text-sm font-bold text-white leading-tight min-h-[1.25rem]">
+              <h4 className="text-lg font-bold leading-tight min-h-[1.25rem]">
                 {brideNameDisplayed}
                 {!animationsDisabled && vis(cfg.elements.bride.show) && !brideNameType.done && <Cursor />}
               </h4>
-              <p className="text-[10px] text-white/50 font-mono uppercase tracking-wider">
+              <p className="text-xs font-mono uppercase tracking-wider">
                 {invitation?.mempelai?.brideParentLabel || "putri dari"}
               </p>
               {(settings.bride?.fatherName || settings.bride?.motherName) && (
-                <p className="text-[10px] text-primary font-mono leading-relaxed min-h-[1rem]">
+                <p className="text-sm text-primary font-mono leading-relaxed min-h-[1rem]">
                   {brideParentsDisplayed}
                   {!animationsDisabled && brideNameType.done && !brideParentsType.done && <Cursor />}
                 </p>
@@ -294,16 +316,16 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
 
         {/* ── 3. Divider ─────────────────────────────────────────────────── */}
         <motion.div
-          className="flex items-center gap-4 w-full max-w-xs mx-auto"
-          initial={{ opacity: 0 }}
-          animate={vis(cfg.elements.divider.show) ? { opacity: 1 } : { opacity: 0 }}
-          transition={{ duration: 0.58 }}
+          className="flex items-center gap-4 w-full mx-auto"
+          initial={BG_OPACITY_0}
+          animate={vis(cfg.elements.divider.show) ? BG_OPACITY_1 : BG_OPACITY_0}
+          transition={BG_T58}
         >
-          <span className="flex-1 border-b border-dotted border-white/20" />
-          <span className="uppercase tracking-[0.2em] text-[9px] text-white/50 font-bold">
+          <span className="flex-1 border-b border-dotted" />
+          <span className="uppercase tracking-[0.2em] text-[9px] font-bold">
             {settings.groom?.nickname || "Pria"} &amp; {settings.bride?.nickname || "Nita"}
           </span>
-          <span className="flex-1 border-b border-dotted border-white/20" />
+          <span className="flex-1 border-b border-dotted" />
         </motion.div>
 
         {/* ── 4. "Two Hearts One Journey" — word-by-word reveal ──────────── */}
@@ -317,9 +339,9 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
                 return (
                   <motion.span
                     key={w.key}
-                    initial={{ opacity: animationsDisabled ? 1 : 0, y: animationsDisabled ? 0 : 36 }}
-                    animate={isVisible ? { opacity: 1, y: 0 } : { opacity: 0, y: 36 }}
-                    transition={animationsDisabled ? { duration: 0 } : { ...springCfg, stiffness: 60, damping: 14 }}
+                    initial={animationsDisabled ? BG_VISIBLE : BG_HIDDEN_Y36}
+                    animate={isVisible ? BG_VISIBLE : BG_HIDDEN_Y36}
+                    transition={animationsDisabled ? BG_T0 : BG_SPRING_SOFT}
                     className={cn(
                       "text-5xl sm:text-6xl font-bold tracking-tighter leading-none inline-block transition-colors duration-700",
                       hasColor
@@ -340,9 +362,9 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
                 return (
                   <motion.span
                     key={w.key}
-                    initial={{ opacity: animationsDisabled ? 1 : 0, y: animationsDisabled ? 0 : 36 }}
-                    animate={isVisible ? { opacity: 1, y: 0 } : { opacity: 0, y: 36 }}
-                    transition={animationsDisabled ? { duration: 0 } : { ...springCfg, stiffness: 60, damping: 14 }}
+                    initial={animationsDisabled ? BG_VISIBLE : BG_HIDDEN_Y36}
+                    animate={isVisible ? BG_VISIBLE : BG_HIDDEN_Y36}
+                    transition={animationsDisabled ? BG_T0 : BG_SPRING_SOFT}
                     className={cn(
                       "text-5xl sm:text-6xl font-bold tracking-tighter leading-none inline-block transition-colors duration-700",
                       hasColor

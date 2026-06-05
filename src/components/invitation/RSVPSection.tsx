@@ -13,6 +13,14 @@ import Image from "next/image";
 import animConfig from "@/data/animation-config.json";
 import { parseBeatMs, parseBarBeat } from "@/lib/beat-utils";
 
+// Module-level constants — stable references, tidak dibuat ulang tiap render
+const RS_T0          = { duration: 0 } as const;
+const RS_T50         = { duration: 0.5, ease: "easeOut" } as const;
+const RS_T50_D15     = { duration: 0.5, ease: "easeOut", delay: 0.15 } as const;
+const RS_VISIBLE     = { opacity: 1, y: 0 } as const;
+const RS_HIDDEN_Y16  = { opacity: 0, y: 16 } as const;
+const RS_HIDDEN_Y24  = { opacity: 0, y: 24 } as const;
+
 // Import shadcn UI components
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -41,7 +49,6 @@ interface RSVPSectionProps {
   onSectionComplete?: () => void;
   isPlaying?: boolean;
   isAutoScrolling?: boolean;
-  beatCount?: number;
   detectedBpm?: number;
   animationsDisabled?: boolean;
 }
@@ -81,7 +88,6 @@ export const RSVPSection = React.memo(function RSVPSection({
   onSectionComplete,
   isPlaying = false,
   isAutoScrolling = false,
-  beatCount = 0,
   detectedBpm = 103.334,
   animationsDisabled = false,
   bgOverride,
@@ -103,27 +109,22 @@ export const RSVPSection = React.memo(function RSVPSection({
   const headerText = animationsDisabled ? "RSVP" : headerType.displayed;
   const headerDone = animationsDisabled || headerType.done;
 
-  // Section-driven completion: call onSectionComplete when totalBars beats have elapsed.
-  // RSVPSection has no audioBeatsDiff clock, so uses beatCount + entry-beat tracking.
+  // Section-driven completion: setTimeout based on totalBars × beat duration.
   const TS = animConfig.audio.timeSignature[0] as number;
-  const rsvpEntryBeatRef = useRef<number | null>(null);
   const rsvpCompletedRef = useRef(false);
   useEffect(() => {
-    if (isInView) {
-      if (rsvpEntryBeatRef.current === null) rsvpEntryBeatRef.current = beatCount;
-    } else {
-      rsvpEntryBeatRef.current = null;
-      rsvpCompletedRef.current = false;
-    }
-  }, [isInView]);
-  useEffect(() => {
-    if (!isAutoScrolling || !isInView || rsvpCompletedRef.current || rsvpEntryBeatRef.current === null) return;
-    const totalBeats = parseBarBeat(cfg.totalBars, TS);
-    if (beatCount - rsvpEntryBeatRef.current >= totalBeats) {
-      rsvpCompletedRef.current = true;
-      onSectionComplete?.();
-    }
-  }, [beatCount, isAutoScrolling, isInView]);
+    if (!isInView) { rsvpCompletedRef.current = false; return; }
+    if (!isAutoScrolling) return;
+    const beatMs = 60000 / detectedBpm;
+    const totalMs = parseBarBeat(cfg.totalBars, TS) * beatMs;
+    const timer = setTimeout(() => {
+      if (!rsvpCompletedRef.current) {
+        rsvpCompletedRef.current = true;
+        onSectionComplete?.();
+      }
+    }, totalMs);
+    return () => clearTimeout(timer);
+  }, [isInView, isAutoScrolling, detectedBpm]);
 
   const giftsRef = useRef<HTMLElement>(null);
   const isGiftsInView = useInView(giftsRef, { once: false, amount: 0.15 });
@@ -146,7 +147,7 @@ export const RSVPSection = React.memo(function RSVPSection({
 
   useEffect(() => {
     if (isGiftsInView && giftsEntryBeatRef.current === null) {
-      giftsEntryBeatRef.current = beatCount;
+      giftsEntryBeatRef.current = 1; // mark as entered (non-null)
       setGiftsDwelling(true);
     }
     if (!isGiftsInView) {
@@ -157,15 +158,17 @@ export const RSVPSection = React.memo(function RSVPSection({
   }, [isGiftsInView]);
 
   useEffect(() => {
-    if (!isGiftsInView || giftsEntryBeatRef.current === null || !giftsDwelling) return;
-    if (beatCount - giftsEntryBeatRef.current >= 4) { // 4 beats ≈ 2.3s reading time
+    if (!isGiftsInView || !giftsDwelling) return;
+    const beatMs = 60000 / detectedBpm;
+    const timer = setTimeout(() => {
       setGiftsDwelling(false);
       if (isAutoScrolling && !giftsCompletedRef.current) {
         giftsCompletedRef.current = true;
         onSectionComplete?.();
       }
-    }
-  }, [beatCount, isGiftsInView, giftsDwelling, isAutoScrolling]);
+    }, 4 * beatMs); // 4 beats ≈ 2.1s reading time
+    return () => clearTimeout(timer);
+  }, [isGiftsInView, giftsDwelling, isAutoScrolling, detectedBpm]);
 
   useEffect(() => {
     onRegisterPause?.("gifts-section", giftsDwelling);
@@ -274,9 +277,9 @@ export const RSVPSection = React.memo(function RSVPSection({
           {/* Section title header */}
           <motion.div
             className="flex items-center gap-3 justify-start"
-            initial={{ opacity: animationsDisabled ? 1 : 0, y: animationsDisabled ? 0 : 16 }}
-            animate={(animationsDisabled || isInView) ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
-            transition={{ duration: animationsDisabled ? 0 : 0.5, ease: "easeOut" }}
+            initial={animationsDisabled ? RS_VISIBLE : RS_HIDDEN_Y16}
+            animate={(animationsDisabled || isInView) ? RS_VISIBLE : RS_HIDDEN_Y16}
+            transition={animationsDisabled ? RS_T0 : RS_T50}
           >
             <Mail className="h-6 w-6 text-foreground stroke-[2]" />
             <h3 className="text-2xl font-bold tracking-wide font-sans min-h-[2rem] flex items-center">
@@ -288,9 +291,9 @@ export const RSVPSection = React.memo(function RSVPSection({
           </motion.div>
 
           <motion.div
-            initial={{ opacity: animationsDisabled ? 1 : 0, y: animationsDisabled ? 0 : 24 }}
-            animate={(animationsDisabled || isInView) ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
-            transition={{ duration: animationsDisabled ? 0 : 0.5, ease: "easeOut", delay: animationsDisabled ? 0 : 0.15 }}
+            initial={animationsDisabled ? RS_VISIBLE : RS_HIDDEN_Y24}
+            animate={(animationsDisabled || isInView) ? RS_VISIBLE : RS_HIDDEN_Y24}
+            transition={animationsDisabled ? RS_T0 : RS_T50_D15}
           >
             {!isVerified ? (
               /* Tampilan jika tautan tidak valid / tidak terverifikasi (Locked Mode) */
@@ -516,7 +519,7 @@ export const RSVPSection = React.memo(function RSVPSection({
               animate={isGiftsInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
               transition={{ duration: 0.5, ease: "easeOut" }}
             >
-              <h4 className="text-xl font-bold tracking-wide font-sans">
+              <h4 className="text-xl font-bold tracking-wide font-sans text-left">
                 Amplop Digital
               </h4>
               <p className="text-xs text-foreground/70 leading-relaxed font-sans max-w-sm mx-auto">
@@ -532,9 +535,9 @@ export const RSVPSection = React.memo(function RSVPSection({
                   initial={{ opacity: 0, y: 24 }}
                   animate={isGiftsInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
                   transition={{ duration: 0.45, ease: "easeOut", delay: 0.1 + idx * 0.1 }}
-                  className="bg-foreground/10 backdrop-blur-sm rounded-3xl p-5 flex flex-col justify-between items-center text-center shadow-lg border border-border space-y-4 min-h-[190px]"
+                  className="bg-card rounded-3xl p-5 flex flex-col justify-between items-center text-center shadow-xs border border-border space-y-4 min-h-[190px]"
                 >
-                  <span className="text-[9px] uppercase font-extrabold tracking-widest px-3 py-1 bg-foreground/20 text-foreground rounded-full">
+                  <span className="text-[9px] uppercase font-extrabold tracking-widest px-3 py-1 leading-none bg-foreground/5 text-foreground rounded-full">
                     Bank
                   </span>
 
@@ -542,7 +545,7 @@ export const RSVPSection = React.memo(function RSVPSection({
                     <span className="font-bold text-sm block font-mono">
                       {item.bankName?.replace("Bank Central Asia (BCA)", "BCA") || "BCA"}
                     </span>
-                    <div className="bg-foreground/10 py-2 px-3.5 rounded-xl font-mono text-xs tracking-wider font-bold shadow-inner max-w-full truncate">
+                    <div className="bg-foreground/5 py-2 px-3.5 rounded font-mono text-xs tracking-wider font-bold shadow-inner max-w-full truncate">
                       {item.accountNumber}
                     </div>
                     <span className="text-[10px] text-foreground/70 font-bold block max-w-full truncate">
@@ -552,7 +555,7 @@ export const RSVPSection = React.memo(function RSVPSection({
 
                   <Button
                     onClick={() => handleCopyText(item.accountNumber, item.id)}
-                    className="w-full bg-primary hover:bg-primary/90 text-foreground text-[10px] font-bold py-2 px-4 rounded-full flex items-center justify-center gap-1 transition-all duration-300 cursor-pointer shadow-sm h-auto"
+                    className="w-full bg-primary"
                   >
                     {copiedId === item.id ? <Check className="h-3 w-3 stroke-[3]" /> : null}
                     <span>{copiedId === item.id ? "tersalin" : "salin"}</span>

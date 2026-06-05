@@ -1,7 +1,8 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, react-hooks/purity, react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
+/* eslint-disable @typescript-eslint/no-explicit-any, react-hooks/purity, react-hooks/set-state-in-effect, react-hooks/exhaustive-deps, @typescript-eslint/no-unused-vars, react-hooks/refs, react-hooks/immutability */
 "use client";
 
 import { useEffect, useState, useRef, useCallback, memo } from "react";
+import { Settings } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { trackVisit } from "@/lib/actions/analytics";
 import { AnimatePresence } from "motion/react";
@@ -15,6 +16,7 @@ import { Hero } from "./Hero";
 import { EventSection } from "./EventSection";
 import { BrideGroomSection } from "./BrideGroomSection";
 import { MomentSection } from "./MomentSection";
+import { StorySection } from "./StorySection";
 import { LocationSection } from "./LocationSection";
 import { RSVPSection } from "./RSVPSection";
 import { WishesSection } from "@/components/invitation/WishesSection";
@@ -25,6 +27,14 @@ import { BottomNav } from "./BottomNav";
 import { DebugMetronome } from "./DebugMetronome";
 import { toast } from "sonner";
 import { parseBarBeat } from "@/lib/beat-utils";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
 
 // Module-level memo wrappers — created once, stable component types.
 // Prevents these components from re-rendering on every InvitationClient
@@ -34,6 +44,48 @@ const MemoInvitationFooter = memo(InvitationFooter);
 const MemoAutoScrollControls = memo(AutoScrollControls);
 const MemoMusicButton = memo(MusicButton);
 const MemoBottomNav = memo(BottomNav);
+const MemoStorySection = memo(StorySection);
+const MemoSettingsDropdown = memo(SettingsDropdown);
+
+// ── SettingsDropdown ──────────────────────────────────────────────────────────
+function SettingsDropdown({
+  motionMode,
+  onToggleMotion,
+  isDark,
+  onToggleTheme,
+}: {
+  motionMode: MotionMode;
+  onToggleMotion: () => void;
+  isDark: boolean;
+  onToggleTheme: () => void;
+}) {
+  return (
+    <div className="fixed top-4 right-4 z-50">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label="Settings"
+          >
+            <Settings />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent side="bottom" align="start" className="min-w-[152px]">
+          <DropdownMenuItem onClick={onToggleMotion} className="gap-2.5 text-[11px] font-semibold cursor-pointer">
+            <span className={`w-2 h-2 rounded-full shrink-0 ${motionMode === "full" ? "bg-primary" : "bg-foreground/25"}`} />
+            {motionMode === "full" ? "Animation On" : "Animation Off"}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={onToggleTheme} className="gap-2.5 text-[11px] font-semibold cursor-pointer">
+            <span className="text-sm leading-none">{isDark ? "☀" : "☾"}</span>
+            {isDark ? "Light Mode" : "Dark Mode"}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+}
 
 export function InvitationClient({
   guest,
@@ -73,11 +125,35 @@ export function InvitationClient({
   const triggerReset = () => setSectionResetKey(k => k + 1);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
+  const skipInitialSnapRef = useRef(false);
+  const watchdogTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const setAutoScrollingState = useCallback((value: boolean) => {
+    isAutoScrollingRef.current = value;
+    autoScrollGateRef.current = value;
+    setIsAutoScrolling(value);
+  }, []);
+
+  const getSectionDwellBeats = (targetId: string) => {
+    const sectionKey = NAV_TARGET_TO_SECTION_KEY[targetId] ?? targetId;
+    return (
+      (animConfig.scroll as any).perSectionPauseBeats?.[sectionKey] ??
+      (animConfig.scroll as any).defaultPauseBeats ??
+      8
+    );
+  };
+
+  const clearWatchdog = () => {
+    if (watchdogTimerRef.current) {
+      clearTimeout(watchdogTimerRef.current);
+      watchdogTimerRef.current = null;
+    }
+  };
+
   const AUDIO_BPM = animConfig.audio.bpm;
   const AUDIO_BEAT_OFFSET = animConfig.audio.beatOffset;
 
   const {
-    beatCount,
     isPlaying,
     audioRef,
     freqRef,
@@ -89,6 +165,7 @@ export function InvitationClient({
     detectedBpmRef,
     beatFloatRef,
     audioTimeRef,
+    resetVirtualClock,
   } = useAudioBeatDetector({
     musicUrl: "/audio-proxy/2.mp3",
     loop: settings.music?.[0]?.loop ?? true,
@@ -97,12 +174,10 @@ export function InvitationClient({
   });
 
   const restartMusic = useCallback(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
     triggerReset();          // reset all section animations before audio seeks
-    audio.currentTime = 0;
+    resetVirtualClock(0);
     if (!isPlaying) initializeAndPlay();
-  }, [isPlaying]);
+  }, [isPlaying, resetVirtualClock]);
 
   // Baca motionMode dari localStorage saat mount
   useEffect(() => {
@@ -122,9 +197,10 @@ export function InvitationClient({
   }, []);
 
 
-  // Debug: timer per-section — berbasis audio.currentTime agar otomatis freeze saat audio pause
+  // Debug: timer anchor per-section
   const sectionEntryAudioTimeRef = useRef<number>(0);
-  const [sectionElapsed, setSectionElapsed] = useState(0);
+  // sectionElapsed dihapus dari state — tidak dipakai di render (hanya DebugMetronome)
+  // Gunakan sectionEntryAudioTimeRef langsung jika perlu debug manual.
 
   // Audio anchor — saved at the moment runSnapping() fires (BEFORE scroll animation).
   // Passed to sections so they use the "intended" audio position, not the actual
@@ -138,14 +214,11 @@ export function InvitationClient({
   // gives the current value without triggering an extra state update.
   const detectedBpm = detectedBpmRef.current > 0 ? detectedBpmRef.current : AUDIO_BPM;
 
-  // Active pause registry: seksi melapor sedang mengetik teks
-  const [activePauses, setActivePauses] = useState<Record<string, boolean>>({});
-  const isPaused = Object.values(activePauses).some(Boolean);
-
-  // useCallback memastikan referensi fungsi stabil antar render,
-  // sehingga child useEffect tidak re-trigger saat parent re-render
-  const handleRegisterPause = useCallback((id: string, paused: boolean) => {
-    setActivePauses((prev) => ({ ...prev, [id]: paused }));
+  // handleRegisterPause: sections melapor typewriter pause — sebelumnya disimpan di state
+  // (activePauses) yang menyebabkan InvitationClient re-render setiap section mengetik.
+  // Sekarang menjadi no-op stabil karena isPaused tidak dipakai di render.
+  const handleRegisterPause = useCallback((_id: string, _paused: boolean) => {
+    // Tidak ada state yang perlu diupdate — pause tracking dipindah ke dalam masing-masing section.
   }, []);
 
   // Map BottomNav HTML targetId → SECTION_ORDER key
@@ -163,100 +236,208 @@ export function InvitationClient({
   // Ref untuk restartAutoScroll — menghindari TDZ karena handleNavigate dideklarasikan lebih dulu
   const restartAutoScrollRef = useRef<() => void>(() => { });
 
-  // Navigation lock: suppress section completion callbacks during manual navigation.
-  // Prevents old in-view sections from firing onSectionComplete when audio jumps far ahead.
-  const isNavigatingRef = useRef(false);
-  const navLockTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Stable ref to isAutoScrolling — readable inside callbacks without stale closure
+  const isAutoScrollingRef = useRef(false);
 
-  // Nav handler: seek audio + snap anchor + scroll + reset anchors.
-  // If auto-scroll is active → keep it running from the new section.
+  // SYNCHRONOUS gate refs — updated immediately, before React async state flush.
+  // These block runSnapping/onSectionComplete the moment navigation starts,
+  // without waiting for the next render cycle.
+  const autoScrollGateRef = useRef(false);   // true = auto-scroll allowed to run
+  const isProgrammaticNavRef = useRef(false); // true = mid-navigation, block all snapping
+
+  // Refs are managed synchronously via setAutoScrollingState helper
+
+  // Timer to restart auto-scroll after a manual navigation settle period
+  const autoScrollRestartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Shared snapped-scroll executor — always reads live scrollTop.
+  // Called when a section fires onSectionComplete (auto-scroll is guaranteed active).
+  const runSnapping = () => {
+    clearWatchdog();
+
+    // Synchronous gate check — blocks calls that slip through before React re-renders
+    if (!autoScrollGateRef.current) return;
+    if (isProgrammaticNavRef.current) return;
+
+    // Capture audio time BEFORE scroll starts — animation anchor for next section
+    sectionSnapAudioTimeRef.current = audioTimeRef.current;
+
+    const container = wrapperRef.current;
+    if (!container) return;
+
+    const snapElements = Array.from(container.querySelectorAll('.snap-start')) as HTMLElement[];
+    if (snapElements.length === 0) return;
+
+    // Find which snap element is currently at scrollTop
+    const currentScrollTop = container.scrollTop;
+    let currentIndex = 0;
+    let minDiff = Infinity;
+    snapElements.forEach((el, index) => {
+      const diff = Math.abs(el.offsetTop - currentScrollTop);
+      if (diff < minDiff) {
+        minDiff = diff;
+        currentIndex = index;
+      }
+    });
+
+    const nextIndex = currentIndex + 1;
+    if (nextIndex < snapElements.length) {
+      const nextEl = snapElements[nextIndex];
+      container.scrollTo({ top: nextEl.offsetTop, behavior: "smooth" });
+      sectionEntryAudioTimeRef.current = audioTimeRef.current;
+    } else {
+      autoScrollGateRef.current = false;
+      setIsAutoScrolling(false);
+    }
+  };
+
+  const scheduleWatchdogFor = (targetId: string) => {
+    clearWatchdog();
+
+    const sectionKey = NAV_TARGET_TO_SECTION_KEY[targetId] ?? targetId;
+
+    const dwellBeats =
+      (animConfig.scroll as any).perSectionPauseBeats?.[sectionKey] ??
+      (animConfig.scroll as any).defaultPauseBeats ??
+      8;
+
+    const bpm = detectedBpm > 0 ? detectedBpm : (AUDIO_BPM > 0 ? AUDIO_BPM : 113.994);
+    const delayMs = dwellBeats * (60 / bpm) * 1000 + 1200;
+
+    watchdogTimerRef.current = setTimeout(() => {
+      if (!autoScrollGateRef.current) return;
+      if (isProgrammaticNavRef.current) return;
+
+      runSnapping();
+    }, delayMs);
+  };
+
+  const resumeAutoScrollAfterNavigation = (targetId: string) => {
+    clearWatchdog();
+
+    isProgrammaticNavRef.current = false;
+    autoScrollGateRef.current = true;
+    isAutoScrollingRef.current = true;
+
+    setIsAutoScrolling(true);
+
+    scheduleWatchdogFor(targetId);
+  };
+
+  // Nav handler: Stop-Navigate-Restart pattern.
+  // When auto-scroll is active: stop it, navigate cleanly, restart after 1500ms settle.
+  // When auto-scroll is off: navigate only, no restart.
   const handleNavigate = useCallback((targetId: string, seekTime = 0) => {
     // Navigasi ke heroIntro = sama seperti "Dari Awal"
-    // HeroIntro harus replay dari awal agar timing animasi tetap sinkron
     const sectionKey = NAV_TARGET_TO_SECTION_KEY[targetId] ?? targetId;
     if (sectionKey === "heroIntro") {
-      restartAutoScrollRef.current(); // via ref — restartAutoScroll belum tersedia saat ini
+      if (!animationsDisabled) restartAutoScrollRef.current();
+      else {
+        const container = wrapperRef.current;
+        const el = document.getElementById(targetId);
+        if (container && el) container.scrollTop = el.offsetTop;
+      }
       return;
     }
 
-    // 1. Seek audio to exact section start
-    const audio = audioRef.current;
-    if (audio) {
-      audio.currentTime = seekTime;
-      if (!isPlaying) initializeAndPlay();
+    // Static mode: just scroll, no audio/animation logic
+    if (animationsDisabled) {
+      const container = wrapperRef.current;
+      const el = document.getElementById(targetId);
+      if (container && el) container.scrollTop = el.offsetTop;
+      return;
     }
 
-    // 2. Capture anchor BEFORE scroll starts — mirrors runSnapping pattern.
-    //    Sections read sectionSnapAudioTimeRef when they first enter view.
-    //    By setting it here (before the smooth-scroll animation), beatsDiff
-    //    in each section correctly accounts for the ~300ms scroll duration —
-    //    so animations don't always reset to beat 0 on direct navigation.
-    const anchorTime = audioRef.current?.currentTime ?? seekTime;
-    sectionSnapAudioTimeRef.current = anchorTime;
-    sectionEntryAudioTimeRef.current = anchorTime;
-    setSectionElapsed(0);
-    triggerReset();
+    // 1. Read gate synchronously (before any async state changes)
+    const shouldRestart = autoScrollGateRef.current;
 
-    // 3. Lock section completions for the scroll animation duration.
-    //    Old in-view sections still see a huge beatsDiff (old anchor vs new audio time)
-    //    and would fire onSectionComplete → runSnapping → wrong section.
-    isNavigatingRef.current = true;
-    if (navLockTimerRef.current) clearTimeout(navLockTimerRef.current);
-    navLockTimerRef.current = setTimeout(() => {
-      isNavigatingRef.current = false;
-    }, 600); // smooth scroll ~300ms + buffer for isSectionInView to update
+    // 2. Cancel any pending restart from a previous navigation
+    if (autoScrollRestartTimerRef.current) clearTimeout(autoScrollRestartTimerRef.current);
 
-    // 4. Scroll to target element (async browser animation starts here)
+    // 3. Gate off synchronously — blocks runSnapping/handleSectionComplete immediately,
+    //    before React has a chance to re-render with the new isAutoScrolling state.
+    isProgrammaticNavRef.current = true;
+    setAutoScrollingState(false);
+
+    // 4. Scroll to target — snap classes removed to prevent browser interference,
+    //    then restored after the scrollTop write has committed.
     const container = wrapperRef.current;
     const el = document.getElementById(targetId);
     if (container && el) {
-      container.scrollTo({ top: el.offsetTop, behavior: "smooth" });
+      container.classList.remove("snap-y", "snap-mandatory", "scroll-smooth");
+      container.scrollTop = el.offsetTop;
+      requestAnimationFrame(() => {
+        container.classList.add("snap-y", "snap-mandatory", "scroll-smooth");
+      });
     }
 
-    if (isAutoScrolling) {
-      // 4a. Continue auto-scroll from the new section — sections will self-report completion
-      // isAutoScrolling intentionally left true
+    // 5. Seek audio to section start
+    resetVirtualClock(seekTime);
+    if (!isPlaying) initializeAndPlay();
+    const anchorTime = seekTime;
+    sectionSnapAudioTimeRef.current = anchorTime;
+    sectionEntryAudioTimeRef.current = anchorTime;
+    triggerReset();
+
+    // 6. Restart auto-scroll after 1500ms if it was active before.
+    if (shouldRestart) {
+      skipInitialSnapRef.current = true;
+      autoScrollRestartTimerRef.current = setTimeout(() => {
+        resumeAutoScrollAfterNavigation(targetId);
+      }, 1500);
+    } else {
+      // Not restarting: clear the programmatic nav flag after a short settle
+      setTimeout(() => {
+        isProgrammaticNavRef.current = false;
+      }, 500);
     }
-    // 4b. Not auto-scrolling: just navigate, don't restart auto-scroll
-  }, [isAutoScrolling, isPlaying, initializeAndPlay, triggerReset]);
+  }, [animationsDisabled, isPlaying, initializeAndPlay, triggerReset, resetVirtualClock]);
 
   // Audio seek handler: jump music to exact section start time (debug navigation)
   const handleSeekAudio = useCallback((time: number) => {
-    const audio = audioRef.current;
-    if (!audio) return;
     // Align snap anchor to the seekTime so sections use the correct beat origin
     sectionSnapAudioTimeRef.current = time;
-    audio.currentTime = time;
+    resetVirtualClock(time);
     if (!isPlaying) initializeAndPlay();
     triggerReset();
-  }, [isPlaying]);
+  }, [isPlaying, resetVirtualClock]);
+
+  // Stabil: process.env adalah compile-time constant, bukan baru tiap render
+  const devSeekAudio = process.env.NODE_ENV === "development" ? handleSeekAudio : undefined;
 
   const stopAutoScroll = useCallback(() => {
-    setIsAutoScrolling(false);
+    if (autoScrollRestartTimerRef.current) clearTimeout(autoScrollRestartTimerRef.current);
+    clearWatchdog();
+    // Gate off synchronously
+    isProgrammaticNavRef.current = false;
+    setAutoScrollingState(false);
     setAutoScrollStopped(true);
-  }, []);
+  }, [setAutoScrollingState]);
 
   const restartAutoScroll = useCallback(() => {
     const container = wrapperRef.current;
     if (!container) return;
 
-    // Scroll ke atas — heroIntro section
-    container.scrollTo({ top: 0, behavior: "smooth" });
+    // 1. Cancel any pending auto-restart from manual navigation
+    if (autoScrollRestartTimerRef.current) clearTimeout(autoScrollRestartTimerRef.current);
+    clearWatchdog();
 
-    // Reset semua state tracking
-    sectionSnapAudioTimeRef.current = 0;
-    sectionEntryAudioTimeRef.current = 0;
-    setSectionElapsed(0);
+    // 2. Hard-stop everything — sync gates first
+    isProgrammaticNavRef.current = false;
+    setAutoScrollingState(false);
     setAutoScrollStopped(false);
 
-    // Matikan auto-scroll — akan dihidupkan lagi oleh onAllDone
-    // setelah animasi HeroIntro selesai diputar ulang (persis seperti flow welcome screen)
-    setIsAutoScrolling(false);
+    // 3. Reset audio/animation anchors
+    sectionSnapAudioTimeRef.current = 0;
+    sectionEntryAudioTimeRef.current = 0;
 
-    // Restart musik dari awal — ini juga trigger triggerReset()
-    // sehingga HeroIntro memutar ulang animasinya
+    // 4. Instantly scroll to top
+    container.scrollTop = 0;
+
+    // 5. Restart musik — triggerReset() di dalam restartMusic akan membuat HeroIntro
+    //    memutar ulang animasinya. onAllDone akan set isAutoScrolling=true kembali.
     restartMusic();
-  }, [restartMusic]);
+  }, [restartMusic, setAutoScrollingState]);
   // Sync ref agar handleNavigate selalu memanggil versi terbaru
   restartAutoScrollRef.current = restartAutoScroll;
 
@@ -273,53 +454,21 @@ export function InvitationClient({
     }
   }, []);
 
-  // Shared snapped-scroll executor
-  const runSnapping = () => {
-    // Capture audio time BEFORE scroll starts — this becomes the animation anchor
-    // for the next section, bypassing the scroll animation delay.
-    sectionSnapAudioTimeRef.current = audioRef.current?.currentTime ?? 0;
+  // (runSnapping was moved above handleNavigate to prevent lexical scoping issues)
 
-    const container = wrapperRef.current;
-    if (!container) return;
-
-    const snapElements = Array.from(container.querySelectorAll('.snap-start')) as HTMLElement[];
-    if (snapElements.length === 0) return;
-
-    const currentScrollTop = container.scrollTop;
-
-    // Find which element is closest to the current scroll position
-    let currentIndex = 0;
-    let minDiff = Infinity;
-    snapElements.forEach((el, index) => {
-      const diff = Math.abs(el.offsetTop - currentScrollTop);
-      if (diff < minDiff) {
-        minDiff = diff;
-        currentIndex = index;
-      }
-    });
-
-    const nextIndex = currentIndex + 1;
-    if (nextIndex < snapElements.length) {
-      const nextEl = snapElements[nextIndex];
-      container.scrollTo({
-        top: nextEl.offsetTop,
-        behavior: "smooth"
-      });
-      sectionEntryAudioTimeRef.current = audioRef.current?.currentTime ?? 0;
-      setSectionElapsed(0);
-    } else {
-      setIsAutoScrolling(false);
-    }
-  };
-
-  // Instantly scroll to the first section (EventSection) when auto-scroll starts.
-  // EventSection then drives its own completion via onSectionComplete.
+  // When isAutoScrolling becomes true: kick off the first snap.
+  // - Normal start (Hero onAllDone): kick immediately → Hero → EventSection
+  // - Nav restart (timer): kick immediately → current section → next section
   useEffect(() => {
-    if (isAutoScrolling) {
-      sectionEntryAudioTimeRef.current = audioRef.current?.currentTime ?? 0;
-      setSectionElapsed(0);
-      runSnapping();
+    if (!isAutoScrolling) return;
+    sectionEntryAudioTimeRef.current = audioRef.current?.currentTime ?? 0;
+    
+    if (skipInitialSnapRef.current) {
+      skipInitialSnapRef.current = false;
+      return;
     }
+    
+    runSnapping();
   }, [isAutoScrolling]);
 
 
@@ -351,36 +500,48 @@ export function InvitationClient({
     };
   }, [shouldBlockScroll, isAutoScrolling]);
 
-  // Elapsed timer per-section: berbasis audio.currentTime — otomatis freeze saat audio pause
-  useEffect(() => {
-    if (!isAutoScrolling) {
-      setSectionElapsed(0);
-      return;
-    }
-    const interval = setInterval(() => {
-      const audio = audioRef.current;
-      if (audio) {
-        // Selisih audio.currentTime dari titik masuk section, dikonversi ke ms
-        const audioElapsed = audio.currentTime - sectionEntryAudioTimeRef.current;
-        setSectionElapsed(Math.max(0, Math.round(audioElapsed * 1000)));
-      }
-    }, 100);
-    return () => clearInterval(interval);
-  }, [isAutoScrolling]);
 
-  // Section-driven completion: each section calls onSectionComplete() when its totalBars is elapsed.
-  // invitation-client simply responds by advancing to the next snap section.
+  // Section-driven completion: each section calls onSectionComplete() when its totalBars elapsed.
+  // invitation-client responds by advancing to the next snap section.
   const handleSectionComplete = useCallback(() => {
-    // Ignore if auto-scroll not active, or if we're mid-navigation
-    // (old in-view sections fire spuriously when audio jumps to a new seek time)
-    if (!isAutoScrolling || isNavigatingRef.current) return;
+    // Synchronous gate — blocks spurious calls even before React re-renders
+    if (!autoScrollGateRef.current) return;
+    if (isProgrammaticNavRef.current) return;
     runSnapping();
-  }, [isAutoScrolling]);
+  }, []);
 
   const handleFooterInView = useCallback(() => {
-    setIsAutoScrolling(false);
+    setAutoScrollingState(false);
     setAutoScrollStopped(true); // natural completion = unlock manual scroll
-  }, []);
+  }, [setAutoScrollingState]);
+
+  // Stable callback untuk Hero — inline arrow dalam JSX akan bypass memo Hero
+  const handleHeroAllDone = useCallback(() => {
+    if (autoScrollStopped) return;
+    if (animationsDisabled) return;
+
+    isProgrammaticNavRef.current = false;
+    autoScrollGateRef.current = true;
+    isAutoScrollingRef.current = true;
+
+    setIsAutoScrolling(true);
+  }, [autoScrollStopped, animationsDisabled]);
+
+  // Stable callbacks untuk SettingsDropdown
+  const handleToggleMotion = useCallback(() => {
+    const next: MotionMode = motionMode === "full" ? "off" : "full";
+    setMotionMode(next);
+    localStorage.setItem("motion-mode", next);
+    if (next === "off") {
+      setAutoScrollingState(false);
+      setAutoScrollStopped(true);
+      audioRef.current?.pause();
+    }
+  }, [motionMode, setAutoScrollingState]);
+
+  const handleToggleTheme = useCallback(() => {
+    setTheme(isDark ? "light" : "dark");
+  }, [isDark]);
 
   const handleOpenInvitation = (mode: MotionMode) => {
     setMotionMode(mode);
@@ -412,14 +573,8 @@ export function InvitationClient({
           <Hero
             settings={settings}
             bgOverride={bg.hero}
-            onAllDone={() => {
-              // Jangan restart jika user sengaja Stop — biarkan mereka browse bebas
-              if (autoScrollStopped) return;
-              if (animationsDisabled) return; // mode off: tidak ada auto-scroll
-              setIsAutoScrolling(true); // triggers runSnapping() → scroll to EventSection
-            }}
+            onAllDone={handleHeroAllDone}
             isPlaying={isPlaying}
-            beatCount={beatCount}
             detectedBpm={detectedBpm}
             isAutoScrolling={isAutoScrolling}
             resetKey={sectionResetKey}
@@ -434,7 +589,6 @@ export function InvitationClient({
             bgOverride={bg.event}
             isPlaying={isPlaying}
             isAutoScrolling={isAutoScrolling}
-            beatCount={beatCount}
             detectedBpm={detectedBpm}
             onRegisterPause={handleRegisterPause}
             onSectionComplete={handleSectionComplete}
@@ -448,7 +602,6 @@ export function InvitationClient({
             bgOverride={bg.location}
             isPlaying={isPlaying}
             isAutoScrolling={isAutoScrolling}
-            beatCount={beatCount}
             detectedBpm={detectedBpm}
             onRegisterPause={handleRegisterPause}
             onSectionComplete={handleSectionComplete}
@@ -481,6 +634,17 @@ export function InvitationClient({
             sectionSnapAudioTimeRef={sectionSnapAudioTimeRef}
             animationsDisabled={animationsDisabled}
           />
+          <MemoStorySection
+            settings={settings}
+            invitation={invitation}
+            isPlaying={isPlaying}
+            isAutoScrolling={isAutoScrolling}
+            detectedBpm={detectedBpm}
+            onSectionComplete={handleSectionComplete}
+            audioTimeRef={audioTimeRef}
+            sectionSnapAudioTimeRef={sectionSnapAudioTimeRef}
+            animationsDisabled={animationsDisabled}
+          />
           <RSVPSection
             guest={guest}
             settings={settings}
@@ -491,7 +655,6 @@ export function InvitationClient({
             isVerified={isVerified}
             isPlaying={isPlaying}
             isAutoScrolling={isAutoScrolling}
-            beatCount={beatCount}
             detectedBpm={detectedBpm}
             onRegisterPause={handleRegisterPause}
             onSectionComplete={handleSectionComplete}
@@ -510,96 +673,31 @@ export function InvitationClient({
           />
           <MemoInvitationFooter onInView={handleFooterInView} />
 
-          {/* Auto-scroll controls: sembunyikan saat animationsDisabled */}
           {!animationsDisabled && (
             <MemoAutoScrollControls
               isAutoScrolling={isAutoScrolling}
               autoScrollStopped={autoScrollStopped}
-              setIsAutoScrolling={setIsAutoScrolling}
+              setIsAutoScrolling={setAutoScrollingState}
               stopAutoScroll={stopAutoScroll}
               restartAutoScroll={restartAutoScroll}
               showScrollBlocked={showScrollBlocked}
             />
           )}
 
-          <MemoMusicButton isPlaying={isPlaying} toggleMusic={toggleMusic} restartMusic={restartMusic} beatCount={beatCount} />
+          <MemoMusicButton isPlaying={isPlaying} toggleMusic={toggleMusic} restartMusic={restartMusic} />
           <MemoBottomNav
             onNavigate={handleNavigate}
             isAutoScrolling={isAutoScrolling}
-            onSeekAudio={process.env.NODE_ENV === "development" ? handleSeekAudio : undefined}
+            onSeekAudio={devSeekAudio}
           />
 
-          {/* Motion mode + Dark mode toggles — pojok kiri atas */}
-          <div className="fixed top-3 left-3 z-50 flex flex-col gap-1.5">
-            {/* Motion toggle */}
-            <button
-              onClick={() => {
-                const next: MotionMode = motionMode === "full" ? "off" : "full";
-                setMotionMode(next);
-                localStorage.setItem("motion-mode", next);
-                if (next === "off") {
-                  setIsAutoScrolling(false);
-                  setAutoScrollStopped(true);
-                  audioRef.current?.pause();
-                }
-              }}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[10px] font-semibold tracking-wider bg-background/60 backdrop-blur-sm border border-border/40 text-foreground/60 hover:text-foreground transition-colors cursor-pointer select-none"
-              aria-label="Toggle motion mode"
-            >
-              <span className={`w-1.5 h-1.5 rounded-full ${motionMode === "full" ? "bg-primary" : "bg-foreground/30"}`} />
-              {motionMode === "full" ? "ANIMASI" : "STATIS"}
-            </button>
-
-            {/* Dark mode toggle */}
-            <button
-              onClick={() => setTheme(isDark ? "light" : "dark")}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[10px] font-semibold tracking-wider bg-background/60 backdrop-blur-sm border border-border/40 text-foreground/60 hover:text-foreground transition-colors cursor-pointer select-none"
-              aria-label="Toggle dark mode"
-            >
-              <span>{isDark ? "☀" : "☾"}</span>
-              {isDark ? "TERANG" : "GELAP"}
-            </button>
-          </div>
-
-          {/* [DEBUG] Beat clock + auto-scroll diagnostics — hapus sebelum production */}
-          {/* {(() => {
-            const _bpm = animConfig.audio.bpm;
-            const _offset = (animConfig.audio as Record<string, unknown>).beatOffset as number ?? 0;
-            const _spb = 60 / _bpm;
-            const _bar = Math.floor(beatCount / 4) + 1;
-            const _beatInBar = (beatCount % 4) + 1;
-            const _nextBeatTime = _offset + (beatCount + 1) * _spb;
-            const _currentTime = audioRef.current?.currentTime ?? 0;
-            const _sectionKey = SECTION_ORDER[currentSectionIndex] ?? "";
-            const _need = (animConfig.scroll.perSectionPauseBeats as Record<string, number>)[_sectionKey]
-              ?? animConfig.scroll.defaultPauseBeats;
-            return (
-              <div style={{
-                position: "fixed", top: 8, left: 8, zIndex: 9999,
-                background: "rgba(0,0,0,0.88)", color: "#4ade80",
-                fontFamily: "monospace", fontSize: "11px",
-                padding: "8px 12px", borderRadius: "8px",
-                lineHeight: "1.7", pointerEvents: "none", minWidth: 190,
-              }}>
-                <div style={{ color: "#94a3b8", marginBottom: 2 }}>── CLOCK ──</div>
-                <div>BPM: <b>{_bpm} manual</b></div>
-                <div>beatOffset: <b>{_offset}s</b></div>
-                <div>beat: <b>{beatCount}</b></div>
-                <div>bar: <b>{_bar}</b> &nbsp; beatInBar: <b>{_beatInBar}/4</b></div>
-                <div>currentTime: <b>{_currentTime.toFixed(3)}s</b></div>
-                <div>nextBeat: <b>{_nextBeatTime.toFixed(3)}s</b></div>
-                <div style={{ borderTop: "1px solid #334155", margin: "4px 0" }} />
-                <div style={{ color: "#94a3b8", marginBottom: 2 }}>── AUTO-SCROLL ──</div>
-                <div>section: <b>{_sectionKey || "—"}</b></div>
-                <div style={{ color: isPaused ? "#f87171" : "#4ade80" }}>
-                  pause: <b>{String(isPaused)}</b>
-                </div>
-                <div>lastSnap: <b>{lastSnapBeat}</b></div>
-                <div>delta: <b>{beatCount - lastSnapBeat}</b></div>
-                <div>need: <b>{_need}</b></div>
-              </div>
-            );
-          })()} */}
+          {/* Settings gear dropdown — motion mode + dark mode */}
+          <MemoSettingsDropdown
+            motionMode={motionMode}
+            onToggleMotion={handleToggleMotion}
+            isDark={isDark}
+            onToggleTheme={handleToggleTheme}
+          />
         </div>
       )}
     </>

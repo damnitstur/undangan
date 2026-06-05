@@ -16,6 +16,7 @@ function AudioDetector({ musicUrl }: { musicUrl: string }) {
   } = useAudioBeatDetector({
     musicUrl,
     loop: true,
+    enableBeatCountState: true,
   });
 
   return (
@@ -37,7 +38,6 @@ function AudioDetector({ musicUrl }: { musicUrl: string }) {
       <MusicButton
         isPlaying={isPlaying}
         toggleMusic={toggleMusic}
-        beatCount={beatCount}
       />
     </>
   );
