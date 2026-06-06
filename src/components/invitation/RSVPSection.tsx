@@ -13,13 +13,23 @@ import Image from "next/image";
 import animConfig from "@/data/animation-config.json";
 import { parseBeatMs, parseBarBeat } from "@/lib/beat-utils";
 
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSeparator,
+  FieldSet,
+} from "@/components/ui/field"
+
 // Module-level constants — stable references, tidak dibuat ulang tiap render
-const RS_T0          = { duration: 0 } as const;
-const RS_T50         = { duration: 0.5, ease: "easeOut" } as const;
-const RS_T50_D15     = { duration: 0.5, ease: "easeOut", delay: 0.15 } as const;
-const RS_VISIBLE     = { opacity: 1, y: 0 } as const;
-const RS_HIDDEN_Y16  = { opacity: 0, y: 16 } as const;
-const RS_HIDDEN_Y24  = { opacity: 0, y: 24 } as const;
+const RS_T0 = { duration: 0 } as const;
+const RS_T50 = { duration: 0.5, ease: "easeOut" } as const;
+const RS_T50_D15 = { duration: 0.5, ease: "easeOut", delay: 0.15 } as const;
+const RS_VISIBLE = { opacity: 1, y: 0 } as const;
+const RS_HIDDEN_Y16 = { opacity: 0, y: 16 } as const;
+const RS_HIDDEN_Y24 = { opacity: 0, y: 24 } as const;
 
 // Import shadcn UI components
 import { Input } from "@/components/ui/input";
@@ -328,9 +338,9 @@ export const RSVPSection = React.memo(function RSVPSection({
               </div>
             ) : rsvp && !isEditing ? (
               /* Tampilan jika sudah mengisi (Success Card) */
-              <div className="bg-card rounded-3xl p-6 border space-y-6 text-left max-w-sm mx-auto shadow-lg animate-in fade-in duration-300">
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-500">
+              <div className="rounded-3xl bg-transfarent backdrop-blur-xs p-6 border space-y-6 text-left max-w-sm mx-auto shadow-xs animate-in fade-in duration-300">
+                <div className="flex items-center justify-center gap-3">
+                  <div className="h-8 w-8 rounded-full bg-blue-400 flex items-center justify-center text-white">
                     <Check className="h-5 w-5 stroke-[2.5]" />
                   </div>
                   <div>
@@ -343,8 +353,8 @@ export const RSVPSection = React.memo(function RSVPSection({
                   </div>
                 </div>
                 {/* Push Notification Opt-in for Guest */}
-                <div className="pt-4.5 border-t  space-y-2">
-                  <p className="text-[10px] text-foreground/50 font-sans text-center leading-relaxed">
+                <div className="pt-4.5 border-t space-y-2">
+                  <p className="text-xs text-muted-foreground font-sans text-center leading-relaxed">
                     Aktifkan notifikasi pengingat!
                   </p>
                   <PushNotificationRegister role="GUEST" guestId={guest?.id} className="w-full" />
@@ -360,96 +370,99 @@ export const RSVPSection = React.memo(function RSVPSection({
                 </Button>
               </div>
             ) : (
-              <form onSubmit={handleRSVPSubmit} className="space-y-6 text-left max-w-sm mx-auto">
+              <form onSubmit={handleRSVPSubmit} className="text-left bg-card max-w-sm mx-auto p-6 rounded-3xl border border-white/10 shadow-lg space-y-6">
+                <FieldSet>
+                  <FieldLegend className="text-xl font-bold tracking-wide font-sans mb-4">
+                    Konfirmasi RSVP &amp; Doa Restu
+                  </FieldLegend>
 
-                <h4 className="text-xl font-bold tracking-wide font-sans mb-6">
-                  Konfirmasi RSVP &amp; Doa Restu
-                </h4>
+                  <FieldGroup>
+                    {/* Nama Tamu Field */}
+                    <Field>
+                      <FieldLabel className="text-xs text-foreground/80 font-semibold uppercase tracking-wider font-sans block ml-2">
+                        Nama tamu
+                      </FieldLabel>
+                      <Input
+                        type="text"
+                        value={guest?.name || ""}
+                        disabled
+                        className="w-full bg-foreground/5 border-border text-foreground placeholder:text-muted-foreground"
+                      />
+                    </Field>
 
-                {/* Nama Tamu Field */}
-                <div className="space-y-1.5">
-                  <Label className="text-xs text-foreground/80 font-semibold uppercase tracking-wider font-sans block ml-2">
-                    Nama tamu
-                  </Label>
-                  <Input
-                    type="text"
-                    value={guest?.name || ""}
-                    disabled
-                    className="w-full bg-foreground/5 border-border text-foreground placeholder:text-muted-foreground"
-                  />
-                </div>
+                    {/* Konfirmasi Kehadiran Field */}
+                    <Field>
+                      <FieldLabel className="text-xs text-foreground/80 font-semibold uppercase tracking-wider font-sans block ml-2">
+                        konfirmasi kehadiran
+                      </FieldLabel>
+                      <div className="grid grid-cols-2 gap-4">
+                        <Button
+                          type="button"
+                          onClick={() => setRsvpStatus("HADIR")}
+                          className={cn(
+                            "rounded-full text-sm font-medium border transition-all duration-300 cursor-pointer",
+                            rsvpStatus === "HADIR"
+                              ? "bg-primary hover:bg-primary/90 text-primary-foreground border-primary"
+                              : "bg-foreground/10 text-foreground hover:bg-foreground/20 border-border"
+                          )}
+                        >
+                          Saya hadir
+                        </Button>
+                        <Button
+                          type="button"
+                          onClick={() => setRsvpStatus("TIDAK_HADIR")}
+                          className={cn(
+                            "rounded-full text-sm font-medium border transition-all duration-300 cursor-pointer",
+                            rsvpStatus === "TIDAK_HADIR"
+                              ? "bg-primary hover:bg-primary/90 text-primary-foreground border-primary"
+                              : "bg-muted text-muted-foreground hover:bg-foreground/20 border-border"
+                          )}
+                        >
+                          Berhalangan
+                        </Button>
+                      </div>
+                    </Field>
 
-                {/* Konfirmasi Kehadiran Field */}
-                <div className="space-y-1.5">
-                  <Label className="text-xs text-foreground/80 font-semibold uppercase tracking-wider font-sans block ml-2">
-                    konfirmasi kehadiran
-                  </Label>
-                  <div className="grid grid-cols-2 gap-4">
-                    <Button
-                      type="button"
-                      onClick={() => setRsvpStatus("HADIR")}
-                      className={cn(
-                        "rounded-full text-sm font-bold border transition-all duration-300 cursor-pointer shadow-sm",
-                        rsvpStatus === "HADIR"
-                          ? "bg-primary hover:bg-primary/90 text-foreground border-primary"
-                          : "bg-foreground/10 text-foreground hover:bg-foreground/20 border-border"
-                      )}
-                    >
-                      Saya hadir
-                    </Button>
-                    <Button
-                      type="button"
-                      onClick={() => setRsvpStatus("TIDAK_HADIR")}
-                      className={cn(
-                        "rounded-full text-sm font-bold border transition-all duration-300 cursor-pointer shadow-sm",
-                        rsvpStatus === "TIDAK_HADIR"
-                          ? "bg-primary hover:bg-primary/90 text-foreground border-primary"
-                          : "bg-foreground/10 text-foreground hover:bg-foreground/20 border-border"
-                      )}
-                    >
-                      Berhalangan
-                    </Button>
-                  </div>
-                </div>
+                    {/* Jumlah Pax Field (Only shown if attending) */}
+                    {rsvpStatus === "HADIR" && (
+                      <Field>
+                        <FieldLabel className="text-xs text-foreground/80 font-semibold uppercase tracking-wider font-sans block ml-2">
+                          Jumlah pax / Jumlah tamu
+                        </FieldLabel>
+                        <Select
+                          value={rsvpCount.toString()}
+                          onValueChange={(value) => setRsvpCount(parseInt(value))}
+                        >
+                          <SelectTrigger className="w-full bg-foreground/5 border-border text-foreground">
+                            <SelectValue placeholder="Pilih jumlah pax" />
+                          </SelectTrigger>
+                          <SelectContent className="bg-card text-foreground border">
+                            <SelectGroup>
+                              <SelectLabel>jumlah tamu</SelectLabel>
+                              <SelectItem value="1">1 orang</SelectItem>
+                              <SelectItem value="2">2 orang</SelectItem>
+                              <SelectItem value="3">3 orang</SelectItem>
+                              <SelectItem value="4">4 orang</SelectItem>
+                            </SelectGroup>
+                          </SelectContent>
+                        </Select>
+                      </Field>
+                    )}
 
-                {/* Jumlah Pax Field (Only shown if attending) */}
-                {rsvpStatus === "HADIR" && (
-                  <div className="space-y-1.5">
-                    <Label className="text-xs text-foreground/80 font-semibold uppercase tracking-wider font-sans block ml-2">
-                      Jumlah pax / Jumlah tamu
-                    </Label>
-                    <Select
-                      value={rsvpCount.toString()}
-                      onValueChange={(value) => setRsvpCount(parseInt(value))}
-                    >
-                      <SelectTrigger className="w-full bg-foreground/5 border-border text-foreground">
-                        <SelectValue placeholder="Pilih jumlah pax" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-card text-foreground border">
-                        <SelectGroup>
-                          <SelectLabel>jumlah tamu</SelectLabel>
-                          <SelectItem value="1">1 orang</SelectItem>
-                          <SelectItem value="2">2 orang</SelectItem>
-                          <SelectItem value="3">3 orang</SelectItem>
-                          <SelectItem value="4">4 orang</SelectItem>
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
-
-                {/* Doa Restu Field */}
-                <div className="space-y-1.5">
-                  <Label className="text-xs text-foreground/80 font-semibold uppercase tracking-wider font-sans block ml-2">
-                    Doa Restu
-                  </Label>
-                  <Textarea
-                    value={rsvpNotes}
-                    onChange={(e) => setRsvpNotes(e.target.value)}
-                    placeholder="Tulis ucapan selamat & doa restu Anda..."
-                    className="w-full bg-foreground/5 border-border text-foreground placeholder:text-muted-foreground"
-                  />
-                </div>
+                    {/* Doa Restu Field */}
+                    <Field>
+                      <FieldLabel className="text-xs text-foreground/80 font-semibold uppercase tracking-wider font-sans block ml-2">
+                        Doa Restu
+                      </FieldLabel>
+                      <Textarea
+                        value={rsvpNotes}
+                        onChange={(e) => setRsvpNotes(e.target.value)}
+                        placeholder="Tulis ucapan selamat & doa restu Anda..."
+                        className="w-full bg-foreground/5 border-border text-foreground placeholder:text-muted-foreground"
+                      />
+                    </Field>
+                  </FieldGroup>
+                </FieldSet>
 
                 {/* Submit & Batal Buttons */}
                 <div className="space-y-3 pt-2">
@@ -467,7 +480,7 @@ export const RSVPSection = React.memo(function RSVPSection({
                     ) : (
                       <span className="flex items-center gap-1.5">
                         <Send className="h-5 w-4" />
-                        <span>Kirim RSV</span>
+                        <span>Kirim RSVP</span>
                       </span>
                     )}
                   </Button>
@@ -488,7 +501,6 @@ export const RSVPSection = React.memo(function RSVPSection({
                     </Button>
                   )}
                 </div>
-
               </form>
             )}
           </motion.div>

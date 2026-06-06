@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { SquarePlay, Heart } from "lucide-react";
+import { SquarePlay, Heart, Sun, Moon } from "lucide-react";
 import { motion } from "motion/react";
 import type { MotionMode } from "@/types/motion";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,8 @@ interface WelcomeScreenProps {
   invitation: any;
   onOpen: (mode: MotionMode) => void;
   loadProgress: number;
+  isDark?: boolean;
+  onToggleTheme?: () => void;
 }
 
 // Module-level constants — stable references, tidak dibuat ulang tiap render
@@ -39,7 +41,15 @@ const WS_DIV3_I = { opacity: 0, y: 16 } as const;
 const WS_DIV3_A = { opacity: 1, y: 0 } as const;
 const WS_DIV3_T = { duration: 0.55, ease: [0.22, 1, 0.36, 1] } as const;
 
-export function WelcomeScreen({ guest, settings, onOpen, loadProgress }: WelcomeScreenProps) {
+export function WelcomeScreen({
+  guest,
+  settings,
+  invitation,
+  onOpen,
+  loadProgress,
+  isDark = false,
+  onToggleTheme = () => { },
+}: WelcomeScreenProps) {
   const [latency, setLatency] = useState<number | null>(null);
 
   useEffect(() => {
@@ -65,56 +75,72 @@ export function WelcomeScreen({ guest, settings, onOpen, loadProgress }: Welcome
       initial={WS_DIV1_I}
       exit={WS_DIV1_E}
       transition={WS_DIV1_T}
-      className="fixed inset-0 z-50 bg-card max-w-md grid grid-cols-[2rem_1px_1fr_1px_2rem] grid-rows-[0.1fr_0.5fr_0.5fr_0.5fr_1fr] text-left select-none touch-none relative overflow-hidden"
+      className="fixed inset-0 z-50 max-w-md grid justify-between grid-cols-[2rem_1px_minmax(var(--container-2xs),_1fr)_1px_2rem] grid-rows-[0.1fr_0.5fr_1fr_1fr_1fr_0.1fr] text-left select-none touch-none relative overflow-hidden"
     >
       <div className='col-[2/2] h-full row-[1/6] border-l w-full z-10 pointer-events-none' />
       <div className='col-[4/4] h-full row-[1/6] border-r w-full z-10 pointer-events-none' />
+      <div className="flex items-center justify-between py-2 pl-[2.625rem] pr-[2.625rem] mx-[-2rem] row-[1/1] border-b col-[3/3] z-50">
+        {/* Dark Mode Switcher */}
+        <Button
+          onClick={onToggleTheme}
+          variant="ghost"
+          size="icon"
+          className="w-8 h-8 rounded-full border border-border text-foreground hover:bg-foreground/5 cursor-pointer relative z-50 pointer-events-auto"
+          aria-label="Toggle dark mode"
+        >
+          {isDark ? (
+            <Sun className="h-4 w-4 fill-foreground" />
+          ) : (
+            <Moon className="h-4 w-4 text-foreground fill-foreground" />
+          )}
+        </Button>
 
-      <div className="flex items-center justify-end py-2 pr-[2.625rem] gap-4 mx-[-2rem] row-[1/1] pointer-events-none border-b col-[3/3]">
-        {latency !== null ? (
-          <>
-            <span className="text-[10px] text-foreground/50 font-semibold tracking-wider uppercase">
-              {latency < 100
-                ? "Excellent Connection"
-                : latency < 300
-                  ? "Stable Connection"
-                  : "Slow Connection"}
+        {/* Connection status */}
+        <div className="flex items-center gap-4">
+          {latency !== null ? (
+            <>
+              <span className="text-[10px] text-foreground/50 font-semibold tracking-wider uppercase">
+                {latency < 100
+                  ? "Excellent Connection"
+                  : latency < 300
+                    ? "Stable Connection"
+                    : "Slow Connection"}
+              </span>
+              <div className="flex items-center gap-1.5 text-[10px] text-foreground/60 font-mono font-bold bg-foreground/5 px-2.5 py-1 rounded-full border border-border">
+                <span className={`w-1.5 h-1.5 rounded-full ${latency < 100
+                  ? "bg-green-400"
+                  : latency < 300
+                    ? "bg-yellow-400"
+                    : "bg-red-400"
+                  }`} />
+                <span>{latency} ms</span>
+              </div>
+            </>
+          ) : (
+            <span className="text-[10px] text-foreground/30 font-semibold tracking-wider uppercase animate-pulse">
+              Checking connection...
             </span>
-            <div className="flex items-center gap-1.5 text-[10px] text-foreground/60 font-mono font-bold bg-foreground/5 px-2.5 py-1 rounded-full border border-border">
-              <span className={`w-1.5 h-1.5 rounded-full ${latency < 100
-                ? "bg-green-400"
-                : latency < 300
-                  ? "bg-yellow-400"
-                  : "bg-red-400"
-                }`} />
-              <span>{latency} ms</span>
-            </div>
-          </>
-        ) : (
-          <span className="text-[10px] text-foreground/30 font-semibold tracking-wider uppercase animate-pulse">
-            Checking connection...
-          </span>
-        )}
+          )}
+        </div>
       </div>
-
-      <div className="flex-1 flex pt-24 flex-col justify-center max-w-sm space-y-6 col-[3/3]">
+      <div className="flex-1 flex relative pt-24 flex-col justify-center max-w-sm space-y-6 col-[3/3]">
         <div className="space-y-2.5">
           <motion.span
             initial={WS_SPAN_I}
             animate={WS_SPAN_A}
             transition={WS_SPAN_T}
-            className="text-2xl mx-[-2rem] pl-[2.625rem] sm:text-3xl border-b font-sans tracking-tight block leading-tight text-muted-foreground"
+            className="text-xl mx-[-2rem] pl-[2.625rem] sm:text-3xl border-b font-sans tracking-tight block leading-tight text-muted-foreground"
           >
-            Welcome, <span className="text-primary font-bold">{guest?.name || "Tur"}</span>
+            <span className='text-sm'>Welcome,</span><br /><span className="text-primary font-medium">{guest?.name || "Tur"}</span>
           </motion.span>
 
           <motion.h1
             initial={WS_H1_I}
             animate={WS_H1_A}
             transition={WS_H1_T}
-            className="text-3xl border-b mx-[-2rem] pl-[2.625rem] font-sans font-extrabold tracking-tight leading-none text-muted-foreground"
+            className="text-2xl border-b mx-[-2rem] pl-[2.625rem] font-sans font-extrabold tracking-tight leading-none text-muted-foreground"
           >
-            A special day, thoughtfully shared.
+            A special day,<br />thoughtfully shared.
           </motion.h1>
         </div>
 
@@ -135,8 +161,7 @@ export function WelcomeScreen({ guest, settings, onOpen, loadProgress }: Welcome
           </motion.div>
         )}
       </div>
-
-      <div className="flex flex-col gap-6 pt-10 pb-4 border-b mx-[-2rem] px-12 col-[3/3]">
+      <div className="flex flex-col gap-6 pt-10 pb-4 px-12 col-[3/3] mx-[-2rem] pr-[2.625rem]">
         <motion.div
           initial={WS_DIV2_I}
           animate={WS_DIV2_A}
@@ -153,7 +178,7 @@ export function WelcomeScreen({ guest, settings, onOpen, loadProgress }: Welcome
               initial={WS_PROGRESS_I}
               animate={{ width: `${loadProgress}%` }}
               transition={WS_PROGRESS_T}
-              className="h-full bg-primary"
+              className="h-full bg-green-500"
             />
           </div>
         </motion.div>
@@ -191,6 +216,14 @@ export function WelcomeScreen({ guest, settings, onOpen, loadProgress }: Welcome
             <span>Animation Off</span>
           </Button>
         </motion.div>
+      </div>
+      <div className='border-t mx-[-2rem] pr-[2.625rem]' />
+      <div className='col-[1/1] relative h-full row-[1/6] w-full pointer-events-none'>
+        <div className='tur w-full h-full absolute inset-0 -z-10'></div>
+      </div>
+      <div className='border-t w-full' />
+      <div className='col-[5/5] relative h-full row-[1/6] w-full pointer-events-none'>
+        <div className='tur w-full h-full absolute inset-0 -z-10'></div>
       </div>
     </motion.div>
   );

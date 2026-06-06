@@ -12,15 +12,15 @@ import {
 import animConfig from "@/data/animation-config.json";
 
 // Module-level constants — stable references, tidak dibuat ulang tiap render
-const MB_RING1_I  = { scale: 1, opacity: 0.5 } as const;
-const MB_RING2_I  = { scale: 1, opacity: 0.35 } as const;
-const MB_RING_A1  = { scale: 1.8, opacity: 0 } as const;
-const MB_RING_A2  = { scale: 2.5, opacity: 0 } as const;
+const MB_RING1_I = { scale: 1, opacity: 0.5 } as const;
+const MB_RING2_I = { scale: 1, opacity: 0.35 } as const;
+const MB_RING_A1 = { scale: 1.8, opacity: 0 } as const;
+const MB_RING_A2 = { scale: 2.5, opacity: 0 } as const;
 const MB_RING_EXIT = { opacity: 0 } as const;
-const MB_T55      = { duration: 0.55, ease: "easeOut" } as const;
-const MB_T55D1    = { duration: 0.55, ease: "easeOut", delay: 0.1 } as const;
-const MB_SCALE_A  = { scale: [1, 1.18, 1] };
-const MB_T30      = { duration: 0.3, ease: "easeOut" } as const;
+const MB_T55 = { duration: 0.55, ease: "easeOut" } as const;
+const MB_T55D1 = { duration: 0.55, ease: "easeOut", delay: 0.1 } as const;
+const MB_SCALE_A = { scale: [1, 1.18, 1] };
+const MB_T30 = { duration: 0.3, ease: "easeOut" } as const;
 
 interface MusicButtonProps {
   isPlaying: boolean;
@@ -60,7 +60,7 @@ const TriggerButton = React.forwardRef<
               exit={MB_RING_EXIT}
               transition={MB_T55}
               className="absolute inset-0 rounded-full bg-primary/20 pointer-events-none -z-10"
-              style={{ width: "48px", height: "48px" }}
+              style={{ width: "32px", height: "32px" }}
             />
             <motion.div
               key={`ring2-${tick}`}
@@ -69,7 +69,7 @@ const TriggerButton = React.forwardRef<
               exit={MB_RING_EXIT}
               transition={MB_T55D1}
               className="absolute inset-0 rounded-full bg-primary/10 pointer-events-none -z-10"
-              style={{ width: "48px", height: "48px" }}
+              style={{ width: "32px", height: "32px" }}
             />
           </>
         )}
@@ -77,9 +77,8 @@ const TriggerButton = React.forwardRef<
 
       <Button
         aria-label="Music controls"
-        variant="secondary"
         size="icon"
-        className="h-12 w-12 rounded-full shadow-lg bg-primary-foreground/90 hover:bg-primary-foreground text-primary border border-primary/25 hover:scale-105 active:scale-95 transition-all duration-300 relative"
+        className="rounded-full shadow-lg hover:scale-105 active:scale-95 transition-all duration-300 relative"
       >
         {isPlaying ? (
           <motion.span
@@ -103,7 +102,7 @@ TriggerButton.displayName = "TriggerButton";
 export function MusicButton({
   isPlaying,
   toggleMusic,
-  restartMusic = () => {},
+  restartMusic = () => { },
 }: MusicButtonProps) {
   return (
     <div className="fixed bottom-24 right-6 sm:bottom-6 sm:right-6 z-40 flex flex-col items-end gap-2">
@@ -116,7 +115,7 @@ export function MusicButton({
           side="top"
           align="end"
           sideOffset={10}
-          className="w-auto bg-background/95 backdrop-blur-sm border border-border rounded-2xl shadow-xl p-1.5 min-w-[150px]"
+          className="w-auto bg-transparent backdrop-blur-sm border border-border rounded-2xl shadow-xl p-1.5 min-w-[150px]"
         >
           {/* Play / Pause */}
           <DropdownMenuItem

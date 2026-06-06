@@ -583,6 +583,8 @@ export function InvitationClient({
             invitation={invitation}
             onOpen={handleOpenInvitation}
             loadProgress={loadProgress}
+            isDark={isDark}
+            onToggleTheme={handleToggleTheme}
           />
         )}
       </AnimatePresence>

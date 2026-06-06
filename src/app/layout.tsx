@@ -5,12 +5,12 @@ import { DM_Sans, Geist, Raleway } from "next/font/google";
 import { cn } from "@/lib/utils";
 import { ReactScanMonitor } from "@/components/ReactScanMonitor";
 
-const raleway = Raleway({subsets:['latin'],variable:'--font-sans'});
+const raleway = Raleway({ subsets: ['latin'], variable: '--font-sans' });
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#a50036" },
-    { media: "(prefers-color-scheme: dark)", color: "#a50036" },
+    { media: "(prefers-color-scheme: light)", color: "#f2f4f6" },
+    { media: "(prefers-color-scheme: dark)", color: "#222222" },
   ],
 };
 

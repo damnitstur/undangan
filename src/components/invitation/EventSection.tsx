@@ -8,8 +8,16 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import dynamic from "next/dynamic";
-const LiquidGlass = dynamic(() => import("liquid-glass-react"), { ssr: false });
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+
 import { saveSubscription } from "@/lib/actions/push";
 import { motion, useInView, type Variants } from "motion/react";
 import animConfig from "@/data/animation-config.json";
@@ -154,22 +162,7 @@ function RollingTime({ time, trigger }: RollingTimeProps) {
   return <>{display}</>;
 }
 
-const GLASS_STYLE_DEFAULT = {
-  position: "absolute",
-  top: "50%",
-  left: "50%",
-  width: "100%",
-  height: "100%",
-} as const;
 
-const GLASS_STYLE_Z10 = {
-  position: "absolute",
-  top: "50%",
-  left: "50%",
-  width: "100%",
-  height: "100%",
-  zIndex: 10,
-} as const;
 
 export const EventSection = React.memo(function EventSection({
   guest,
@@ -638,17 +631,16 @@ export const EventSection = React.memo(function EventSection({
 
         {/* Cards grid */}
         <div className="w-full text-left max-w-md space-y-4">
-          <motion.h3
+          <motion.span
             initial={ES_HIDDEN}
             animate={cardVisible(cfg.cards.date[tabKey].show) ? ES_VISIBLE : ES_HIDDEN}
             transition={ES_SPRING}
-            className="text-xl uppercase font-extrabold tracking-widest block"
-          >
+            className="text-2xl relative font-serif font-extrabold inline-block">
             {dateText}
             {!animationsDisabled && !dateType.done && (
               <span className="inline-block w-[2px] h-[1em] align-middle ml-0.5 animate-pulse" />
             )}
-          </motion.h3>
+          </motion.span>
           <div className="grid grid-cols-2 gap-4 max-w-md relative">
             <div className="flex flex-col gap-4">
               <motion.div
@@ -658,37 +650,26 @@ export const EventSection = React.memo(function EventSection({
                     ? ES_VISIBLE : ES_HIDDEN
                 }
                 transition={ES_SPRING}
-                className="relative w-full h-[130px]"
               >
-                <LiquidGlass
-                  cornerRadius={24}
-                  displacementScale={25}
-                  padding="0"
-                  blurAmount={0}
-                  saturation={120}
-                  aberrationIntensity={10}
-                  elasticity={5}
-                  style={GLASS_STYLE_DEFAULT}
-                  className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none cursor-pointer rounded-[24px] z-50"
-                >
-                  <div className="w-full h-full flex flex-col justify-between p-4">
-                    <div className="flex justify-end w-full">
+                <Card size='sm'>
+                  <CardHeader>
+                    <CardAction>
                       <Switch
                         checked={alarm1Active}
                         aria-label="Pengingat Akad aktif"
                         className="pointer-events-none scale-90"
                       />
-                    </div>
-                    <div className="mt-1 text-left space-y-1">
-                      <span className="text-2xl font-bold font-sans tracking-tight block">
-                        <RollingTime time={activeEvent.startTime || "08:00"} trigger={activeTab + "-" + isSectionInView} />
-                      </span>
-                      <span className="text-xs opacity-60 font-semibold tracking-wide block">
-                        {activeTab === 0 ? "Akad" : "Resepsi"}
-                      </span>
-                    </div>
-                  </div>
-                </LiquidGlass>
+                    </CardAction>
+                  </CardHeader>
+                  <CardContent>
+                    <span className="text-2xl font-bold font-sans tracking-tight block">
+                      <RollingTime time={activeEvent.startTime || "08:00"} trigger={activeTab + "-" + isSectionInView} />
+                    </span>
+                    <span className="text-xs opacity-60 font-semibold tracking-wide block">
+                      {activeTab === 0 ? "Akad" : "Resepsi"}
+                    </span>
+                  </CardContent>
+                </Card>
               </motion.div>
 
               <motion.div
@@ -698,37 +679,27 @@ export const EventSection = React.memo(function EventSection({
                     ? ES_VISIBLE : ES_HIDDEN
                 }
                 transition={ES_SPRING}
-                className="relative w-full h-[130px]"
+                className="relative w-full h-full"
               >
-                <LiquidGlass
-                  cornerRadius={24}
-                  displacementScale={25}
-                  padding="0"
-                  blurAmount={0}
-                  saturation={120}
-                  aberrationIntensity={10}
-                  elasticity={5}
-                  style={GLASS_STYLE_Z10}
-                  className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none cursor-pointer rounded-[24px]"
-                >
-                  <div className="w-full h-full flex flex-col justify-between p-4">
-                    <div className="flex justify-end w-full">
+                <Card size='sm'>
+                  <CardHeader className="pb-0">
+                    <CardAction>
                       <Switch
                         checked={alarm2Active}
                         aria-label="Pengingat Resepsi aktif"
                         className="pointer-events-none scale-90"
                       />
-                    </div>
-                    <div className="mt-1 text-left space-y-1">
-                      <span className="text-2xl font-bold font-sans tracking-tight block">
-                        <RollingTime time={activeEvent.endTime || "09:00"} trigger={activeTab + "-" + isSectionInView} />
-                      </span>
-                      <span className="text-xs opacity-60 font-semibold tracking-wide block">
-                        {activeTab === 0 ? "Akad" : "Resepsi"}
-                      </span>
-                    </div>
-                  </div>
-                </LiquidGlass>
+                    </CardAction>
+                  </CardHeader>
+                  <CardContent>
+                    <span className="text-2xl font-bold font-sans tracking-tight block">
+                      <RollingTime time={activeEvent.endTime || "09:00"} trigger={activeTab + "-" + isSectionInView} />
+                    </span>
+                    <span className="text-xs opacity-60 font-semibold tracking-wide block">
+                      {activeTab === 0 ? "Akad" : "Resepsi"}
+                    </span>
+                  </CardContent>
+                </Card>
               </motion.div>
             </div>
             <motion.div
@@ -738,42 +709,32 @@ export const EventSection = React.memo(function EventSection({
                   ? ES_VISIBLE : ES_HIDDEN
               }
               transition={ES_SPRING}
-              className="relative w-full h-[274px]"
+              className="relative w-full h-full"
             >
-              <LiquidGlass
-                cornerRadius={24}
-                displacementScale={25}
-                padding="0"
-                blurAmount={0}
-                saturation={120}
-                aberrationIntensity={10}
-                elasticity={5}
-                style={GLASS_STYLE_DEFAULT}
-                className="[&>.glass]:!block [&>.glass]:w-full [&>.glass]:h-full select-none rounded-[24px]"
-              >
-                <div className="w-full h-full flex flex-col justify-between p-4">
-                  <div className="flex justify-between items-start">
+              <Card size="sm" className="h-full">
+                <CardHeader>
+                  <CardTitle>
                     <Calendar className="h-4.5 w-4.5" />
+                  </CardTitle>
+                  <CardAction>
                     <Switch
                       checked={calendarActive}
                       aria-label="Pengingat Kalender aktif"
                       className="pointer-events-none scale-90"
                     />
-                  </div>
-
-                  <div className="relative flex-1 overflow-hidden w-full mt-2">
-                    {/* Fixed Active Selector Overlay background behind the text */}
+                  </CardAction>
+                </CardHeader>
+                <CardContent className="relative flex-1 overflow-hidden flex items-center justify-center">
+                  <div className="relative w-full h-[120px]">
                     <div
                       className={cn(
-                        "absolute inset-x-1 top-1/2 -translate-y-1/2 h-[36px] rounded-xl pointer-events-none z-0 transition-all duration-300 ease-out bg-primary",
+                        "absolute inset-x-1 top-1/2 -translate-y-1/2 h-10 rounded pointer-events-none z-0 transition-all duration-300 ease-out bg-primary",
                         showHighlight ? "opacity-100 scale-100" : "opacity-0 scale-95"
                       )}
                     />
-
-                    {/* Fixed Active Selector Check Icon in front of the text */}
                     <div
                       className={cn(
-                        "absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none z-20 transition-all duration-300 ease-out flex items-center justify-center h-[36px] text-primary-foreground",
+                        "absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none z-20 transition-all duration-300 ease-out flex items-center justify-center h-10 text-primary-foreground",
                         showHighlight ? "opacity-100 scale-100" : "opacity-0 scale-95"
                       )}
                     >
@@ -782,26 +743,19 @@ export const EventSection = React.memo(function EventSection({
 
                     <div
                       ref={scrollContainerRef}
-                      className="h-[160px] overflow-hidden flex flex-col space-y-2 text-xl font-semibold select-none relative z-10 pointer-events-none"
+                      className="h-full overflow-hidden flex flex-col text-xl font-semibold select-none relative z-10 pointer-events-none"
                       style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
                     >
                       {dayWheel.map((day, idx) => {
                         const selectedIdx = Math.floor(dayWheel.length / 2);
                         const isSelected = idx === selectedIdx && showHighlight;
-                        if (isSelected) {
-                          return (
-                            <div
-                              key={idx}
-                              className="flex items-center justify-start px-3 h-[36px] font-bold snap-center shrink-0 mx-1 transition-all duration-300 text-primary-foreground"
-                            >
-                              <span>{day}</span>
-                            </div>
-                          );
-                        }
                         return (
                           <div
                             key={idx}
-                            className="px-3 snap-center shrink-0 flex items-center justify-start opacity-40 h-[36px] transition-all duration-300"
+                            className={cn(
+                              "flex items-center justify-start px-3 h-10 snap-center shrink-0 mx-1 transition-all duration-300",
+                              isSelected ? "font-bold text-primary-foreground" : "opacity-40"
+                            )}
                           >
                             <span>{day}</span>
                           </div>
@@ -809,8 +763,8 @@ export const EventSection = React.memo(function EventSection({
                       })}
                     </div>
                   </div>
-                </div>
-              </LiquidGlass>
+                </CardContent>
+              </Card>
             </motion.div>
           </div>
         </div>
@@ -849,7 +803,7 @@ export const EventSection = React.memo(function EventSection({
             </Button>
           </div>
         </motion.div>
-        <div className="w-full text-left max-w-md pt-4">
+        <div className="w-full text-left max-w-md">
           {(["the", "long"] as const).map((key) => {
             const w = cfg.cards.longStory[key];
             const tabData = w[tabKey];
@@ -863,7 +817,7 @@ export const EventSection = React.memo(function EventSection({
                 initial={ES_HIDDEN}
                 animate={isVisible ? ES_VISIBLE : ES_HIDDEN}
                 transition={ES_SPRING}
-                className={`text-6xl font-bold tracking-tighter leading-none inline-block mr-4 transition-colors duration-300 ${isRed ? "text-primary" : ""}`}
+                className={`text-4xl font-bold tracking-tighter leading-none inline-block mr-4 transition-colors duration-300 ${isRed ? "text-primary" : ""}`}
               >
                 {tabData.text}
               </motion.span>
@@ -883,7 +837,7 @@ export const EventSection = React.memo(function EventSection({
                 initial={ES_HIDDEN}
                 animate={isVisible ? ES_VISIBLE : ES_HIDDEN}
                 transition={ES_SPRING}
-                className={`text-6xl font-bold tracking-tighter leading-none inline-block mr-4 transition-colors duration-300 ${isRed ? "text-primary" : ""}`}
+                className={`text-4xl font-bold tracking-tighter leading-none inline-block mr-4 transition-colors duration-300 ${isRed ? "text-primary" : ""}`}
               >
                 {tabData.text}
               </motion.span>
@@ -908,6 +862,6 @@ export const EventSection = React.memo(function EventSection({
           />
         </div>
       </motion.div>
-    </section>
+    </section >
   );
 });

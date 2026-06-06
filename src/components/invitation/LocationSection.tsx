@@ -314,7 +314,7 @@ export const LocationSection = React.memo(function LocationSection({
             initial={animationsDisabled ? LS_VISIBLE : LS_HIDDEN_Y14}
             animate={cardVisible(cfg.elements.quote.show) ? LS_VISIBLE : LS_HIDDEN_Y14}
             transition={animationsDisabled ? LS_T0 : LS_T58}
-            className="text-white/75 text-sm italic text-left leading-none"
+            className="text-muted-foreground text-sm italic text-left leading-none"
           >
             &ldquo;{quoteDisplayed}
             {!animationsDisabled && isSectionInView && !quoteType.done && <Cursor />}&rdquo;

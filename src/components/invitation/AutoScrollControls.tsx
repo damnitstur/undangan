@@ -14,7 +14,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-
+import { Button } from "@/components/ui/button";
 
 interface AutoScrollControlsProps {
   isAutoScrolling: boolean;
@@ -39,7 +39,7 @@ export function AutoScrollControls({
 
   return (
     <div
-      className="fixed bottom-[156px] right-6 sm:bottom-[84px] sm:right-6 z-40 flex flex-col items-end gap-2"
+      className="fixed bottom-[136px] right-6 sm:bottom-16 sm:right-6 z-40 flex flex-col items-end gap-2"
       onMouseDown={(e) => e.stopPropagation()}
       onTouchStart={(e) => e.stopPropagation()}
     >
@@ -49,9 +49,10 @@ export function AutoScrollControls({
             <DropdownMenuTrigger asChild>
               <TooltipTrigger asChild>
                 {/* Main button */}
-                <button
+                <Button
                   aria-label="Auto scroll controls"
-                  className="h-12 w-12 rounded-full shadow-lg bg-primary-foreground/90 hover:bg-primary-foreground text-primary border border-primary/25 hover:scale-105 active:scale-95 transition-all duration-300 flex items-center justify-center cursor-pointer shrink-0"
+                  size="icon"
+                  className="rounded-full shadow-lg hover:scale-105 active:scale-95 transition-all duration-300 relative shrink-0"
                 >
                   {isPlaying ? (
                     <span className="relative flex h-5 w-5 items-center justify-center">
@@ -60,14 +61,14 @@ export function AutoScrollControls({
                     </span>
                   ) : isStopped ? (
                     <span className="relative flex h-5 w-5 items-center justify-center">
-                      <Square className="h-4 w-4 text-destructive/70" />
+                      <Square className="h-4 w-4 text-primary-foreground" />
                     </span>
                   ) : (
                     <span className="relative flex h-5 w-5 items-center justify-center">
                       <ChevronDown className="h-5 w-5 animate-bounce" />
                     </span>
                   )}
-                </button>
+                </Button>
               </TooltipTrigger>
             </DropdownMenuTrigger>
             <TooltipContent side="left" className="text-xs font-medium">
@@ -79,7 +80,7 @@ export function AutoScrollControls({
             side="top"
             align="end"
             sideOffset={10}
-            className="w-auto bg-background/95 backdrop-blur-sm border border-border rounded-2xl shadow-xl p-1.5 min-w-[160px]"
+            className="w-auto bg-transparent backdrop-blur-xs min-w-[160px]"
           >
             {/* Jeda / Lanjutkan — hidden when stopped */}
             {!isStopped && (

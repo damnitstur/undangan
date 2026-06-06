@@ -215,7 +215,7 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
               animate={BG_VISIBLE}
               exit={BG_OPACITY_0}
               transition={BG_T05}
-              className="text-2xl text-center leading-none tracking-tight font-black italic text-amber-600"
+              className="text-2xl text-center leading-none tracking-tight font-bold text-gray-200 dark:text-white text-shadow-[0_0.5px_0_var(--foreground)]"
             >
               {activeLyric.text}
             </motion.p>
@@ -294,7 +294,7 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
               />
             </div>
             {/* Info */}
-            <div className="space-y-0.5 text-left">
+            <div className="space-y-0.5 text-left pl-2">
               <h4 className="text-lg font-bold leading-tight min-h-[1.25rem]">
                 {brideNameDisplayed}
                 {!animationsDisabled && vis(cfg.elements.bride.show) && !brideNameType.done && <Cursor />}

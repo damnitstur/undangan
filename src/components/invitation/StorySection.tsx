@@ -46,11 +46,6 @@ const SS_SUB_A_OUTVIEW = { opacity: 0, y: -10 } as const;
 const SS_SUB_T_DISABLED = { duration: 0 } as const;
 const SS_SUB_T_ENABLED = { duration: 0.5, ease: "easeOut" } as const;
 
-const SS_IMG_I_DISABLED = { opacity: 1, scale: 1 } as const;
-const SS_IMG_I_ENABLED = { opacity: 0, scale: 0.95 } as const;
-const SS_IMG_A_VISIBLE = { opacity: 1, scale: 1 } as const;
-const SS_IMG_A_HIDDEN = { opacity: 0, scale: 0.95 } as const;
-const SS_IMG_T = { type: "spring", stiffness: 70, damping: 18 } as const;
 
 const SS_CARD_I_DISABLED = { opacity: 1, y: 0 } as const;
 const SS_CARD_I_ENABLED = { opacity: 0, y: 30 } as const;
@@ -150,9 +145,8 @@ const StoryItem = React.memo(function StoryItem({
     <section
       ref={sectionRef}
       id={index === 0 ? "story" : `story-${index}`}
-      className="min-h-svh relative flex flex-col py-12 px-5 gap-6 max-w-md snap-start snap-always overflow-hidden w-full text-white"
+      className="h-svh relative flex flex-col px-4 pt-6 max-w-md snap-start snap-always overflow-hidden w-full"
     >
-      {/* Background Image with premium dark glass overlay */}
       <div className="absolute inset-0 -z-10 select-none overflow-hidden">
         {imageUrl ? (
           <Image
@@ -160,65 +154,66 @@ const StoryItem = React.memo(function StoryItem({
             alt={story.title || "Story Background"}
             fill
             sizes="100vw"
-            className="object-cover scale-105 blur-[3px]"
+            className="object-cover scale-105 blur-[0.05px]"
           />
         ) : (
           <div className="w-full h-full bg-gradient-to-b from-primary/30 to-card" />
         )}
         <div className="absolute inset-0 bg-card/75 z-0" />
       </div>
+      <div className="w-full max-w-sm mx-auto flex z-10 min-h-svh">
+        {/* Left Column: Heart icon and vertical timeline line */}
+        <div className="flex flex-col border-y items-center shrink-0 max-w-max">
+          <div className="h-5 flex items-center justify-center">
+            <motion.div
+              initial={animationsDisabled ? SS_SUB_I_DISABLED : SS_SUB_I_ENABLED}
+              animate={isSectionInView ? SS_SUB_A_INVIEW : SS_SUB_A_OUTVIEW}
+              transition={animationsDisabled ? SS_SUB_T_DISABLED : SS_SUB_T_ENABLED}
+              className="flex items-center justify-center"
+            >
+              <Heart className="h-5 w-5 text-foreground fill-primary shrink-0" />
+            </motion.div>
+          </div>
+          <div className="border w-[2px] flex-1" />
+        </div>
 
-      <div className="w-full max-w-md mx-auto flex flex-col gap-2 py-2 z-10">
-        {/* Sub-Header */}
-        <motion.div
-          className="flex items-center gap-2.5 text-foreground"
-          initial={animationsDisabled ? SS_SUB_I_DISABLED : SS_SUB_I_ENABLED}
-          animate={isSectionInView ? SS_SUB_A_INVIEW : SS_SUB_A_OUTVIEW}
-          transition={animationsDisabled ? SS_SUB_T_DISABLED : SS_SUB_T_ENABLED}
-        >
-          <Heart className="h-5 w-5 text-primary stroke-[2] shrink-0" />
-          <h3 className="text-xs font-bold tracking-widest font-sans uppercase opacity-85">
-            {index === 0 ? "Our Story" : `Our Story · ${index + 1}/${totalStories}`}
-          </h3>
-        </motion.div>
+        <div className="flex-1 flex flex-col gap-4 min-h-0">
+          <div className="h-5 pl-4 flex items-center">
+            <motion.div
+              initial={animationsDisabled ? SS_SUB_I_DISABLED : SS_SUB_I_ENABLED}
+              animate={isSectionInView ? SS_SUB_A_INVIEW : SS_SUB_A_OUTVIEW}
+              transition={animationsDisabled ? SS_SUB_T_DISABLED : SS_SUB_T_ENABLED}
+            >
+              <h3 className="text-xs font-bold tracking-widest font-sans uppercase">
+                {index === 0 ? "Our Story" : `Our Story · ${index + 1}/${totalStories}`}
+              </h3>
+            </motion.div>
+          </div>
 
-        {/* Story Photo */}
-        {imageUrl && (
           <motion.div
-            initial={animationsDisabled ? SS_IMG_I_DISABLED : SS_IMG_I_ENABLED}
-            animate={cardVisible(2) ? SS_IMG_A_VISIBLE : SS_IMG_A_HIDDEN}
-            transition={SS_IMG_T}
-            className="relative w-full aspect-[1.33] rounded-3xl overflow-hidden shadow-2xl border border-white/10 my-auto"
+            initial={animationsDisabled ? SS_CARD_I_DISABLED : SS_CARD_I_ENABLED}
+            animate={cardVisible(2) ? SS_CARD_A_VISIBLE : SS_CARD_A_HIDDEN}
+            transition={SS_CARD_T}
+            className="relative w-full rounded-2xl h-[70svh] overflow-hidden flex flex-col justify-end mt-auto"
           >
-            <Image
-              src={imageUrl}
-              alt={story.title}
-              fill
-              sizes="(max-width: 480px) 100vw, 480px"
-              className="object-cover"
-            />
+            <div className="p-2.5 space-y-2 text-left w-full">
+              {story.date && (
+                <span className="text-xs font-bold tracking-widest uppercase text-primary mb-1 block">
+                  {fmtDate(story.date)}
+                </span>
+              )}
+              <h4 className="text-lg font-bold leading-tight tracking-tight">
+                {story.title}
+              </h4>
+              <div className="max-h-[120px] max-w-[260px] story-scroll overflow-y-auto pr-1.5 select-text">
+                <p className="text-xs sm:text-sm leading-relaxed font-normal whitespace-pre-line">
+                  {story.description}
+                </p>
+              </div>
+            </div>
           </motion.div>
-        )}
-
-        {/* Description Card */}
-        <motion.div
-          initial={animationsDisabled ? SS_CARD_I_DISABLED : SS_CARD_I_ENABLED}
-          animate={cardVisible(4) ? SS_CARD_A_VISIBLE : SS_CARD_A_HIDDEN}
-          transition={SS_CARD_T}
-          className="w-full bg-black/40 backdrop-blur-md rounded-[28px] p-5 border border-white/15 shadow-xl space-y-2 mt-auto"
-        >
-          {story.date && (
-            <span className="text-[10px] font-bold tracking-widest uppercase text-primary mb-1 block">
-              {fmtDate(story.date)}
-            </span>
-          )}
-          <h4 className="text-lg font-bold leading-tight tracking-tight text-white">
-            {story.title}
-          </h4>
-          <p className="text-xs sm:text-sm leading-relaxed text-white/80 font-normal">
-            {story.description}
-          </p>
-        </motion.div>
+          <div className='flex-1' />
+        </div>
       </div>
     </section>
   );

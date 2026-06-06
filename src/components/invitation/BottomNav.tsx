@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import dynamic from "next/dynamic";
 const LiquidGlass = dynamic(() => import("liquid-glass-react"), { ssr: false });
 import animConfig from "@/data/animation-config.json";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -163,23 +164,24 @@ export function BottomNav({ onNavigate, onSeekAudio, isAutoScrolling = false }: 
   return (
     <>
       {/* ── Floating dropdown trigger — shadcn DropdownMenu ─────────────── */}
-      <div className="fixed bottom-[216px] right-6 sm:bottom-[144px] z-40 flex flex-col items-center">
+      <div className="fixed bottom-[176px] right-6 sm:bottom-[104px] z-40 flex flex-col items-center">
         <DropdownMenu open={dropOpen} onOpenChange={(open) => {
           setDropOpen(open);
           // If user manually closes, clear auto-opened flag
           if (!open) autoOpenedRef.current = false;
         }}>
           <DropdownMenuTrigger asChild>
-            <button
-              className="w-12 h-12 border rounded-full flex items-center justify-center bg-primary/25 relative focus:outline-none"
+            <Button
+              size="icon"
+              className="rounded-full relative"
               aria-label={dropOpen ? "Tutup menu" : "Buka menu"}
             >
               <div
                 className={cn(
                   "p-1 rounded-lg transition-all duration-300",
                   activeDropSection
-                    ? "text-primary"
-                    : "text-primary/75 hover:text-primary/80"
+                    ? "text-primary-foreground"
+                    : "text-primary-foreground hover:text-primary/80"
                 )}
                 style={{
                   transform: dropOpen ? "rotate(45deg)" : "rotate(0deg)",
@@ -191,14 +193,14 @@ export function BottomNav({ onNavigate, onSeekAudio, isAutoScrolling = false }: 
               {activeDropSection && (
                 <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 bg-white rounded-full animate-pulse" />
               )}
-            </button>
+            </Button>
           </DropdownMenuTrigger>
 
           <DropdownMenuContent
             side="top"
             align="center"
             sideOffset={12}
-            className="bg-background backdrop-blur-xl border-white/10 text-primary rounded-xl p-1.5 min-w-0 w-auto"
+            className="bg-transparent backdrop-blur-xl border-white/10 text-primary rounded-xl p-1.5 min-w-0 w-auto"
           >
             {dropItems.map((item) => {
               const Icon = item.icon;
@@ -211,8 +213,8 @@ export function BottomNav({ onNavigate, onSeekAudio, isAutoScrolling = false }: 
                   className={cn(
                     "flex items-center justify-center p-2.5 rounded-lg cursor-pointer transition-colors duration-200 focus:bg-white/10",
                     isDropActive
-                      ? "text-primary bg-card"
-                      : "text-primary/50 hover:text-primary hover:bg-white/8"
+                      ? "text-foreground bg-card"
+                      : "text-foreground/50 hover:text-primary hover:bg-white/8"
                   )}
                 >
                   <Icon className={cn(
@@ -233,13 +235,13 @@ export function BottomNav({ onNavigate, onSeekAudio, isAutoScrolling = false }: 
       <LiquidGlass
         cornerRadius={32}
         padding="0"
-        displacementScale={130}
+        displacementScale={100}
         blurAmount={0}
         saturation={130}
-        aberrationIntensity={2}
+        aberrationIntensity={0}
         elasticity={0}
         style={BOTTOM_NAV_GLASS_STYLE}
-        className="rounded-[32px]"
+        className="rounded-[32px] bg-white/10"
       >
         <div
           className="flex items-center rounded-[32px] px-1.5"
@@ -264,15 +266,15 @@ export function BottomNav({ onNavigate, onSeekAudio, isAutoScrolling = false }: 
                   className={cn(
                     "p-1 rounded-lg transition-all duration-300",
                     isActive
-                      ? "text-primary scale-110 "
-                      : "text-primary/50 hover:text-primary/80"
+                      ? "text-foreground scale-110 "
+                      : "text-border"
                   )}
                 >
                   <Icon className="h-5 w-5" />
                 </div>
 
                 {isActive && (
-                  <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-2.5 h-1 bg-primary rounded-full animate-pulse" />
+                  <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-2.5 h-1 bg-foreground rounded-full animate-pulse" />
                 )}
               </button>
             );
