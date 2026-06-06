@@ -62,14 +62,6 @@ export default function StoryPage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
-          <Clock className="h-5 w-5 text-primary" />
-          <span>Cerita Kita (Story Timeline)</span>
-        </h2>
-        <p className="text-xs text-muted-foreground mt-1">Susun momen-momen berharga perjalanan cinta mempelai untuk ditampilkan di halaman publik</p>
-      </div>
-
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Form Card */}
         <Card className="lg:col-span-1 h-fit">
@@ -117,12 +109,12 @@ export default function StoryPage() {
           <CardHeader>
             <CardTitle className="text-base">Alur Perjalanan Cinta (Timeline)</CardTitle>
           </CardHeader>
-          <CardContent className="p-6 relative">
+          <CardContent>
             {stories.length > 0 ? (
-              <div className="space-y-8 relative before:absolute before:left-6 before:top-2 before:bottom-2 before:w-0.5 before:bg-border">
+              <>
                 {stories.map((story: any) => (
                   <div key={story.id} className="flex gap-6 relative items-start hover:bg-muted/30 p-2.5 rounded-xl transition-colors">
-                    <div className="h-12 w-12 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0 shadow-sm relative z-10 text-primary font-bold">
+                    <div className="h-5 w-5 rounded bg-primary flex items-center justify-center shrink-0 shadow-sm relative z-10 text-primary-foreground font-bold">
                       {story.order}
                     </div>
                     <div className="flex-1 space-y-2">
@@ -147,7 +139,7 @@ export default function StoryPage() {
                     </div>
                   </div>
                 ))}
-              </div>
+              </>
             ) : (
               <p className="text-sm text-muted-foreground text-center py-8">Belum ada momen cerita cinta terdaftar.</p>
             )}

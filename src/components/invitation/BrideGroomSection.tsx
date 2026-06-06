@@ -196,11 +196,8 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
     : null;
 
   return (
-    <section
-      ref={sectionRef}
-      id="mempelai"
-      className="h-full min-h-svh relative flex flex-col justify-between py-4 px-6 overflow-hidden snap-start snap-always w-full"
-    >
+    <section ref={sectionRef} id="mempelai"
+      className="h-full min-h-svh relative flex flex-col justify-between py-4 px-6 overflow-hidden snap-start snap-always w-full">
       <div className="absolute inset-0 -z-10 select-none overflow-hidden">
         <Image src={bgImage} alt="Wedding Backdrop" fill priority sizes="100vw" className="object-cover grayscale" />
         <div className="absolute inset-0 bg-card/75 z-0" />

@@ -83,7 +83,7 @@ export default function BackgroundsPage() {
       location: bg.location || "",
       rsvp: bg.rsvp || "",
     });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!!settings]);
 
   const saveMutation = useMutation({
@@ -150,15 +150,6 @@ export default function BackgroundsPage() {
     <div className="space-y-8 max-w-4xl">
       {/* Header */}
       <div className="flex items-start justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold flex items-center gap-2">
-            <Layers className="h-5 w-5 text-primary" />
-            <span>Background Per-Section</span>
-          </h2>
-          <p className="text-xs text-muted-foreground mt-1">
-            Atur foto background untuk setiap section undangan secara terpisah. Kosongkan untuk menggunakan foto dari galeri secara otomatis.
-          </p>
-        </div>
         <Button
           onClick={handleSaveAll}
           disabled={saveMutation.isPending}
@@ -170,7 +161,7 @@ export default function BackgroundsPage() {
           ) : (
             <Save className="h-4 w-4 mr-2" />
           )}
-          Simpan Semua
+          Simpan
         </Button>
       </div>
 

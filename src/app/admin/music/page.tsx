@@ -89,11 +89,7 @@ export default function MusicPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
-          <Music className="h-5 w-5 text-primary" />
-          <span>Musik Latar Undangan</span>
-        </h2>
-        <p className="text-xs text-muted-foreground mt-1">Atur lagu romantis sebagai background sound otomatis saat undangan dibuka oleh tamu</p>
+        <p className="text-xs text-muted-foreground mt-1">Hubungi Developer saat sudah mengunggah musik</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">

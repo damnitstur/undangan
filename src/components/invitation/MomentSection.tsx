@@ -9,15 +9,15 @@ import animConfig from "@/data/animation-config.json";
 import { parseBeatMs, audioBeatsDiff, parseBarBeat } from "@/lib/beat-utils";
 
 // Module-level constants — stable references, tidak dibuat ulang tiap render
-const MS_T0         = { duration: 0 } as const;
-const MS_T28        = { duration: 0.28, ease: "easeOut" } as const;
-const MS_T50        = { duration: 0.5, ease: "easeOut" } as const;
-const MS_T08_LIN    = { duration: 0.08, ease: "linear" } as const;
-const MS_VISIBLE    = { opacity: 1, y: 0 } as const;
+const MS_T0 = { duration: 0 } as const;
+const MS_T28 = { duration: 0.28, ease: "easeOut" } as const;
+const MS_T50 = { duration: 0.5, ease: "easeOut" } as const;
+const MS_T08_LIN = { duration: 0.08, ease: "linear" } as const;
+const MS_VISIBLE = { opacity: 1, y: 0 } as const;
 const MS_HIDDEN_Y18 = { opacity: 0, y: 18 } as const;
-const MS_HIDDEN_Y8  = { opacity: 0, y: 8 } as const;
+const MS_HIDDEN_Y8 = { opacity: 0, y: 8 } as const;
 const MS_HIDDEN_YN10 = { opacity: 0, y: -10 } as const;
-const MS_WIDTH_0    = { width: "0%" } as const;
+const MS_WIDTH_0 = { width: "0%" } as const;
 
 // ── Transition variants — cycle per photo index ─────────────────────────────
 // Each entry: how the photo slides IN (initial) and OUT (exit)
@@ -242,7 +242,7 @@ export const MomentSection = React.memo(function MomentSection({
         </AnimatePresence>
       </div>
       {/* ── Lyric overlay — center screen, auto-scroll only ───────────── */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 pointer-events-none w-full px-8 text-center">
+      <div className="absolute bottom-24 left-1/2 -translate-x-1/2 z-20 pointer-events-none w-full px-8 text-center">
         <AnimatePresence mode="wait">
           {activeLyric && (
             <motion.p
@@ -251,7 +251,7 @@ export const MomentSection = React.memo(function MomentSection({
               animate={MS_VISIBLE}
               exit={{ opacity: 0, y: -14 }}
               transition={{ duration: cfg.lyric.transition.duration as number, ease: "easeInOut" }}
-              className="text-foreground/45 text-3xl font-light capitalize drop-shadow-lg"
+              className="text-foreground text-3xl font-medium capitalize drop-shadow-sm"
             >
               {activeLyric.text}
             </motion.p>

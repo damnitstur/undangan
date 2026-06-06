@@ -79,18 +79,10 @@ export default function SchedulePage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
-          <Calendar className="h-5 w-5 text-primary" />
-          <span>Informasi Acara & Lokasi</span>
-        </h2>
-        <p className="text-xs text-muted-foreground mt-1">Kelola jadwal prosesi pernikahan dan titik Google Maps lokasi acara</p>
-      </div>
-
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid grid-cols-2 max-w-md">
+        <TabsList className='flex w-full mx-auto'>
           <TabsTrigger value="events">Jadwal Acara</TabsTrigger>
-          <TabsTrigger value="venues">Lokasi Gedung / Tempat</TabsTrigger>
+          <TabsTrigger value="venues">Lokasi Gedung</TabsTrigger>
         </TabsList>
 
         {/* EVENTS TAB */}

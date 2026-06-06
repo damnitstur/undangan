@@ -1,10 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, react-hooks/exhaustive-deps, @typescript-eslint/no-unused-vars, react-hooks/set-state-in-effect, react-hooks/refs */
 "use client";
 
-import React, { useState, useEffect, useRef, RefObject } from "react";
+import React, { useState, useEffect, useRef, useCallback, RefObject } from "react";
 import Image from "next/image";
 import { Heart } from "lucide-react";
-import { motion, useInView } from "motion/react";
+import { motion, useInView, AnimatePresence } from "motion/react";
 import animConfig from "@/data/animation-config.json";
 import { audioBeatsDiff, parseBarBeat } from "@/lib/beat-utils";
 
@@ -36,6 +36,7 @@ interface StoryItemProps {
   sectionSnapAudioTimeRef?: RefObject<number>;
   animationsDisabled: boolean;
   onSectionComplete?: () => void;
+  onInViewChange?: (index: number, inView: boolean) => void;
 }
 
 // Module-level constants — stable references, tidak dibuat ulang tiap render
@@ -46,12 +47,16 @@ const SS_SUB_A_OUTVIEW = { opacity: 0, y: -10 } as const;
 const SS_SUB_T_DISABLED = { duration: 0 } as const;
 const SS_SUB_T_ENABLED = { duration: 0.5, ease: "easeOut" } as const;
 
-
 const SS_CARD_I_DISABLED = { opacity: 1, y: 0 } as const;
 const SS_CARD_I_ENABLED = { opacity: 0, y: 30 } as const;
 const SS_CARD_A_VISIBLE = { opacity: 1, y: 0 } as const;
 const SS_CARD_A_HIDDEN = { opacity: 0, y: 30 } as const;
 const SS_CARD_T = { type: "spring", stiffness: 60, damping: 15 } as const;
+
+const SS_LYRIC_I = { opacity: 0, y: 18 } as const;
+const SS_LYRIC_A = { opacity: 1, y: 0 } as const;
+const SS_LYRIC_E = { opacity: 0, y: -14 } as const;
+const SS_LYRIC_T = { duration: 0.28, ease: "easeInOut" } as const;
 
 const StoryItem = React.memo(function StoryItem({
   story,
@@ -65,12 +70,11 @@ const StoryItem = React.memo(function StoryItem({
   sectionSnapAudioTimeRef,
   animationsDisabled,
   onSectionComplete,
+  onInViewChange,
 }: StoryItemProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const isSectionInView = useInView(sectionRef, { once: false, amount: 0.3 });
 
-  const TS = animConfig.audio.timeSignature[0] as number;
-  const BB = (val: string | number) => parseBarBeat(val, TS);
   const spb = 60 / detectedBpm;
 
   // 1 item duration is 4 bars (16 beats)
@@ -108,6 +112,11 @@ const StoryItem = React.memo(function StoryItem({
       if (localTimerRef.current) clearInterval(localTimerRef.current);
     };
   }, [isSectionInView]);
+
+  // Notify parent of in-view changes (for global lyric beat clock)
+  useEffect(() => {
+    onInViewChange?.(index, isSectionInView);
+  }, [isSectionInView, index]);
 
   const beatsDiff =
     isPlaying && audioTimeRef && sectionEntryAudioTimeRef.current !== null
@@ -241,6 +250,77 @@ export const StorySection = React.memo(function StorySection({
     return settings?.galleries?.map((g: any) => g.imageUrl) || [];
   }, [settings?.galleries]);
 
+  // ── Global lyric beat clock — shared across all story items ──────────────
+  const TS = animConfig.audio.timeSignature[0] as number;
+  const BB = (val: string | number) => parseBarBeat(val, TS);
+  const spb = 60 / detectedBpm;
+
+  const itemsInViewRef = useRef(new Set<number>());
+  const [anyItemInView, setAnyItemInView] = useState(false);
+
+  // Anchor set once when the first story item enters — persists across items
+  const storyEntryAudioTimeRef = useRef<number | null>(null);
+  const [localBeat, setLocalBeat] = useState(0);
+  const localBeatRef = useRef(0);
+  const localTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const handleItemInView = useCallback((index: number, inView: boolean) => {
+    if (inView) {
+      itemsInViewRef.current.add(index);
+      if (storyEntryAudioTimeRef.current === null) {
+        // Capture once — when the first story item first becomes visible
+        const snapTime = sectionSnapAudioTimeRef?.current;
+        storyEntryAudioTimeRef.current =
+          (snapTime !== undefined && snapTime >= 0 ? snapTime : audioTimeRef?.current) ?? 0;
+      }
+    } else {
+      itemsInViewRef.current.delete(index);
+    }
+    const nowInView = itemsInViewRef.current.size > 0;
+    setAnyItemInView(nowInView);
+    if (!nowInView) {
+      // All items left — reset global clock
+      storyEntryAudioTimeRef.current = null;
+      if (localTimerRef.current) {
+        clearInterval(localTimerRef.current);
+        localTimerRef.current = null;
+      }
+      localBeatRef.current = 0;
+      setLocalBeat(0);
+    }
+  }, [audioTimeRef, sectionSnapAudioTimeRef]);
+
+  useEffect(() => {
+    if (anyItemInView) {
+      if (!localTimerRef.current) {
+        localTimerRef.current = setInterval(() => {
+          localBeatRef.current++;
+          setLocalBeat(localBeatRef.current);
+        }, spb * 1000);
+      }
+    } else {
+      if (localTimerRef.current) {
+        clearInterval(localTimerRef.current);
+        localTimerRef.current = null;
+      }
+    }
+    return () => {
+      if (localTimerRef.current) clearInterval(localTimerRef.current);
+    };
+  }, [anyItemInView, spb]);
+
+  const storyBeatsDiff =
+    isPlaying && audioTimeRef && storyEntryAudioTimeRef.current !== null
+      ? audioBeatsDiff(audioTimeRef, storyEntryAudioTimeRef.current, detectedBpm)
+      : localBeat;
+
+  type LyricLine = { text: string; show: string; hide: string };
+  const storyCfg = animConfig.sections.story as any;
+  const lyricsArr = storyCfg?.lyrics as LyricLine[] | undefined;
+  const activeLyric = isAutoScrolling && anyItemInView && (lyricsArr?.length ?? 0) > 0
+    ? (lyricsArr!.find(l => storyBeatsDiff >= BB(l.show) && storyBeatsDiff < BB(l.hide)) ?? null)
+    : null;
+
   if (stories.length === 0) return null;
 
   return (
@@ -259,8 +339,29 @@ export const StorySection = React.memo(function StorySection({
           sectionSnapAudioTimeRef={sectionSnapAudioTimeRef}
           animationsDisabled={animationsDisabled}
           onSectionComplete={onSectionComplete}
+          onInViewChange={handleItemInView}
         />
       ))}
+
+      {/* ── Lyric overlay — fixed, shared across all story items ──────────── */}
+      {!animationsDisabled && (
+        <div className="fixed top-1/3 left-1/2 -translate-x-1/2 z-[45] pointer-events-none w-full max-w-md px-8 text-center">
+          <AnimatePresence mode="wait">
+            {activeLyric && (
+              <motion.p
+                key={activeLyric.text}
+                initial={SS_LYRIC_I}
+                animate={SS_LYRIC_A}
+                exit={SS_LYRIC_E}
+                transition={SS_LYRIC_T}
+                className="text-foreground text-2xl font-medium capitalize drop-shadow-sm"
+              >
+                {activeLyric.text}
+              </motion.p>
+            )}
+          </AnimatePresence>
+        </div>
+      )}
     </>
   );
 });

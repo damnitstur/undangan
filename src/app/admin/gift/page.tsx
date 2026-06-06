@@ -69,14 +69,6 @@ export default function GiftAdminPage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
-          <Gift className="h-5 w-5 text-primary" />
-          <span>Kado Pernikahan (Wedding Gift)</span>
-        </h2>
-        <p className="text-xs text-muted-foreground mt-1">Kelola nomor rekening bank, e-wallet, atau QRIS untuk penerimaan kado amplop digital</p>
-      </div>
-
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Form Card */}
         <Card className="lg:col-span-1 h-fit">

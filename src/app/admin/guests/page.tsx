@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars */
 "use client";
 
 export const dynamic = "force-dynamic";
@@ -8,10 +9,12 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { InputGroup, InputGroupAddon, InputGroupInput, } from "@/components/ui/input-group"
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { Users, Trash, Loader2, Save, Copy, Send, Search, CheckCircle, XCircle, HelpCircle } from "lucide-react";
+import { copyToClipboard } from "@/lib/utils";
 
 export default function GuestsPage() {
   const queryClient = useQueryClient();
@@ -92,8 +95,12 @@ export default function GuestsPage() {
   };
 
   const handleCopyLink = (slug: string, guestId: string) => {
-    navigator.clipboard.writeText(getInvitationLink(slug, guestId));
-    toast.success("Tautan undangan disalin ke clipboard!");
+    const success = copyToClipboard(getInvitationLink(slug, guestId));
+    if (success) {
+      toast.success("Tautan undangan disalin ke clipboard!");
+    } else {
+      toast.error("Gagal menyalin tautan");
+    }
   };
 
   const handleShareWhatsApp = (guest: any) => {
@@ -115,14 +122,6 @@ export default function GuestsPage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
-          <Users className="h-5 w-5 text-primary" />
-          <span>Kelola Kategori Tamu & Tamu Undangan</span>
-        </h2>
-        <p className="text-xs text-muted-foreground mt-1">Daftarkan nama tamu, kelompokkan kategori, serta bagikan tautan unik undangan digital via WhatsApp</p>
-      </div>
-
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Form Card */}
         <Card className="lg:col-span-1 h-fit">
@@ -187,12 +186,14 @@ export default function GuestsPage() {
           <CardHeader className="space-y-4">
             <CardTitle className="text-base">Daftar Tamu Undangan ({filteredGuests.length})</CardTitle>
             <div className="flex flex-col sm:flex-row gap-3">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                <Input value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Cari nama atau slug tamu..." className="pl-9" />
-              </div>
+              <InputGroup className="relative flex-1">
+                <InputGroupAddon>
+                  <Search />
+                </InputGroupAddon>
+                <InputGroupInput value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Cari nama atau slug tamu..." />
+              </InputGroup>
               <Select value={filterCategory} onValueChange={setFilterCategory}>
-                <SelectTrigger className="w-[180px]"><SelectValue placeholder="Semua Kategori" /></SelectTrigger>
+                <SelectTrigger className="w-full"><SelectValue placeholder="Semua Kategori" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="ALL">Semua Kategori</SelectItem>
                   <SelectItem value="TEMAN">Teman</SelectItem>

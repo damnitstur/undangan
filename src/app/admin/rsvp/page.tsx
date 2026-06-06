@@ -37,15 +37,6 @@ export default function RSVPAdminPage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
-          <Users className="h-5 w-5 text-primary" />
-          <span>Konfirmasi Kehadiran RSVP</span>
-        </h2>
-        <p className="text-xs text-muted-foreground mt-1">Daftar respon konfirmasi kehadiran tamu undangan beserta jumlah pax dan catatan kaki</p>
-      </div>
-
-      {/* Aggregate metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
         <Card>
           <CardContent className="p-6 flex items-center justify-between">

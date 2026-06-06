@@ -87,11 +87,12 @@ export function WelcomeScreen({
           size="icon"
           className="w-8 h-8 rounded-full border border-border text-foreground hover:bg-foreground/5 cursor-pointer relative z-50 pointer-events-auto"
           aria-label="Toggle dark mode"
+          suppressHydrationWarning
         >
           {isDark ? (
-            <Sun className="h-4 w-4 fill-foreground" />
+            <Sun className="h-4 w-4 fill-foreground" suppressHydrationWarning />
           ) : (
-            <Moon className="h-4 w-4 text-foreground fill-foreground" />
+            <Moon className="h-4 w-4 text-foreground fill-foreground" suppressHydrationWarning />
           )}
         </Button>
 
