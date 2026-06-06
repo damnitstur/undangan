@@ -60,7 +60,7 @@ export async function generateMetadata(
   parent: ResolvingMetadata
 ): Promise<Metadata> {
   const { slug } = await params;
-  const { groom, bride, galleries } = staticSettings as any;
+  const { groom, bride, ogImage } = staticSettings as any;
 
   try {
     const guest = await getCachedGuest(slug);
@@ -70,13 +70,23 @@ export async function generateMetadata(
       ? `Undangan Pernikahan Untuk ${guestName} | ${groom.nickname} & ${bride.nickname}`
       : `Undangan Pernikahan | ${groom.nickname} & ${bride.nickname}`;
 
+    const description = `Undangan Digital Pernikahan ${groom.name} & ${bride.name}`;
+
     return {
       title,
-      description: `Undangan Digital Pernikahan ${groom.name} & ${bride.name}`,
+      description,
       openGraph: {
         title,
-        description: `Undangan Digital Pernikahan ${groom.name} & ${bride.name}`,
-        images: galleries?.[0]?.imageUrl ? [galleries[0].imageUrl] : [],
+        description,
+        images: ogImage
+          ? [{ url: ogImage, width: 1200, height: 630, alt: `${groom.nickname} & ${bride.nickname}` }]
+          : [],
+      },
+      twitter: {
+        card: "summary_large_image",
+        title,
+        description,
+        images: ogImage ? [ogImage] : [],
       },
     };
   } catch {
