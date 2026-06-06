@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Music, Zap, SquarePlay } from "lucide-react";
+import { SquarePlay, Heart } from "lucide-react";
 import { motion } from "motion/react";
 import type { MotionMode } from "@/types/motion";
 import { Button } from "@/components/ui/button";
@@ -39,7 +39,7 @@ const WS_DIV3_I = { opacity: 0, y: 16 } as const;
 const WS_DIV3_A = { opacity: 1, y: 0 } as const;
 const WS_DIV3_T = { duration: 0.55, ease: [0.22, 1, 0.36, 1] } as const;
 
-export function WelcomeScreen({ guest, onOpen, loadProgress }: WelcomeScreenProps) {
+export function WelcomeScreen({ guest, settings, onOpen, loadProgress }: WelcomeScreenProps) {
   const [latency, setLatency] = useState<number | null>(null);
 
   useEffect(() => {
@@ -60,82 +60,92 @@ export function WelcomeScreen({ guest, onOpen, loadProgress }: WelcomeScreenProp
     return () => clearInterval(interval);
   }, []);
 
-
   return (
     <motion.div
       initial={WS_DIV1_I}
       exit={WS_DIV1_E}
       transition={WS_DIV1_T}
-      className="fixed inset-0 z-50 bg-card max-w-md flex flex-col p-4 justify-center text-left select-none touch-none">
-      <div className="flex flex-col justify-center  max-w-sm space-y-2.5 pointer-events-none">
-        <motion.span
-          initial={WS_SPAN_I}
-          animate={WS_SPAN_A}
-          transition={WS_SPAN_T}
-          className="text-2xl sm:text-3xl font-sans tracking-wide font-semibold block leading-tight"
-        >
-          Welcome, <span className="text-primary">{guest?.name || "Tur"}</span>
-        </motion.span>
-        <motion.h1
-          initial={WS_H1_I}
-          animate={WS_H1_A}
-          transition={WS_H1_T}
-          className="text-4xl sm:text-5xl font-sans font-bold tracking-tight leading-tight"
-        >
-          A special day, thoughtfully shared.
-        </motion.h1>
+      className="fixed inset-0 z-50 bg-card max-w-md grid grid-cols-[2rem_1px_1fr_1px_2rem] grid-rows-[0.1fr_0.5fr_0.5fr_0.5fr_1fr] text-left select-none touch-none relative overflow-hidden"
+    >
+      <div className='col-[2/2] h-full row-[1/6] border-l w-full z-10 pointer-events-none' />
+      <div className='col-[4/4] h-full row-[1/6] border-r w-full z-10 pointer-events-none' />
+
+      <div className="flex items-center justify-end py-2 pr-[2.625rem] gap-4 mx-[-2rem] row-[1/1] pointer-events-none border-b col-[3/3]">
+        {latency !== null ? (
+          <>
+            <span className="text-[10px] text-foreground/50 font-semibold tracking-wider uppercase">
+              {latency < 100
+                ? "Excellent Connection"
+                : latency < 300
+                  ? "Stable Connection"
+                  : "Slow Connection"}
+            </span>
+            <div className="flex items-center gap-1.5 text-[10px] text-foreground/60 font-mono font-bold bg-foreground/5 px-2.5 py-1 rounded-full border border-border">
+              <span className={`w-1.5 h-1.5 rounded-full ${latency < 100
+                ? "bg-green-400"
+                : latency < 300
+                  ? "bg-yellow-400"
+                  : "bg-red-400"
+                }`} />
+              <span>{latency} ms</span>
+            </div>
+          </>
+        ) : (
+          <span className="text-[10px] text-foreground/30 font-semibold tracking-wider uppercase animate-pulse">
+            Checking connection...
+          </span>
+        )}
       </div>
 
-      <motion.div
-        initial={WS_DIV2_I}
-        animate={WS_DIV2_A}
-        transition={WS_DIV2_T}
-        className="w-full flex flex-col max-w-xs mx-auto gap-3 font-sans text-xs py-12"
-      >
-        <div className="flex justify-between items-center">
-          <span className="flex items-center gap-1.5 font-medium">
-            <span
-              className={`w-2 h-2 rounded-full ${latency !== null
-                ? latency < 100
-                  ? "bg-green-400"
-                  : latency < 300
-                    ? "bg-yellow-400"
-                    : "bg-red-400"
-                : "bg-neutral-500 animate-pulse"
-                }`}
-            />
-            Connection Latency
-          </span>
-          <span
-            className={`font-mono font-bold ${latency !== null
-              ? latency < 100
-                ? "text-green-400"
-                : latency < 300
-                  ? "text-yellow-400"
-                  : "text-red-400"
-              : "text-muted-foreground"
-              }`}
+      <div className="flex-1 flex pt-24 flex-col justify-center max-w-sm space-y-6 col-[3/3]">
+        <div className="space-y-2.5">
+          <motion.span
+            initial={WS_SPAN_I}
+            animate={WS_SPAN_A}
+            transition={WS_SPAN_T}
+            className="text-2xl mx-[-2rem] pl-[2.625rem] sm:text-3xl border-b font-sans tracking-tight block leading-tight text-muted-foreground"
           >
-            {latency !== null ? `${latency} ms` : "testing..."}
-          </span>
+            Welcome, <span className="text-primary font-bold">{guest?.name || "Tur"}</span>
+          </motion.span>
+
+          <motion.h1
+            initial={WS_H1_I}
+            animate={WS_H1_A}
+            transition={WS_H1_T}
+            className="text-3xl border-b mx-[-2rem] pl-[2.625rem] font-sans font-extrabold tracking-tight leading-none text-muted-foreground"
+          >
+            A special day, thoughtfully shared.
+          </motion.h1>
         </div>
 
-        {latency !== null && (
-          <div className="text-xs bg-foreground/5 px-2.5 py-1.5 rounded-lg border border-border flex items-center gap-1.5">
-            <span>
-              {latency < 100
-                ? "Excellent network speed"
-                : latency < 300
-                  ? "Stable connection"
-                  : "Slow connection"}
+        {settings && (
+          <motion.div
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.55 }}
+            className="pt-5  border-border flex flex-col gap-1.5 col-span-2"
+          >
+            <span className="text-[10px] mx-[-2rem] pl-[2.625rem] uppercase  font-bold tracking-widest text-muted-foreground">
+              The Wedding of
             </span>
-          </div>
+            <h2 className="text-2xl border-y mx-[-2rem] pl-[2.625rem] sm:text-3xl  text-foreground font-light tracking-wide flex items-center gap-2">
+              <span className="font-semibold">{settings.groom?.nickname || "Pria"}</span><span className='text-primary border-x block px-2.5'>&</span>
+              <span className="font-semibold">{settings.bride?.nickname || "Nita"}</span>
+            </h2>
+          </motion.div>
         )}
+      </div>
 
-        <div className="flex flex-col gap-1.5">
-          <div className="flex justify-between items-center">
+      <div className="flex flex-col gap-6 pt-10 pb-4 border-b mx-[-2rem] px-12 col-[3/3]">
+        <motion.div
+          initial={WS_DIV2_I}
+          animate={WS_DIV2_A}
+          transition={WS_DIV2_T}
+          className="flex flex-col gap-2.5 font-sans text-xs"
+        >
+          <div className="flex justify-between items-center text-foreground/60 font-semibold uppercase tracking-wider text-[9px]">
             <span>Audio Preload</span>
-            <span className="font-mono font-bold">{loadProgress}%</span>
+            <span className="font-mono font-bold text-foreground">{loadProgress}%</span>
           </div>
           {/* Progress bar wrapper */}
           <div className="w-full h-1.5 bg-foreground/10 rounded-full overflow-hidden">
@@ -143,37 +153,24 @@ export function WelcomeScreen({ guest, onOpen, loadProgress }: WelcomeScreenProp
               initial={WS_PROGRESS_I}
               animate={{ width: `${loadProgress}%` }}
               transition={WS_PROGRESS_T}
-              className="h-full bg-gradient-to-r from-green-400 to-emerald-500"
+              className="h-full bg-primary"
             />
           </div>
-        </div>
-      </motion.div>
-
-      <div className="w-full flex flex-col px-2.5 items-center gap-4 pb-10">
+        </motion.div>
         <motion.div
           initial={WS_DIV3_I}
           animate={WS_DIV3_A}
           transition={WS_DIV3_T}
-          className="grid grid-cols-2 gap-4 w-full"
+          className="grid grid-cols-1 gap-4"
         >
-          <Button
-            onClick={() => {
-              localStorage.setItem("motion-mode", "off");
-              onOpen("off");
-            }}
-            variant="outline"
-            size="lg"
-            className="w-full h-12 rounded"
-          >
-            <span>Animation Off</span>
-          </Button>
+
           <Button
             onClick={() => {
               localStorage.setItem("motion-mode", "full");
               onOpen("full");
             }}
             size="lg"
-            className="w-full h-12 rounded"
+            className="w-full h-12 rounded cursor-pointer shadow-md active:scale-95 transition-all bg-primary text-primary-foreground hover:opacity-95 text-xs font-semibold"
           >
             {loadProgress < 100 ? (
               <span className="w-4 h-4 rounded-full border-2 border-primary-foreground border-t-transparent animate-spin mr-2" />
@@ -181,6 +178,17 @@ export function WelcomeScreen({ guest, onOpen, loadProgress }: WelcomeScreenProp
               <SquarePlay className="w-4 h-4 mr-2" />
             )}
             <span>{loadProgress < 100 ? `Loading (${loadProgress}%)` : "Animation On"}</span>
+          </Button>
+          <Button
+            onClick={() => {
+              localStorage.setItem("motion-mode", "off");
+              onOpen("off");
+            }}
+            variant="outline"
+            size="lg"
+            className="w-full h-12 rounded cursor-pointer hover:bg-foreground/5 active:scale-95 transition-all text-xs font-semibold"
+          >
+            <span>Animation Off</span>
           </Button>
         </motion.div>
       </div>

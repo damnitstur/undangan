@@ -213,7 +213,7 @@ export const LocationSection = React.memo(function LocationSection({
     <section
       id="acara"
       ref={sectionRef}
-      className="h-full min-h-svh relative flex flex-col items-center justify-between text-center text-white overflow-hidden snap-start snap-always w-full"
+      className="h-full min-h-svh relative flex flex-col items-center justify-between text-center overflow-hidden snap-start snap-always w-full"
     >
       {/* ── Lyric overlay (absolute, full-section, bottom-anchored) ─────── */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 pointer-events-none flex w-full max-w-xs">
@@ -225,7 +225,7 @@ export const LocationSection = React.memo(function LocationSection({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -14 }}
               transition={{ duration: 0.32, ease: "easeInOut" }}
-              className="text-white/45 text-3xl font bold capitalize leading-relax text-right"
+              className="text-muted-foreground text-3xl font bold capitalize leading-relax text-right"
             >
               {activeLyric.text}
             </motion.p>
@@ -233,11 +233,9 @@ export const LocationSection = React.memo(function LocationSection({
         </AnimatePresence>
       </div>
 
-      {/* ── 1. Map block (top half) ──────────────────────────────────────── */}
-      <div className="bg-primary flex-1 flex flex-col justify-center items-center py-6 px-6 w-full z-10">
+      <div className="flex-1 flex flex-col justify-center items-center py-6 px-6 w-full z-10">
         <div className="w-full max-w-md space-y-4">
 
-          {/* Header */}
           <motion.div
             className="flex items-center gap-3 justify-left"
             initial={animationsDisabled ? LS_VISIBLE : LS_HIDDEN_Y16}
@@ -249,9 +247,9 @@ export const LocationSection = React.memo(function LocationSection({
               transition={animationsDisabled ? LS_T0 : LS_T35}
               key={isPlaying ? localBeat : "static"}
             >
-              <MapPin className="h-5 w-5 text-white stroke-[2]" />
+              <MapPin className="h-5 w-5 stroke-[2]" />
             </motion.span>
-            <h3 className="text-xl  font-bold text-white tracking-wide font-sans min-h-[1.75rem] flex items-center">
+            <h3 className="text-xl font-bold tracking-wide font-sans min-h-[1.75rem] flex items-center">
               <span>
                 {headerText}
                 {!animationsDisabled && isSectionInView && !headerType.done && <Cursor />}
@@ -268,7 +266,7 @@ export const LocationSection = React.memo(function LocationSection({
           >
             <StableGoogleMap
               address={venue.address || "Cijujung, Sukaraja, Bogor Regency"}
-              className="relative aspect-[1.75] w-full overflow-hidden rounded-3xl border border-border bg-card/10 shadow-xl"
+              className="relative aspect-[1.75] w-full overflow-hidden rounded"
             />
           </motion.div>
 
@@ -281,7 +279,7 @@ export const LocationSection = React.memo(function LocationSection({
           >
             <Button
               asChild
-              className="font-bold rounded-full bg-primary-foreground text-primary cursor-pointer px-6 py-2.5 h-auto text-xs"
+              variant="outline"
             >
               <a href={venue.mapsUrl} target="_blank" rel="noopener noreferrer">
                 <MapPin className="h-3.5 w-3.5 text-primary fill-none" />
@@ -316,7 +314,7 @@ export const LocationSection = React.memo(function LocationSection({
             initial={animationsDisabled ? LS_VISIBLE : LS_HIDDEN_Y14}
             animate={cardVisible(cfg.elements.quote.show) ? LS_VISIBLE : LS_HIDDEN_Y14}
             transition={animationsDisabled ? LS_T0 : LS_T58}
-            className="text-white/75 text-sm font-bold text-left leading-none"
+            className="text-white/75 text-sm italic text-left leading-none"
           >
             &ldquo;{quoteDisplayed}
             {!animationsDisabled && isSectionInView && !quoteType.done && <Cursor />}&rdquo;

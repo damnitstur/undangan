@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import "@/index.css";
 import { Providers } from "@/components/providers";
-import { DM_Sans, Geist } from "next/font/google";
+import { DM_Sans, Geist, Raleway } from "next/font/google";
 import { cn } from "@/lib/utils";
 import { ReactScanMonitor } from "@/components/ReactScanMonitor";
 
-const dmSans = DM_Sans({subsets:['latin'],variable:'--font-sans'});
+const raleway = Raleway({subsets:['latin'],variable:'--font-sans'});
 
 export const viewport: Viewport = {
   themeColor: [
@@ -34,7 +34,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="id" className={cn("font-sans", dmSans.variable)} suppressHydrationWarning>
+    <html lang="id" className={cn("font-sans", raleway.variable)} suppressHydrationWarning>
       <body className="min-h-screen bg-background relative text-foreground antialiased">
         <ReactScanMonitor />
         <Providers>{children}</Providers>

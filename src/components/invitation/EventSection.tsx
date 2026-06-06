@@ -214,10 +214,8 @@ export const EventSection = React.memo(function EventSection({
   const alarm2Active = true;
   const calendarActive = true;
   const [isSubscribed, setIsSubscribed] = useState(false);
-  const accentBg = activeTab === 0 ? "bg-primary" : "bg-secondary";
-  const accentBgMuted = activeTab === 0 ? "bg-primary-card/20" : "bg-card/20";
-  const accentBgPulse = activeTab === 0 ? "bg-primary/40" : "bg-secondary/40";
-  const accentText = activeTab === 0 ? "text-primary" : "text-primary";
+  const accentBg = "bg-muted";
+  const accentBgPulse = "bg-muted/40";
   const [showHighlight, setShowHighlight] = useState(true);
 
   type SeqPhase = "idle" | "akad-spinning" | "waiting-switch" | "resepsi-spinning" | "done";
@@ -615,9 +613,9 @@ export const EventSection = React.memo(function EventSection({
             className={cn(
               "px-6 py-2 text-xs font-semibold rounded-full transition-all duration-300 cursor-pointer relative",
               activeTab === 0
-                ? `${accentBg} text-primary-foreground font-bold`
-                : seqPhase === "akad-spinning" || seqPhase === "resepsi-spinning"
-                  ? `${accentBgPulse} opacity-80 font-bold`
+                ? `${accentBg} font-bold`
+                : pendingTab === 0
+                  ? `${accentBgPulse} opacity-80 font-bold animate-pulse`
                   : "opacity-60 hover:opacity-100"
             )}
           >
@@ -628,9 +626,9 @@ export const EventSection = React.memo(function EventSection({
             className={cn(
               "px-6 py-2 text-xs font-semibold rounded-full transition-all duration-300 cursor-pointer relative",
               activeTab === 1
-                ? "bg-secondary text-primary-foreground font-bold"
+                ? `${accentBg} font-bold`
                 : pendingTab === 1
-                  ? "bg-secondary/40 opacity-80 font-bold animate-pulse"
+                  ? `${accentBgPulse} opacity-80 font-bold animate-pulse`
                   : "opacity-60 hover:opacity-100"
             )}
           >
@@ -678,10 +676,7 @@ export const EventSection = React.memo(function EventSection({
                       <Switch
                         checked={alarm1Active}
                         aria-label="Pengingat Akad aktif"
-                        className={cn(
-                          "pointer-events-none scale-90",
-                          activeTab === 1 && "data-[state=checked]:bg-secondary data-[state=checked]:border-secondary"
-                        )}
+                        className="pointer-events-none scale-90"
                       />
                     </div>
                     <div className="mt-1 text-left space-y-1">
@@ -721,10 +716,7 @@ export const EventSection = React.memo(function EventSection({
                       <Switch
                         checked={alarm2Active}
                         aria-label="Pengingat Resepsi aktif"
-                        className={cn(
-                          "pointer-events-none scale-90",
-                          activeTab === 1 && "data-[state=checked]:bg-secondary data-[state=checked]:border-secondary"
-                        )}
+                        className="pointer-events-none scale-90"
                       />
                     </div>
                     <div className="mt-1 text-left space-y-1">
@@ -765,10 +757,7 @@ export const EventSection = React.memo(function EventSection({
                     <Switch
                       checked={calendarActive}
                       aria-label="Pengingat Kalender aktif"
-                      className={cn(
-                        "pointer-events-none scale-90",
-                        activeTab === 1 && "data-[state=checked]:bg-secondary data-[state=checked]:border-secondary"
-                      )}
+                      className="pointer-events-none scale-90"
                     />
                   </div>
 
@@ -776,8 +765,7 @@ export const EventSection = React.memo(function EventSection({
                     {/* Fixed Active Selector Overlay background behind the text */}
                     <div
                       className={cn(
-                        "absolute inset-x-1 top-1/2 -translate-y-1/2 h-[36px] rounded-xl pointer-events-none z-0 transition-all duration-300 ease-out",
-                        accentBg,
+                        "absolute inset-x-1 top-1/2 -translate-y-1/2 h-[36px] rounded-xl pointer-events-none z-0 transition-all duration-300 ease-out bg-primary",
                         showHighlight ? "opacity-100 scale-100" : "opacity-0 scale-95"
                       )}
                     />
@@ -785,7 +773,7 @@ export const EventSection = React.memo(function EventSection({
                     {/* Fixed Active Selector Check Icon in front of the text */}
                     <div
                       className={cn(
-                        "absolute  right-4 top-1/2 -translate-y-1/2 pointer-events-none z-20 transition-all duration-300 ease-out flex items-center justify-center h-[36px]",
+                        "absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none z-20 transition-all duration-300 ease-out flex items-center justify-center h-[36px] text-primary-foreground",
                         showHighlight ? "opacity-100 scale-100" : "opacity-0 scale-95"
                       )}
                     >
@@ -804,7 +792,7 @@ export const EventSection = React.memo(function EventSection({
                           return (
                             <div
                               key={idx}
-                              className="flex items-center justify-start px-3 h-[36px] font-bold snap-center shrink-0 mx-1 transition-all duration-300"
+                              className="flex items-center justify-start px-3 h-[36px] font-bold snap-center shrink-0 mx-1 transition-all duration-300 text-primary-foreground"
                             >
                               <span>{day}</span>
                             </div>
@@ -837,6 +825,7 @@ export const EventSection = React.memo(function EventSection({
             <Button
               onClick={handleRememberMe}
               size='lg'
+              variant="outline"
               className={cn(
                 "relative",
                 isSubscribed
@@ -908,7 +897,7 @@ export const EventSection = React.memo(function EventSection({
             fill
             priority
             sizes="100vw"
-            className="object-cover"
+            className="object-cover grayscale"
           />
           {/* Viewport-driven background overlay — opacity only, color from theme */}
           <motion.div

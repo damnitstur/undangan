@@ -201,14 +201,12 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
       id="mempelai"
       className="h-full min-h-svh relative flex flex-col justify-between py-4 px-6 overflow-hidden snap-start snap-always w-full"
     >
-      {/* Background */}
       <div className="absolute inset-0 -z-10 select-none overflow-hidden">
-        <Image src={bgImage} alt="Wedding Backdrop" fill priority sizes="100vw" className="object-cover" />
+        <Image src={bgImage} alt="Wedding Backdrop" fill priority sizes="100vw" className="object-cover grayscale" />
         <div className="absolute inset-0 bg-card/75 z-0" />
       </div>
 
-      {/* ── Lyric overlay (auto-scroll only) ───────────────────────── */}
-      <div className="absolute top-1/3 -translate-y-1/2 left-1/2 -translate-x-1/2 z-50 pointer-events-none w-full px-6 text-center">
+      <div className="absolute top-1/3 left-1/2 -translate-x-1/2 z-50 pointer-events-none w-full px-6 text-center">
         <AnimatePresence mode="wait">
           {activeLyric && (
             <motion.p
@@ -217,7 +215,7 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
               animate={BG_VISIBLE}
               exit={BG_OPACITY_0}
               transition={BG_T05}
-              className="text-6xl text-right text-primary leading-none tracking-tight font-black italic"
+              className="text-2xl text-center leading-none tracking-tight font-black italic text-amber-600"
             >
               {activeLyric.text}
             </motion.p>
@@ -266,11 +264,11 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
                 {groomNameDisplayed}
                 {!animationsDisabled && vis(cfg.elements.groom.show) && !groomNameType.done && <Cursor />}
               </h4>
-              <p className="text-xs font-mono uppercase tracking-wider">
+              <p className="text-xs tracking-wider">
                 {invitation?.mempelai?.groomParentLabel || "putra dari"}
               </p>
               {(settings.groom?.fatherName || settings.groom?.motherName) && (
-                <p className="text-xs text-primary font-mono leading-relaxed min-h-[1rem]">
+                <p className="text-sm font-serif text-muted-foreground leading-none min-h-[1rem]">
                   {groomParentsDisplayed}
                   {!animationsDisabled && groomNameType.done && !groomParentsType.done && <Cursor />}
                 </p>
@@ -301,11 +299,11 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
                 {brideNameDisplayed}
                 {!animationsDisabled && vis(cfg.elements.bride.show) && !brideNameType.done && <Cursor />}
               </h4>
-              <p className="text-xs font-mono uppercase tracking-wider">
+              <p className="text-xs tracking-wider">
                 {invitation?.mempelai?.brideParentLabel || "putri dari"}
               </p>
               {(settings.bride?.fatherName || settings.bride?.motherName) && (
-                <p className="text-sm text-primary font-mono leading-relaxed min-h-[1rem]">
+                <p className="text-sm font-serif leading-none text-muted-foreground min-h-[1rem]">
                   {brideParentsDisplayed}
                   {!animationsDisabled && brideNameType.done && !brideParentsType.done && <Cursor />}
                 </p>
@@ -321,11 +319,11 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
           animate={vis(cfg.elements.divider.show) ? BG_OPACITY_1 : BG_OPACITY_0}
           transition={BG_T58}
         >
-          <span className="flex-1 border-b border-dotted" />
-          <span className="uppercase tracking-[0.2em] text-[9px] font-bold">
+          <span className="flex-1 border-b border-dotted border-muted-foreground" />
+          <span className="uppercase text-muted-foreground tracking-[0.2em] text-[9px] font-bold">
             {settings.groom?.nickname || "Pria"} &amp; {settings.bride?.nickname || "Nita"}
           </span>
-          <span className="flex-1 border-b border-dotted" />
+          <span className="flex-1 border-b border-dotted border-muted-foreground" />
         </motion.div>
 
         {/* ── 4. "Two Hearts One Journey" — word-by-word reveal ──────────── */}
@@ -345,8 +343,8 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
                     className={cn(
                       "text-5xl sm:text-6xl font-bold tracking-tighter leading-none inline-block transition-colors duration-700",
                       hasColor
-                        ? w.colorTarget === "primary" ? "text-primary" : "text-white"
-                        : "text-white/30"
+                        ? w.colorTarget === "primary" ? "text-primary" : "text-muted-foreground"
+                        : "text-muted-foreground/30"
                     )}
                   >
                     {w.text}
@@ -368,8 +366,8 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
                     className={cn(
                       "text-5xl sm:text-6xl font-bold tracking-tighter leading-none inline-block transition-colors duration-700",
                       hasColor
-                        ? w.colorTarget === "primary" ? "text-primary" : "text-white"
-                        : "text-white/30"
+                        ? w.colorTarget === "primary" ? "text-primary" : "text-muted-foreground"
+                        : "text-muted-foreground/30"
                     )}
                   >
                     {w.text}

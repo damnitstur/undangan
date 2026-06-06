@@ -71,7 +71,7 @@ function useTypewriter(
     };
   }, [trigger, resetSignal]);
   return { displayed, done };
-}function Cursor() {
+} function Cursor() {
   return (
     <span className="inline-block w-[2px] h-[0.85em] bg-current ml-0.5 align-middle animate-pulse opacity-70" />
   );
@@ -131,7 +131,7 @@ export const Hero = React.memo(function Hero({
   settings,
   onAllDone,
   isPlaying = false,
-  detectedBpm = 103.334,
+  detectedBpm = 113.994,
   isAutoScrolling = false,
   resetKey = 0,
   audioTimeRef,
@@ -254,7 +254,7 @@ export const Hero = React.memo(function Hero({
     <section
       id="hero"
       ref={sectionRef}
-      className="h-full min-h-svh relative max-w-md flex flex-col items-center justify-between text-center overflow-hidden snap-start snap-always"
+      className="h-full min-h-svh relative max-w-md pt-8 pb-4 flex flex-col items-center text-center overflow-hidden snap-start snap-always"
     >
       <div className="absolute inset-0 -z-10 select-none overflow-hidden">
         <Image
@@ -268,22 +268,22 @@ export const Hero = React.memo(function Hero({
 
         <motion.div
           initial={H_OVERLAY_INITIAL}
-          animate={{ opacity: topDone ? 0.6 : 1 }}
+          animate={{ opacity: topDone ? 0.7 : 1 }}
           transition={animationsDisabled ? H_T_DIS : H_T116_EN}
-          className="absolute inset-0 z-0 bg-card"
+          className="absolute inset-0 z-0 bg-background"
         />
         <motion.div
           initial={animationsDisabled ? H_OVERLAY2_INITIAL_DIS : H_OVERLAY2_INITIAL_EN}
           animate={{ opacity: topDone ? 0 : 1 }}
           transition={animationsDisabled ? H_T_DIS : H_T174_EN}
-          className="absolute inset-0 bg-card/88 z-10 pointer-events-none"
+          className="absolute inset-0 bg-muted z-10 pointer-events-none"
         />
       </div>
       <motion.div
         initial={animationsDisabled ? H_FADE_INITIAL_DIS : H_FADE_INITIAL_EN}
         animate={H_FADE_ANIMATE}
         transition={animationsDisabled ? H_T_DIS : H_T58_EN}
-        className="w-full h-full flex flex-col items-center justify-between flex-1 relative z-20 pointer-events-none"
+        className="w-full h-full flex flex-col items-center flex-1 relative z-20 pointer-events-none"
       >
         <motion.div
           initial={animationsDisabled ? { y: 0 } : { y: "38vh" }}
@@ -291,7 +291,7 @@ export const Hero = React.memo(function Hero({
           transition={{ duration: animationsDisabled ? 0 : 0.58, ease: "easeOut" }}
           className="mt-6 pointer-events-auto"
         >
-          <span className="font-mono text-sm tracking-wider block min-h-[1.25rem]">
+          <span className="font-mono text-sm tracking-wider block min-h-[1.25rem] py-2 text-muted-foreground">
             <TypewriterText
               text={heroText.label}
               speed={parseBeatMs(cfg.elements.label.charSpeed, BPM)}
@@ -302,7 +302,7 @@ export const Hero = React.memo(function Hero({
               onDone={() => setLabelDone(true)}
             />
           </span>
-          <h1 className="font-serif text-3xl tracking-[0.3em] uppercase min-h-[2.5rem]">
+          <h1 className="font-serif text-3xl tracking-[0.3em] uppercase min-h-[2.5rem] ">
             <TypewriterText
               text={coupleName}
               speed={parseBeatMs(cfg.elements.name.charSpeed, BPM)}
@@ -315,43 +315,40 @@ export const Hero = React.memo(function Hero({
           </h1>
         </motion.div>
         <div className="flex-1" />
-        <div className="w-full text-left font-black  max-w-md block mb-36 pointer-events-auto">
+        <div className="w-full text-left font-bold max-w-md mb-36 pointer-events-auto">
           <h1 className={cn(
-            "text-6xl px-4 tracking-tighter border-b leading-none overflow-hidden transition-colors duration-500",
-            showBorder1 ? "border-border" : "border-transparent"
+            "text-6xl px-4 tracking-tighter block leading-none text-muted-foreground translate-y-3.9 overflow-hidden"
           )}>
             <motion.span
               {...wordReveal(cfg.elements.words.a.show)}
-              className="inline-block mr-3 "
+              className="mr-3"
             >
               {cfg.elements.words.a.text}
             </motion.span>
             <motion.span
               {...wordReveal(cfg.elements.words.new.show)}
-              className="inline-block"
             >
               {cfg.elements.words.new.text}
             </motion.span>
           </h1>
           <motion.h1
             {...wordReveal(cfg.elements.words.chapter.show)}
-            className="text-6xl px-4  tracking-tighter text-primary border-b leading-none"
+            className="text-6xl px-4 tracking-tighter leading-none"
           >
             {cfg.elements.words.chapter.text}
           </motion.h1>
           <motion.h1
             {...wordReveal(cfg.elements.words.begins.show)}
-            className="text-6xl px-4  border-b tracking-tighter leading-none"
+            className="text-6xl px-4 tracking-tighter leading-none pb-2"
           >
             {cfg.elements.words.begins.text}
           </motion.h1>
           <div className={cn(
-            "px-6 border-b transition-colors duration-500",
-            showBorder4 ? "border-border" : "border-transparent"
+            "px-5.5 "
           )}>
             <motion.p
               {...wordReveal(cfg.elements.words.tagline.show)}
-              className="border-l-4 border-primary text-primary pl-2.5 text-xs sm:text-sm font-medium tracking-wide py-2"
+              className="border-l-4 border-muted-foreground text-muted-foreground pl-2.5 text-sm font-medium tracking-wide py-2"
             >
               <TypewriterText
                 text={heroText.tagline}
