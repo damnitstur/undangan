@@ -17,6 +17,10 @@ const r2Hostname = getR2Hostname();
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // Transpile radix-ui umbrella package untuk mencegah konflik dual React instance
+  // saat SSR build dengan Turbopack. Ini memastikan shadcn `add` bisa langsung
+  // menggunakan import from "radix-ui" tanpa perlu diubah manual.
+  transpilePackages: ["radix-ui"],
   // Allow remote images from popular image hosting services and custom R2 storage
   images: {
     remotePatterns: [
