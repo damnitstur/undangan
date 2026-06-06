@@ -14,7 +14,7 @@ export default function HomePage() {
       <section className="relative z-10 flex min-h-screen items-center justify-center px-6">
         <div className="text-center">
           <h1 className="glitch font-mono text-5xl font-black uppercase tracking-[-0.08em] text-white sm:text-7xl md:text-8xl">
-            damn it&apos;s tur project
+            love u&apos;kiki
           </h1>
           <div className="mx-auto mt-6 h-px w-64 bg-gradient-to-r from-transparent via-cyan-300 to-transparent" />
         </div>
