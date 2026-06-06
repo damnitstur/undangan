@@ -7,8 +7,12 @@ import mockWeddingData from "@/data/mock-wedding-data.json";
 
 // Helper to get or create default invitation
 export async function getDefaultInvitation() {
-  // Dev mode: skip all DB calls, use mock data
-  if (process.env.NODE_ENV === "development") {
+  // Dev mode atau Build time: skip DB calls untuk mencegah kegagalan build statis/offline
+  if (
+    process.env.NODE_ENV === "development" ||
+    process.env.NEXT_PHASE === "phase-production-build" ||
+    process.env.IS_BUILD_TIME === "true"
+  ) {
     return {
       id: "mock-invitation-id",
       title: "The Wedding of Groom & Bride (Dev)",

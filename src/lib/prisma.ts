@@ -13,6 +13,11 @@ const pool =
     connectionString: process.env.DATABASE_URL,
   });
 
+// Mencegah unhandled crash akibat error koneksi idle/mendadak
+pool.on("error", (err) => {
+  console.error("Unexpected error on idle database client:", err);
+});
+
 if (process.env.NODE_ENV !== "production") globalForPrisma.pool = pool;
 
 const adapter = new PrismaPg(pool);
