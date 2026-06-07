@@ -4,11 +4,8 @@ import { useState, useEffect, useRef, useCallback } from "react";
 interface UseAudioBeatDetectorProps {
   musicUrl?: string;
   loop?: boolean;
-  /** When > 0: skip auto-detection and use this exact BPM. */
   manualBpm?: number;
-  /** Seconds from audio start to the first downbeat (phase offset). Default 0. */
   beatOffset?: number;
-  /** Whether to trigger state updates (re-renders) on every beat */
   enableBeatCountState?: boolean;
 }
 
@@ -23,42 +20,28 @@ export function useAudioBeatDetector({
   const [isPlaying, setIsPlaying] = useState(false);
   const [loadProgress, setLoadProgress] = useState(0);
   const [audioUrl, setAudioUrl] = useState<string>("");
-
   const audioRef = useRef<HTMLAudioElement | null>(null);
-
-  // Direct DOM refs — placeholder untuk debug display agar kompatibel dengan DebugMetronome
   const freqRef = useRef<HTMLSpanElement | null>(null);
   const bpmRef = useRef<HTMLSpanElement | null>(null);
   const bpmConfRef = useRef<HTMLSpanElement | null>(null);
-
   const detectedBpmRef = useRef<number>(manualBpm > 0 ? manualBpm : 113.994);
-
-  // Manual override refs — updated via useEffect so RAF always reads latest
   const manualBpmRef = useRef<number>(manualBpm);
   const beatOffsetRef = useRef<number>(beatOffset);
   useEffect(() => { manualBpmRef.current = manualBpm; }, [manualBpm]);
   useEffect(() => { beatOffsetRef.current = beatOffset; }, [beatOffset]);
-
-  // RAF references
   const lastBeatRef = useRef(-1);
   const rafRef = useRef<number | null>(null);
-
-  // Sub-beat float precision refs — updated every RAF, never trigger re-renders.
   const beatFloatRef = useRef<number>(0);
   const audioTimeRef = useRef<number>(0);
   const beatCountRef = useRef<number>(0);
-
   const audioCleanupRef = useRef<(() => void) | null>(null);
-
-  // Helper to create Audio element with graceful CORS fallback
   const createAudio = useCallback((url: string, loopSetting: boolean) => {
     const audio = new Audio(url);
     audio.crossOrigin = "anonymous";
     audio.loop = loopSetting;
     audio.preload = "auto";
-    audio.preservesPitch = true; // Preserve music pitch when speed changes
+    audio.preservesPitch = true; 
 
-    // Graceful CORS fallback: if browser blocks load because of CORS, retry without crossOrigin
     audio.addEventListener("error", () => {
       if (audio.crossOrigin === "anonymous") {
         console.warn("CORS block or loading error with crossOrigin='anonymous'. Retrying without crossOrigin...");
@@ -76,16 +59,13 @@ export function useAudioBeatDetector({
     return audio;
   }, []);
 
-  // ── Register Audio Event Listeners ─────────────────────────────────────────
   const registerAudioListeners = useCallback((audio: HTMLAudioElement) => {
     const handleEnded = () => setIsPlaying(false);
     const handlePause = () => {
-      // Only reset if the audio actually stopped (not mid-seek)
       if (!audio.seeking) setIsPlaying(false);
     };
     const handlePlay = () => setIsPlaying(true);
     const handleSeeked = () => {
-      // Sync clock immediately on user seek
       audioTimeRef.current = audio.currentTime;
     };
 
@@ -102,7 +82,6 @@ export function useAudioBeatDetector({
     };
   }, []);
 
-  // Clean up audio element and its event listeners
   const cleanupAudio = useCallback(() => {
     if (audioCleanupRef.current) {
       audioCleanupRef.current();
@@ -114,7 +93,6 @@ export function useAudioBeatDetector({
     }
   }, []);
 
-  // Instantiate and prepare audio
   const initAudio = useCallback((url: string) => {
     cleanupAudio();
     const audio = createAudio(url, loop);
@@ -125,7 +103,6 @@ export function useAudioBeatDetector({
     return audio;
   }, [cleanupAudio, createAudio, loop, registerAudioListeners]);
 
-  // Resets the virtual clock and seeks the audio element
   const resetVirtualClock = useCallback((time = 0) => {
     audioTimeRef.current = time;
 
@@ -153,7 +130,6 @@ export function useAudioBeatDetector({
     }
   }, [enableBeatCountState]);
 
-  // Preload audio as blob using fetch to get real-time progress
   useEffect(() => {
     let active = true;
     let localBlobUrl = "";
@@ -215,7 +191,6 @@ export function useAudioBeatDetector({
     };
   }, [musicUrl]);
 
-  // Instantiate the Audio element once the preloaded/stream URL is resolved
   useEffect(() => {
     if (audioUrl) {
       if (audioRef.current && (isPlaying || !audioRef.current.paused)) {
@@ -225,7 +200,6 @@ export function useAudioBeatDetector({
     }
   }, [audioUrl, initAudio]);
 
-  // ── RAF tick: read currentTime directly to update the Beat Clock (No Drift Correction) ──
   useEffect(() => {
     if (!isPlaying) {
       if (rafRef.current) {
@@ -245,7 +219,7 @@ export function useAudioBeatDetector({
           ? manualBpmRef.current
           : (detectedBpmRef.current > 0 ? detectedBpmRef.current : 113.994);
         const offset = manualBpmRef.current > 0 ? beatOffsetRef.current : 0;
-        const spb = 60 / bpm; // seconds per beat
+        const spb = 60 / bpm;
 
         const beatFloat = Math.max(0, (t - offset) / spb);
         beatFloatRef.current = beatFloat;
@@ -260,7 +234,6 @@ export function useAudioBeatDetector({
           }
         }
 
-        // Debug DOM refs update
         if (bpmRef.current) {
           const displayBpm = detectedBpmRef.current > 0 ? detectedBpmRef.current : bpm;
           bpmRef.current.innerText = `BPM: ${displayBpm.toFixed(3)}`;
@@ -285,7 +258,6 @@ export function useAudioBeatDetector({
     };
   }, [isPlaying]);
 
-  // ── Toggle play / pause ───────────────────────────────────────────────────
   const toggleMusic = useCallback(() => {
     if (!audioRef.current) {
       initAudio(musicUrl);
@@ -302,7 +274,6 @@ export function useAudioBeatDetector({
     }
   }, [musicUrl, isPlaying, initAudio]);
 
-  // ── Auto-play on invitation open ─────────────────────────────────────────
   const initializeAndPlay = useCallback(() => {
     setIsPlaying(true);
     if (!audioRef.current) {
@@ -315,14 +286,12 @@ export function useAudioBeatDetector({
     });
   }, [musicUrl, initAudio]);
 
-  // ── Cleanup ───────────────────────────────────────────────────────────────
   useEffect(() => {
     return () => {
       cleanupAudio();
     };
   }, [cleanupAudio]);
 
-  // Placeholders for audio analysis API to prevent consumer errors
   const setupAudioAnalysis = useCallback(() => {}, []);
   const resumeAudioContext = useCallback(() => {}, []);
 

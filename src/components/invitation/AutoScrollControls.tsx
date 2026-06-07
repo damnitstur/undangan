@@ -72,7 +72,7 @@ export function AutoScrollControls({
               </TooltipTrigger>
             </DropdownMenuTrigger>
             <TooltipContent side="left" className="text-xs font-medium">
-              Non-aktifkan dulu auto scrollnya
+              Stop dulu auto scrollnya
             </TooltipContent>
           </Tooltip>
 

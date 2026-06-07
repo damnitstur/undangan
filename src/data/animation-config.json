@@ -15,10 +15,10 @@
       "acara": 25.79,
       "mempelai": 34.21,
       "moment": 52.50,
-      "story": 44.5,
-      "rsvp": 46.44,
-      "ampau": 58.06,
-      "wishes": 60
+      "story": 69.21,
+      "rsvp": 100.03,
+      "ampau": 110,
+      "wishes": 117
     }
   },
   "sections": {
@@ -417,22 +417,6 @@
         }
       ]
     },
-    "rsvp": {
-      "totalBars": "4:1",
-      "header": {
-        "charSpeed": "1/8",
-        "startDelay": "1/2"
-      }
-    },
-    "wishes": {
-      "totalBars": "4:1",
-      "elements": {
-        "header": {
-          "show": "1:1",
-          "charSpeed": "1/8"
-        }
-      }
-    },
     "story": {
       "totalBars": "15:2:72",
       "elements": {
@@ -477,6 +461,29 @@
           "hide": "8:2:1"
         }
       ]
+    },
+    "rsvp": {
+      "totalBars": "4:1",
+      "header": {
+        "charSpeed": "1/8",
+        "startDelay": "1/2"
+      }
+    },
+    "ampau": {
+      "totalBars": "5:1",
+      "header": {
+        "charSpeed": "1/8",
+        "startDelay": "1/2"
+      }
+    },
+    "wishes": {
+      "totalBars": "9:1",
+      "elements": {
+        "header": {
+          "show": "1:1",
+          "charSpeed": "1/8"
+        }
+      }
     },
     "footer": {
       "elements": {

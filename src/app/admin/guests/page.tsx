@@ -106,7 +106,13 @@ export default function GuestsPage() {
   const handleShareWhatsApp = (guest: any) => {
     if (!guest.whatsappNumber) { toast.error("Nomor Whatsapp tamu belum diisi!"); return; }
     const link = getInvitationLink(guest.slug, guest.id);
-    const message = `Halo ${guest.name},\n\nKami mengundang Anda untuk menghadiri pernikahan kami.\n\nSilakan kunjungi tautan undangan digital kami:\n\n${link}\n\nTerima kasih!`;
+    const message = `Assalamu'alaikum Warahmatullahi Wabarakatuh.\n\n` +
+      `Kepada Yth. Bapak/Ibu/Saudara/i ${guest.name}\n\n` +
+      `Tanpa mengurangi rasa hormat, perkenankan kami mengundang Bapak/Ibu/Saudara/i untuk menghadiri acara pernikahan kami.\n\n` +
+      `Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu kepada kedua mempelai.\n\n` +
+      `Silakan kunjungi tautan di bawah ini untuk melihat detail undangan digital kami:\n${link}\n\n` +
+      `Atas kehadiran dan doa restunya, kami ucapkan terima kasih.\n\n` +
+      `Wassalamu'alaikum Warahmatullahi Wabarakatuh.`;
     window.open(`https://wa.me/${guest.whatsappNumber.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(message)}`, "_blank");
   };
 

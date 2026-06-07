@@ -19,6 +19,7 @@ import { MomentSection } from "./MomentSection";
 import { StorySection } from "./StorySection";
 import { LocationSection } from "./LocationSection";
 import { RSVPSection } from "./RSVPSection";
+import { AmpauSection } from "./AmpauSection";
 import { WishesSection } from "@/components/invitation/WishesSection";
 import { InvitationFooter } from "@/components/invitation/InvitationFooter";
 import { AutoScrollControls } from "./AutoScrollControls";
@@ -45,6 +46,7 @@ const MemoAutoScrollControls = memo(AutoScrollControls);
 const MemoMusicButton = memo(MusicButton);
 const MemoBottomNav = memo(BottomNav);
 const MemoStorySection = memo(StorySection);
+const MemoAmpauSection = memo(AmpauSection);
 const MemoSettingsDropdown = memo(SettingsDropdown);
 
 // ── SettingsDropdown ──────────────────────────────────────────────────────────
@@ -113,7 +115,11 @@ export function InvitationClient({
   const [motionMode, setMotionMode] = useState<MotionMode>("full");
   const animationsDisabled = motionMode === "off";
   const { theme, setTheme } = useTheme();
-  const isDark = theme === "dark";
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+  const isDark = mounted && theme === "dark";
   const [rsvp, setRsvp] = useState<any | null>(initialRSVP);
   const [isAutoScrolling, setIsAutoScrolling] = useState(false);
   // autoScrollStopped: true saat user sengaja kill (Stop), bukan sekadar jeda.
@@ -229,7 +235,7 @@ export function InvitationClient({
     mempelai: "brideGroom",
     moment: "moment",
     rsvp: "rsvp",
-    ampau: "rsvp",
+    ampau: "ampau",
     wishes: "wishes",
   };
 
@@ -679,6 +685,15 @@ export function InvitationClient({
             detectedBpm={detectedBpm}
             onRegisterPause={handleRegisterPause}
             onSectionComplete={handleSectionComplete}
+            animationsDisabled={animationsDisabled}
+          />
+          <MemoAmpauSection
+            settings={settings}
+            bgOverride={bg.ampau || bg.rsvp}
+            onRegisterPause={handleRegisterPause}
+            onSectionComplete={handleSectionComplete}
+            isAutoScrolling={isAutoScrolling}
+            detectedBpm={detectedBpm}
             animationsDisabled={animationsDisabled}
           />
           <MemoWishesSection

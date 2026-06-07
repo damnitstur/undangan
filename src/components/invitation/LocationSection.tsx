@@ -257,6 +257,21 @@ export const LocationSection = React.memo(function LocationSection({
             </h3>
           </motion.div>
 
+          {/* Venue Name & Address Info */}
+          <motion.div
+            initial={animationsDisabled ? LS_VISIBLE : LS_HIDDEN_Y16}
+            animate={cardVisible(cfg.elements.header.show) ? LS_VISIBLE : LS_HIDDEN_Y16}
+            transition={animationsDisabled ? LS_T0 : LS_T58}
+            className="text-left space-y-1 pl-8"
+          >
+            <h4 className="text-sm font-bold text-foreground">
+              {venue.name}
+            </h4>
+            <p className="text-xs text-foreground/75 leading-relaxed font-sans">
+              {venue.address}
+            </p>
+          </motion.div>
+
           {/* Google Maps iframe — slides in at beat 1 */}
           <motion.div
             initial={animationsDisabled ? LS_VISIBLE : LS_HIDDEN_Y24}

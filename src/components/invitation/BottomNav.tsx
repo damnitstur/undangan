@@ -45,8 +45,8 @@ interface DropItem {
 }
 
 const dropItems: DropItem[] = [
-  { icon: MessageSquare, targetId: "rsvp", seekTime: _st.rsvp ?? 0, label: "Pesan" },
   { icon: BookOpen, targetId: "story", seekTime: _st.story ?? 0, label: "Cerita" },
+  { icon: MessageSquare, targetId: "rsvp", seekTime: _st.rsvp ?? 0, label: "Pesan" },
   { icon: Gift, targetId: "ampau", seekTime: _st.ampau ?? 0, label: "Ampau" },
   { icon: LayoutGrid, targetId: "wishes", seekTime: _st.wishes ?? 0, label: "Ucapan" },
 ];
