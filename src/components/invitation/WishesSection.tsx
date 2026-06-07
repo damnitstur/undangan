@@ -2,8 +2,7 @@
 "use client";
 
 import { useState, useEffect, useTransition, useRef } from "react";
-import Image from "next/image";
-import { MessageCircle, Bookmark, MoreHorizontal, Edit2, ChevronDown, Pin, Lock } from "lucide-react";
+import { MessageCircle, Bookmark, MoreHorizontal, Edit2, ChevronDown, Pin, Lock, BadgeCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { addWishReply, toggleLikeWish, updateWish, getApprovedWishesPaginated } from "@/lib/actions/wishes";
 import { toast } from "sonner";
@@ -39,7 +38,6 @@ export function WishesSection({
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
 
-  const coverImage = settings.galleries?.[0]?.imageUrl || null;
 
   // Nama pasangan mempelai sebagai identitas admin — misal "Bicot & Ara"
   const coupleHandle =
@@ -351,7 +349,7 @@ export function WishesSection({
                           {post.isPinned && (
                             <span className="flex items-center gap-0.5 text-primary font-bold mr-1 shrink-0">
                               <Pin className="h-2.5 w-2.5 fill-primary text-primary rotate-45 shrink-0" />
-                              <span>Disematkan</span>
+                              <span className='sr-only'>Disematkan</span>
                               <span className="text-foreground/20 font-normal ml-1">•</span>
                             </span>
                           )}
@@ -400,20 +398,12 @@ export function WishesSection({
                     </div>
 
                     {/* ── Post card: gradient image area ── */}
-                    <div className={cn("relative mx-4 rounded-3xl overflow-hidden border", bg, border)}>
-                      {coverImage && (
-                        <Image
-                          src={coverImage}
-                          alt="cover"
-                          fill
-                          className="object-cover opacity-20 pointer-events-none select-none"
-                        />
-                      )}
-                      <div className="relative flex items-center justify-center min-h-[200px] px-8 py-10">
+                    <div className={cn("mx-4 rounded-3xl overflow-hidden border", bg, border)}>
+                      <div className="flex items-center justify-center min-h-[200px] px-8 py-10">
                         {/* Decorative quotes */}
-                        <div className="absolute top-6 left-7 text-6xl text-foreground/10 font-serif leading-none select-none">&ldquo;</div>
-                        <div className="absolute bottom-4 right-7 text-6xl text-foreground/10 font-serif leading-none select-none rotate-180">&rdquo;</div>
-                        <p className="text-foreground/90 text-base sm:text-lg font-serif italic text-center leading-relaxed z-10 relative max-w-[280px]">
+                        <div className="absolute top-6 left-7 text-6xl text-muted-foreground font-serif leading-none select-none">&ldquo;</div>
+                        <div className="absolute bottom-4 right-7 text-6xl text-muted-foreground font-serif leading-none select-none rotate-180">&rdquo;</div>
+                        <p className="text-foreground/90 text-base sm:text-lg text-center italic leading-relaxed z-10 relative max-w-[280px]">
                           {post.message}
                         </p>
                       </div>
@@ -457,9 +447,14 @@ export function WishesSection({
                               Lihat semua {post.replies.length} komentar
                             </p>
                           )}
-                          <p className="text-xs font-sans text-foreground/70 line-clamp-2">
-                            <span className="font-bold text-foreground mr-1">{toTitleCase(latestComment.name)}</span>
-                            {latestComment.message}
+                          <p className="text-xs font-sans text-foreground/70 line-clamp-2 flex items-baseline flex-wrap gap-x-1">
+                            <span className={`font-bold leading-none shrink-0 flex items-center gap-0.5 ${latestComment.isAdmin ? "text-foreground" : "text-foreground"}`}>
+                              {latestComment.isAdmin ? coupleHandle : toTitleCase(latestComment.name)}
+                              {latestComment.isAdmin && (
+                                <BadgeCheck className="inline-block h-4 w-4 fill-blue-500 stroke-background align-middle shrink-0" />
+                              )}
+                            </span>
+                            <span>{latestComment.message}</span>
                           </p>
                         </button>
                       </div>

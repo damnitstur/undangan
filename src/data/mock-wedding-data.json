@@ -158,7 +158,7 @@
     {
       "id": "dev-wish-1",
       "name": "it's tur",
-      "message": "duda semakin didepan duda semakin didepan duda semakin didepan duda semakin didepan",
+      "message": "Bot test",
       "createdAt": "2026-05-28T00:00:00.000Z",
       "likes": 99,
       "isLiked": false,
@@ -169,15 +169,6 @@
           "createdAt": "2026-05-28T00:30:00.000Z"
         }
       ]
-    },
-    {
-      "id": "dev-wish-2",
-      "name": "Keluarga Cemara",
-      "message": "Selamat menempuh hidup baru Pria dan Nita! Semoga menjadi keluarga yang sakinah, mawaddah, warahmah.",
-      "createdAt": "2026-05-27T08:00:00.000Z",
-      "likes": 24,
-      "isLiked": true,
-      "replies": []
     }
   ]
 }
