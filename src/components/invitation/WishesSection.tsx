@@ -399,7 +399,7 @@ export function WishesSection({
 
                     {/* ── Post card: gradient image area ── */}
                     <div className={cn("mx-4 rounded-3xl overflow-hidden border", bg, border)}>
-                      <div className="flex items-center justify-center min-h-[200px] px-8 py-10">
+                      <div className="flex relative items-center justify-center min-h-[200px] px-8 py-10">
                         {/* Decorative quotes */}
                         <div className="absolute top-6 left-7 text-6xl text-muted-foreground font-serif leading-none select-none">&ldquo;</div>
                         <div className="absolute bottom-4 right-7 text-6xl text-muted-foreground font-serif leading-none select-none rotate-180">&rdquo;</div>

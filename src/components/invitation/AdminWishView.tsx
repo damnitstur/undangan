@@ -2,9 +2,9 @@
 "use client";
 
 import React, { useState, useEffect, useTransition } from "react";
-import { Heart, MessageCircle, LogOut, ShieldCheck, Bookmark, Search, X, Pin } from "lucide-react";
+import { Heart, MessageCircle, LogOut, ShieldCheck, Bookmark, Search, X, Pin, BadgeCheck, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { addWishReply, toggleLikeWish, togglePinWish } from "@/lib/actions/wishes";
+import { addWishReply, toggleLikeWish, togglePinWish, deleteWish } from "@/lib/actions/wishes";
 import { toast } from "sonner";
 import { signOut } from "next-auth/react";
 import { PushNotificationRegister } from "./PushNotificationRegister";
@@ -162,9 +162,7 @@ function AdminReplyNode({ node, depth, coupleHandle, postId, onReplyClick, paren
               {displayName}
             </span>
             {node.isAdmin && (
-              <span className="text-[8px] font-extrabold bg-foreground/10 text-foreground/50 px-1.5 py-0.5 rounded-full mr-1.5 font-sans">
-                ✓
-              </span>
+              <BadgeCheck className="inline-block h-3.5 w-3.5 fill-blue-500 stroke-background align-middle -mt-0.5 mr-1" />
             )}
             <span className="text-foreground/80 font-normal break-words">
               {depth > 1 && parentName && (
@@ -236,6 +234,7 @@ export function AdminWishView({ wishes, adminName }: AdminWishViewProps) {
   const [replyingTo, setReplyingTo] = useState<{ id: string; name: string; postId: string } | null>(null);
   const [commentText, setCommentText] = useState("");
   const [isPending, startTransition] = useTransition();
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   useEffect(() => {
     let likedIds: string[] = [];
@@ -337,6 +336,26 @@ export function AdminWishView({ wishes, adminName }: AdminWishViewProps) {
         setPosts((prev) =>
           prev.map((p) => (p.id === id ? { ...p, isPinned: post.isPinned } : p))
         );
+      }
+    });
+  };
+
+  const handleDeletePost = (id: string) => {
+    if (confirmDeleteId !== id) {
+      // First click — ask for confirmation
+      setConfirmDeleteId(id);
+      return;
+    }
+    // Second click — execute delete
+    setConfirmDeleteId(null);
+    setPosts((prev) => prev.filter((p) => p.id !== id));
+    startTransition(async () => {
+      const res = await deleteWish(id);
+      if (!res.success) {
+        toast.error(res.error || "Gagal menghapus ucapan");
+        // Re-fetch would be ideal but a page reload is simplest as fallback
+      } else {
+        toast.success("Ucapan berhasil dihapus.");
       }
     });
   };
@@ -454,21 +473,40 @@ export function AdminWishView({ wishes, adminName }: AdminWishViewProps) {
                     <p className="text-[10px] text-foreground/40 font-sans">{formatRelativeTime(post.createdAt)}</p>
                   </div>
                 </div>
-                <button
-                  onClick={() => handleTogglePin(post.id)}
-                  disabled={isPending}
-                  className="p-1.5 hover:bg-foreground/5 rounded-full transition-colors cursor-pointer"
-                  title={post.isPinned ? "Lepas sematan" : "Sematkan di atas"}
-                >
-                  <Pin
+                 {/* Pin + Delete buttons */}
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => handleTogglePin(post.id)}
+                    disabled={isPending}
+                    className="p-1.5 hover:bg-foreground/5 rounded-full transition-colors cursor-pointer"
+                    title={post.isPinned ? "Lepas sematan" : "Sematkan di atas"}
+                  >
+                    <Pin
+                      className={cn(
+                        "h-4 w-4 transition-all duration-200",
+                        post.isPinned
+                          ? "fill-primary text-primary rotate-45"
+                          : "text-foreground/30 hover:text-foreground/75"
+                      )}
+                    />
+                  </button>
+                  <button
+                    onClick={() => handleDeletePost(post.id)}
+                    disabled={isPending}
                     className={cn(
-                      "h-4 w-4 transition-all duration-200",
-                      post.isPinned
-                        ? "fill-primary text-primary rotate-45"
-                        : "text-foreground/30 hover:text-foreground/75"
+                      "p-1.5 rounded-full transition-all duration-200 cursor-pointer",
+                      confirmDeleteId === post.id
+                        ? "bg-red-500/15 text-red-500 hover:bg-red-500/25"
+                        : "hover:bg-foreground/5 text-foreground/30 hover:text-red-500"
                     )}
-                  />
-                </button>
+                    title={confirmDeleteId === post.id ? "Ketuk lagi untuk konfirmasi hapus" : "Hapus ucapan"}
+                    onBlur={() => {
+                      if (confirmDeleteId === post.id) setConfirmDeleteId(null);
+                    }}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
 
               {/* Message */}
