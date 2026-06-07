@@ -204,7 +204,7 @@ export const MomentSection = React.memo(function MomentSection({
     <section
       ref={sectionRef}
       id="moment"
-      className="h-full min-h-svh relative flex flex-col justify-between py-10 px-6 overflow-hidden snap-start snap-always w-full"
+      className="h-full min-h-svh relative flex flex-col justify-between py-6 px-6 overflow-hidden snap-start snap-always w-full"
     >
       {/* ── Full-screen photo slideshow ───────────────────────────────────── */}
       <div className="absolute inset-0 z-0 overflow-hidden bg-card">
@@ -267,7 +267,7 @@ export const MomentSection = React.memo(function MomentSection({
         transition={animationsDisabled ? MS_T0 : MS_T50}
       >
         <Camera className="h-5 w-5 text-foreground/60 stroke-[2] shrink-0" />
-        <h3 className="text-xl font-bold tracking-wide font-sans">
+        <h3 className="text-sm uppercase font-bold tracking-wide font-sans">
           {headerText}
           {!animationsDisabled && headerStarted && !headerDone && <Cursor />}
         </h3>

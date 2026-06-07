@@ -212,7 +212,7 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
               animate={BG_VISIBLE}
               exit={BG_OPACITY_0}
               transition={BG_T05}
-              className="text-2xl text-center leading-none tracking-tight font-bold text-gray-200 dark:text-white text-shadow-[0_0.5px_0_var(--foreground)]"
+              className="text-2xl text-center leading-none tracking-tight bg-background dark:bg-transparent inline-block font-bold  text-foreground dark:text-white text-shadow-[0_0.5px_0_var(--primary)]"
             >
               {activeLyric.text}
             </motion.p>
@@ -220,7 +220,7 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
         </AnimatePresence>
       </div>
 
-      <div className="w-full max-w-md mx-auto flex-1 flex flex-col py-2.5 gap-5 z-10">
+      <div className="w-full max-w-md mx-auto flex-1 flex flex-col gap-5 z-10">
 
         {/* ── 1. Section header ──────────────────────────────────────────── */}
         <motion.div
@@ -229,14 +229,14 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
           animate={(animationsDisabled || isSectionInView) ? BG_VISIBLE : BG_HIDDEN_Y16}
           transition={animationsDisabled ? BG_T0 : BG_T50}
         >
-          <Heart className="h-5 w-5 stroke-[2]" />
-          <h3 className="text-lg font-bold tracking-wide font-sans uppercase">
+          <Heart className="h-5 w-5 fill-green-600" />
+          <span className="text-sm font-bold tracking-wide font-sans uppercase">
             Bride &amp; Groom
-          </h3>
+          </span>
         </motion.div>
 
         {/* ── 2. Profile cards: groom from left, bride from right ────────── */}
-        <div className="grid grid-cols-2 w-full">
+        <div className="grid grid-cols-2 pt-6 w-full">
 
           {/* Groom — slides from LEFT */}
           <motion.div
@@ -338,7 +338,7 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
                     animate={isVisible ? BG_VISIBLE : BG_HIDDEN_Y36}
                     transition={animationsDisabled ? BG_T0 : BG_SPRING_SOFT}
                     className={cn(
-                      "text-5xl sm:text-6xl font-bold tracking-tighter leading-none inline-block transition-colors duration-700",
+                      "text-4xl font-bold tracking-tighter leading-none inline-block transition-colors duration-700",
                       hasColor
                         ? w.colorTarget === "primary" ? "text-primary" : "text-muted-foreground"
                         : "text-muted-foreground/30"
@@ -361,7 +361,7 @@ export const BrideGroomSection = React.memo(function BrideGroomSection({
                     animate={isVisible ? BG_VISIBLE : BG_HIDDEN_Y36}
                     transition={animationsDisabled ? BG_T0 : BG_SPRING_SOFT}
                     className={cn(
-                      "text-5xl sm:text-6xl font-bold tracking-tighter leading-none inline-block transition-colors duration-700",
+                      "text-4xl font-bold tracking-tighter leading-none inline-block transition-colors duration-700",
                       hasColor
                         ? w.colorTarget === "primary" ? "text-primary" : "text-muted-foreground"
                         : "text-muted-foreground/30"

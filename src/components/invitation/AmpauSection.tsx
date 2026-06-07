@@ -121,7 +121,7 @@ export const AmpauSection = React.memo(function AmpauSection({
     <section
       id="ampau"
       ref={sectionRef}
-      className="min-h-svh flex flex-col justify-start items-center py-10 px-6 text-center relative overflow-hidden snap-start snap-always w-full border-t border-border scroll-mt-20"
+      className="min-h-svh flex flex-col justify-start items-center py-6 px-6 text-center relative overflow-hidden snap-start snap-always w-full border-t border-border scroll-mt-20"
     >
       {/* Background Image with Dark Overlay */}
       <div className="absolute inset-0 -z-10 select-none overflow-hidden">
@@ -145,8 +145,8 @@ export const AmpauSection = React.memo(function AmpauSection({
             animate={(animationsDisabled || isInView) ? AM_VISIBLE : AM_HIDDEN_Y16}
             transition={animationsDisabled ? AM_T0 : AM_T50}
           >
-            <Gift className="h-6 w-6 text-foreground stroke-[2]" />
-            <h3 className="text-2xl font-bold tracking-wide font-sans min-h-[2rem] flex items-center">
+            <Gift className="h-5 w-5 text-foreground stroke-[2] fill-green-600" />
+            <h3 className="text-sm font-bold tracking-wide font-sans min-h-[2rem] flex items-center">
               <span>
                 {headerText}
                 {!animationsDisabled && isInView && !headerType.done && <Cursor />}

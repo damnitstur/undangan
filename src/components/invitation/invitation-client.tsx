@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState, useRef, useCallback, memo } from "react";
-import { Settings } from "lucide-react";
+import { Settings, HelpCircle } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { trackVisit } from "@/lib/actions/analytics";
 import { AnimatePresence } from "motion/react";
@@ -36,6 +36,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 
 // Module-level memo wrappers — created once, stable component types.
 // Prevents these components from re-rendering on every InvitationClient
@@ -61,31 +68,71 @@ function SettingsDropdown({
   isDark: boolean;
   onToggleTheme: () => void;
 }) {
+  const [helpOpen, setHelpOpen] = useState(false);
+
   return (
-    <div className="fixed top-4 right-4 z-50">
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="outline"
-            size="icon"
-            aria-label="Settings"
-          >
-            <Settings />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent side="bottom" align="start" className="min-w-[152px]">
-          <DropdownMenuItem onClick={onToggleMotion} className="gap-2.5 text-[11px] font-semibold cursor-pointer">
-            <span className={`w-2 h-2 rounded-full shrink-0 ${motionMode === "full" ? "bg-primary" : "bg-foreground/25"}`} />
-            {motionMode === "full" ? "Animation On" : "Animation Off"}
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={onToggleTheme} className="gap-2.5 text-[11px] font-semibold cursor-pointer">
-            <span className="text-sm leading-none">{isDark ? "☀" : "☾"}</span>
-            {isDark ? "Light Mode" : "Dark Mode"}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
+    <>
+      <div className="fixed top-4 right-4 z-50">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Settings"
+            >
+              <Settings />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="bottom" align="end" className="min-w-[152px]">
+            <DropdownMenuItem onClick={onToggleMotion} className="gap-2.5 text-[11px] font-semibold cursor-pointer">
+              <span className={`w-2 h-2 rounded-full shrink-0 ${motionMode === "full" ? "bg-primary" : "bg-foreground/25"}`} />
+              {motionMode === "full" ? "Animation On" : "Animation Off"}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={onToggleTheme} className="gap-2.5 text-[11px] font-semibold cursor-pointer">
+              <span className="text-sm leading-none">{isDark ? "☀" : "☾"}</span>
+              {isDark ? "Light Mode" : "Dark Mode"}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onSelect={() => {
+                setTimeout(() => setHelpOpen(true), 100);
+              }}
+              className="gap-2.5 text-[11px] font-semibold cursor-pointer"
+            >
+              <HelpCircle className="h-3.5 w-3.5 shrink-0" />
+              Bantuan & Info
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
+      <Dialog open={helpOpen} onOpenChange={setHelpOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <HelpCircle className="h-5 w-5 text-primary shrink-0" />
+              Informasi Navigasi & Lirik
+            </DialogTitle>
+            <DialogDescription asChild>
+              <div className="text-xs text-foreground/70 leading-relaxed space-y-4 pt-3">
+                <p>
+                  <strong>Navigasi Saat Auto-Scroll Aktif</strong>
+                  <br />
+                  Untuk menjaga sinkronisasi antara musik, animasi, dan perpindahan halaman, navigasi memerlukan <strong>dua kali ketukan cepat (double-tap)</strong> saat auto-scroll sedang berjalan.
+                </p>
+
+                <p>
+                  <strong>Sinkronisasi Music, Animasi, dan Auto-Scroll</strong>
+                  <br />
+                  Fitur sinkronisasi music + lyrics , animasi, auto-scroll, pada tombol navigasi saat ini masih berada dalam tahap <strong>Beta</strong>.<br /> Pada beberapa perangkat atau browser tertentu, mungkin masih terdapat perbedaan waktu sinkronisasi maupun respons navigasi. <br /> Kami terus melakukan penyempurnaan untuk meningkatkan stabilitas dan pengalaman penggunaan.
+                </p>
+              </div>
+            </DialogDescription>
+          </DialogHeader>
+        </DialogContent>
+      </Dialog >
+    </>
   );
 }
 
@@ -114,12 +161,12 @@ export function InvitationClient({
   const [isOpen, setIsOpen] = useState(false);
   const [motionMode, setMotionMode] = useState<MotionMode>("full");
   const animationsDisabled = motionMode === "off";
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, resolvedTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     setMounted(true);
   }, []);
-  const isDark = mounted && theme === "dark";
+  const isDark = mounted && resolvedTheme === "dark";
   const [rsvp, setRsvp] = useState<any | null>(initialRSVP);
   const [isAutoScrolling, setIsAutoScrolling] = useState(false);
   // autoScrollStopped: true saat user sengaja kill (Stop), bukan sekadar jeda.
@@ -481,13 +528,13 @@ export function InvitationClient({
     });
     if (!isAutoScrolling) return;
     sectionEntryAudioTimeRef.current = audioRef.current?.currentTime ?? 0;
-    
+
     if (skipInitialSnapRef.current) {
       console.log("[Client] skipInitialSnap was true, skipping snap and resetting to false.");
       skipInitialSnapRef.current = false;
       return;
     }
-    
+
     console.log("[Client] Running snapping from isAutoScrolling effect.");
     runSnapping();
   }, [isAutoScrolling]);
@@ -724,6 +771,7 @@ export function InvitationClient({
           <MemoBottomNav
             onNavigate={handleNavigate}
             isAutoScrolling={isAutoScrolling}
+            animationsDisabled={animationsDisabled}
             onSeekAudio={devSeekAudio}
           />
 

@@ -225,7 +225,7 @@ export const RSVPSection = React.memo(function RSVPSection({
     <section
       id="rsvp"
       ref={sectionRef}
-      className="scroll-mt-20 min-h-svh flex flex-col justify-start items-center py-10 px-6 text-center relative overflow-hidden snap-start snap-always w-full"
+      className="scroll-mt-20 min-h-svh flex flex-col justify-start items-center py-6 px-6 text-center relative overflow-hidden snap-start snap-always w-full"
     >
       {/* Background Image with Dark Overlay */}
       <div className="absolute inset-0 -z-10 select-none overflow-hidden">
@@ -249,8 +249,8 @@ export const RSVPSection = React.memo(function RSVPSection({
           animate={(animationsDisabled || isInView) ? RS_VISIBLE : RS_HIDDEN_Y16}
           transition={animationsDisabled ? RS_T0 : RS_T50}
         >
-          <Mail className="h-6 w-6 text-foreground stroke-[2]" />
-          <h3 className="text-2xl font-bold tracking-wide font-sans min-h-[2rem] flex items-center">
+          <Mail className="h-5 w-5  text-foreground stroke-[2] " />
+          <h3 className="text-sm font-bold tracking-wide font-sans min-h-[2rem] flex items-center">
             <span>
               {headerText}
               {!animationsDisabled && isInView && !headerType.done && <Cursor />}

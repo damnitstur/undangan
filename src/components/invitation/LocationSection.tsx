@@ -216,7 +216,7 @@ export const LocationSection = React.memo(function LocationSection({
       className="h-full min-h-svh relative flex flex-col items-center justify-between text-center overflow-hidden snap-start snap-always w-full"
     >
       {/* ── Lyric overlay (absolute, full-section, bottom-anchored) ─────── */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 pointer-events-none flex w-full max-w-xs">
+      <div className="absolute top-1/3 left-1/2 -translate-x-1/2 z-50 pointer-events-none w-full px-6 text-center">
         <AnimatePresence mode="wait">
           {activeLyric && (
             <motion.p
@@ -225,7 +225,7 @@ export const LocationSection = React.memo(function LocationSection({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -14 }}
               transition={{ duration: 0.32, ease: "easeInOut" }}
-              className="text-muted-foreground text-3xl font bold capitalize leading-relax text-right"
+              className="text-2xl text-center leading-none tracking-tight bg-primary/75  inline-block font-bold text-white text-shadow-[0_0.5px_0_var(--primary)]"
             >
               {activeLyric.text}
             </motion.p>
@@ -233,11 +233,11 @@ export const LocationSection = React.memo(function LocationSection({
         </AnimatePresence>
       </div>
 
-      <div className="flex-1 flex flex-col justify-center items-center py-6 px-6 w-full z-10">
+      <div className="flex-1 flex flex-col justify-center items-center py-4 px-6 w-full z-10">
         <div className="w-full max-w-md space-y-4">
 
           <motion.div
-            className="flex items-center gap-3 justify-left"
+            className="flex items-center gap-3 justify-left pb-2.5"
             initial={animationsDisabled ? LS_VISIBLE : LS_HIDDEN_Y16}
             animate={cardVisible(cfg.elements.header.show) ? LS_VISIBLE : LS_HIDDEN_Y16}
             transition={animationsDisabled ? LS_T0 : LS_T58}
@@ -247,9 +247,9 @@ export const LocationSection = React.memo(function LocationSection({
               transition={animationsDisabled ? LS_T0 : LS_T35}
               key={isPlaying ? localBeat : "static"}
             >
-              <MapPin className="h-5 w-5 stroke-[2]" />
+              <MapPin className="h-5 w-5 fill-green-600" />
             </motion.span>
-            <h3 className="text-xl font-bold tracking-wide font-sans min-h-[1.75rem] flex items-center">
+            <h3 className="text-sm uppercase font-bold tracking-wide font-sans min-h-[1.75rem] flex items-center">
               <span>
                 {headerText}
                 {!animationsDisabled && isSectionInView && !headerType.done && <Cursor />}
@@ -262,7 +262,7 @@ export const LocationSection = React.memo(function LocationSection({
             initial={animationsDisabled ? LS_VISIBLE : LS_HIDDEN_Y16}
             animate={cardVisible(cfg.elements.header.show) ? LS_VISIBLE : LS_HIDDEN_Y16}
             transition={animationsDisabled ? LS_T0 : LS_T58}
-            className="text-left space-y-1 pl-8"
+            className="text-left space-y-1 pl-4 border-l-4 border-green-600"
           >
             <h4 className="text-sm font-bold text-foreground">
               {venue.name}

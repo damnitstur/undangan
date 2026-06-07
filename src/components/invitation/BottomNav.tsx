@@ -4,7 +4,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   Home, Calendar, MapPin, Heart, Camera,
-  MessageSquare, Gift, LayoutGrid, Plus, BookOpen,
+  Mail, Gift, LayoutGrid, Plus, BookOpen,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import dynamic from "next/dynamic";
@@ -46,7 +46,7 @@ interface DropItem {
 
 const dropItems: DropItem[] = [
   { icon: BookOpen, targetId: "story", seekTime: _st.story ?? 0, label: "Cerita" },
-  { icon: MessageSquare, targetId: "rsvp", seekTime: _st.rsvp ?? 0, label: "Pesan" },
+  { icon: Mail, targetId: "rsvp", seekTime: _st.rsvp ?? 0, label: "Pesan" },
   { icon: Gift, targetId: "ampau", seekTime: _st.ampau ?? 0, label: "Ampau" },
   { icon: LayoutGrid, targetId: "wishes", seekTime: _st.wishes ?? 0, label: "Ucapan" },
 ];
@@ -60,6 +60,8 @@ interface BottomNavProps {
   onSeekAudio?: (time: number) => void;
   /** When true, dropdown auto-opens when scroll lands on a drop section (rsvp/ampau/wishes). */
   isAutoScrolling?: boolean;
+  /** When true, animations/auto-scroll are disabled entirely. */
+  animationsDisabled?: boolean;
 }
 
 const BOTTOM_NAV_GLASS_STYLE = {
@@ -69,7 +71,28 @@ const BOTTOM_NAV_GLASS_STYLE = {
   zIndex: 50,
 } as const;
 
-export function BottomNav({ onNavigate, onSeekAudio, isAutoScrolling = false }: BottomNavProps) {
+let lastClickTime = 0;
+let lastClickTarget = "";
+
+function checkDoubleClick(targetId: string, delay = 350): boolean {
+  const now = Date.now();
+  const isDouble = lastClickTarget === targetId && (now - lastClickTime) < delay;
+  if (isDouble) {
+    lastClickTime = 0;
+    lastClickTarget = "";
+  } else {
+    lastClickTime = now;
+    lastClickTarget = targetId;
+  }
+  return isDouble;
+}
+
+export function BottomNav({
+  onNavigate,
+  onSeekAudio,
+  isAutoScrolling = false,
+  animationsDisabled = false,
+}: BottomNavProps) {
   const [activeSection, setActiveSection] = useState("hero");
   const [activeDropSection, setActiveDropSection] = useState<string | null>(null);
   const [dropOpen, setDropOpen] = useState(false);
@@ -78,6 +101,17 @@ export function BottomNav({ onNavigate, onSeekAudio, isAutoScrolling = false }: 
   // Ref so scroll handler always reads current isAutoScrolling without re-subscribing
   const isAutoScrollingRef = useRef(isAutoScrolling);
   useEffect(() => { isAutoScrollingRef.current = isAutoScrolling; }, [isAutoScrolling]);
+
+  const isProgrammaticRef = useRef(false);
+  const programmaticTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (programmaticTimeoutRef.current) clearTimeout(programmaticTimeoutRef.current);
+    };
+  }, []);
+
+  const useDoubleClick = !animationsDisabled && isAutoScrolling;
 
   // Close auto-opened dropdown when auto-scroll ends
   useEffect(() => {
@@ -93,6 +127,7 @@ export function BottomNav({ onNavigate, onSeekAudio, isAutoScrolling = false }: 
     if (!container) return;
 
     const handleScroll = () => {
+      if (isProgrammaticRef.current) return;
       const scrollPosition = container.scrollTop + container.clientHeight / 2;
       let inNavSection = false;
 
@@ -151,14 +186,46 @@ export function BottomNav({ onNavigate, onSeekAudio, isAutoScrolling = false }: 
     targetId: string,
     seekTime: number,
   ) => {
-    setActiveSection(targetId);
-    setDropOpen(false);
-    onNavigate?.(targetId, seekTime);
+    const execute = () => {
+      isProgrammaticRef.current = true;
+      setActiveSection(targetId);
+      setDropOpen(false);
+      if (programmaticTimeoutRef.current) clearTimeout(programmaticTimeoutRef.current);
+      programmaticTimeoutRef.current = setTimeout(() => {
+        isProgrammaticRef.current = false;
+      }, 1000);
+      onNavigate?.(targetId, seekTime);
+    };
+
+    if (useDoubleClick) {
+      if (checkDoubleClick(targetId)) {
+        execute();
+      }
+    } else {
+      execute();
+    }
   };
 
   const handleDropClick = (targetId: string, seekTime: number) => {
-    setDropOpen(false);
-    onNavigate?.(targetId, seekTime);
+    const execute = () => {
+      isProgrammaticRef.current = true;
+      setActiveSection("");
+      setActiveDropSection(targetId);
+      setDropOpen(false);
+      if (programmaticTimeoutRef.current) clearTimeout(programmaticTimeoutRef.current);
+      programmaticTimeoutRef.current = setTimeout(() => {
+        isProgrammaticRef.current = false;
+      }, 1000);
+      onNavigate?.(targetId, seekTime);
+    };
+
+    if (useDoubleClick) {
+      if (checkDoubleClick(targetId)) {
+        execute();
+      }
+    } else {
+      execute();
+    }
   };
 
   return (
@@ -208,7 +275,12 @@ export function BottomNav({ onNavigate, onSeekAudio, isAutoScrolling = false }: 
               return (
                 <DropdownMenuItem
                   key={item.targetId}
-                  onClick={() => handleDropClick(item.targetId, item.seekTime)}
+                  onSelect={(e) => {
+                    if (useDoubleClick) {
+                      e.preventDefault();
+                    }
+                    handleDropClick(item.targetId, item.seekTime);
+                  }}
                   title={item.label}
                   className={cn(
                     "flex items-center justify-center p-2.5 rounded-lg cursor-pointer transition-colors duration-200 focus:bg-white/10",

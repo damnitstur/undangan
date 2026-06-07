@@ -264,6 +264,29 @@ export const StorySection = React.memo(function StorySection({
   const localBeatRef = useRef(0);
   const localTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  // Helper: force-clear the lyric clock (called both from handleItemInView and isAutoScrolling guard)
+  const clearLyricClock = useCallback(() => {
+    itemsInViewRef.current.clear();
+    storyEntryAudioTimeRef.current = null;
+    if (localTimerRef.current) {
+      clearInterval(localTimerRef.current);
+      localTimerRef.current = null;
+    }
+    localBeatRef.current = 0;
+    setLocalBeat(0);
+    setAnyItemInView(false);
+  }, []);
+
+  // Guard: when auto-scroll stops, immediately clear the lyric clock.
+  // This fixes the race where IntersectionObserver hasn't fired yet (stale anyItemInView=true)
+  // but isAutoScrolling is false → lyric can't show. Then when auto-scroll restarts 1500ms later,
+  // anyItemInView is already false so no stale lyric appears.
+  useEffect(() => {
+    if (!isAutoScrolling) {
+      clearLyricClock();
+    }
+  }, [isAutoScrolling, clearLyricClock]);
+
   const handleItemInView = useCallback((index: number, inView: boolean) => {
     if (inView) {
       itemsInViewRef.current.add(index);
@@ -317,7 +340,11 @@ export const StorySection = React.memo(function StorySection({
   type LyricLine = { text: string; show: string; hide: string };
   const storyCfg = animConfig.sections.story as any;
   const lyricsArr = storyCfg?.lyrics as LyricLine[] | undefined;
-  const activeLyric = isAutoScrolling && anyItemInView && (lyricsArr?.length ?? 0) > 0
+  // Extra guard: storyEntryAudioTimeRef.current !== null (entry time captured) OR localBeat > 0
+  // prevents the first lyric (show: "1:1:0" = beat 0) from flashing when the clock is
+  // reset to 0 after navigating away but before IntersectionObserver fires its update.
+  const hasClockStarted = storyEntryAudioTimeRef.current !== null || localBeat > 0;
+  const activeLyric = isAutoScrolling && anyItemInView && hasClockStarted && (lyricsArr?.length ?? 0) > 0
     ? (lyricsArr!.find(l => storyBeatsDiff >= BB(l.show) && storyBeatsDiff < BB(l.hide)) ?? null)
     : null;
 
