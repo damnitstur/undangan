@@ -58,10 +58,10 @@ export function WishStandalonePage({
       {guest?.name && (
         <div className="px-5 pt-5 pb-2 border-b border-border">
           <p className="text-[10px] text-foreground/35 font-sans uppercase tracking-widest mb-0.5">
-            Halo,
+            Hi,
           </p>
           <p className="text-sm font-bold font-sans leading-snug">
-            {guest.name.toLowerCase().replace(/\b\w/g, (c: string) => c.toUpperCase())} 🎊
+            {guest.name.toLowerCase().replace(/\b\w/g, (c: string) => c.toUpperCase())}
           </p>
           {isVerified && (
             <p className="text-[10px] text-foreground/40 font-sans mt-0.5">

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { WishSchema } from "@/lib/validations/schemas";
 import { getDefaultInvitation } from "./settings";
 import { revalidateTag as nextRevalidateTag, revalidatePath } from "next/cache";
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const revalidateTag = nextRevalidateTag as any;
 import { notifyGuestOfReply } from "./push";
 import mockWeddingData from "@/data/mock-wedding-data.json";
@@ -65,6 +66,7 @@ export async function getApprovedWishes() {
 // ─── WRITE ─────────────────────────────────────────────────────────────────
 
 // Tamu kirim ucapan baru — langsung APPROVED, tidak perlu moderasi
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function submitWish(data: any, guestId: string, slug: string) {
   const parsed = WishSchema.safeParse(data);
   if (!parsed.success) {
@@ -289,6 +291,7 @@ export async function updateWish(message: string, guestId: string, slug: string)
       },
       data: {
         message: message.trim(),
+        isEdited: true,
       },
     });
 
@@ -403,6 +406,7 @@ function getMockWishes() {
     status: "APPROVED" as const,
     createdAt: new Date(w.createdAt),
     updatedAt: new Date(w.createdAt),
+    isEdited: false,
     invitationId: "mock-invitation-id",
   }));
 }
@@ -415,6 +419,7 @@ function getMockWishesWithReplies() {
     status: "APPROVED" as const,
     createdAt: new Date(w.createdAt),
     updatedAt: new Date(w.createdAt),
+    isEdited: false,
     invitationId: "mock-invitation-id",
     replies: (w.replies ?? []).map((r, ri) => ({
       id: `mock-reply-${w.id}-${ri}`,

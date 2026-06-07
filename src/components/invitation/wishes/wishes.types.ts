@@ -23,6 +23,7 @@ export interface WishPost {
   replies: WishReply[];
   guestId?: string | null;
   isPinned?: boolean;
+  isEdited?: boolean;
 }
 
 export interface WishesSectionProps {

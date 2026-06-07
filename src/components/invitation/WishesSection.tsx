@@ -76,6 +76,7 @@ export function WishesSection({
         })),
         guestId: w.guestId,
         isPinned: w.isPinned,
+        isEdited: w.isEdited,
       })));
       setPage(0);
       setHasMore(initialHasMore);
@@ -163,7 +164,7 @@ export function WishesSection({
     const previousPosts = [...posts];
     setPosts((prev) =>
       prev.map((p) =>
-        p.id === postId ? { ...p, message: newMessage, updatedAt: new Date() } : p
+        p.id === postId ? { ...p, message: newMessage, updatedAt: new Date(), isEdited: true } : p
       )
     );
 
@@ -207,6 +208,7 @@ export function WishesSection({
         })),
         guestId: w.guestId,
         isPinned: w.isPinned,
+        isEdited: w.isEdited,
       }));
 
       setPosts((prev) => [...prev, ...newPosts]);
@@ -354,7 +356,7 @@ export function WishesSection({
                             </span>
                           )}
                           <span>{formatTime(post.createdAt)}</span>
-                          {post.updatedAt && (new Date(post.updatedAt).getTime() - new Date(post.createdAt).getTime() > 10000) && (
+                          {post.isEdited && (
                             <span className="text-[9px] text-foreground/35 font-medium ml-1.5 font-sans italic">
                               • (disunting)
                             </span>
