@@ -14,7 +14,10 @@ export async function getGuests() {
 
     return await prisma.guest.findMany({
       where: { invitationId: invitation.id },
-      include: { rsvp: true },
+      include: {
+        rsvp: true,
+        _count: { select: { visitLogs: true } },
+      },
       orderBy: { createdAt: "desc" },
     });
   } catch (error) {
@@ -116,6 +119,26 @@ export async function deleteGuest(id: string) {
   } catch (error) {
     console.error("Failed to delete guest:", error);
     return { success: false, error: "Gagal menghapus data tamu" };
+  }
+}
+
+export async function markWhatsappSent(id: string) {
+  try {
+    const invitation = await getDefaultInvitation();
+    if (invitation.id === "mock-invitation-id") {
+      return { success: true };
+    }
+
+    await prisma.guest.update({
+      where: { id },
+      data: { whatsappSentAt: new Date() },
+    });
+
+    revalidatePath("/admin/guests");
+    return { success: true };
+  } catch (error) {
+    console.error("Failed to mark whatsapp sent:", error);
+    return { success: false, error: "Gagal mencatat status pengiriman" };
   }
 }
 

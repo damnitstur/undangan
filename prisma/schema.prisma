@@ -231,23 +231,25 @@ model Story {
 }
 
 model Guest {
-  id             String             @id @default(cuid())
-  invitationId   String
-  name           String
-  slug           String             @unique
-  whatsappNumber String?
-  category       GuestCategory      @default(TEMAN)
-  createdAt      DateTime           @default(now())
-  updatedAt      DateTime           @updatedAt
-  invitation     Invitation         @relation(fields: [invitationId], references: [id], onDelete: Cascade)
-  rsvp           RSVP?
-  wish           Wish?
-  visitLogs      VisitLog[]
+  id               String             @id @default(cuid())
+  invitationId     String
+  name             String
+  slug             String             @unique
+  whatsappNumber   String?
+  category         GuestCategory      @default(TEMAN)
+  whatsappSentAt   DateTime?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  invitation       Invitation         @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  rsvp             RSVP?
+  wish             Wish?
+  visitLogs        VisitLog[]
   pushSubscriptions PushSubscription[]
 
   @@unique([invitationId, slug])
   @@index([invitationId])
   @@index([category])
+  @@index([whatsappSentAt])
 }
 
 model RSVP {
