@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 
-// ── Routes yang hanya boleh diakses dari perangkat mobile ──────────────────
 const MOBILE_ONLY_PATHS = ["/invitation"];
 
 // ── User-Agent patterns yang teridentifikasi sebagai perangkat mobile ───────
