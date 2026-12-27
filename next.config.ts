@@ -1,18 +1,25 @@
 import type { NextConfig } from "next";
 
+const DEFAULT_R2_PUBLIC_URL = "https://uleman.itstur.tech";
+
+const getR2PublicUrl = () => {
+  const url = process.env.R2_PUBLIC_URL || DEFAULT_R2_PUBLIC_URL;
+  return url.replace(/\/$/, "");
+};
+
 // Extract hostname from R2_PUBLIC_URL to dynamically whitelist it for Next.js Image Optimization
 const getR2Hostname = () => {
-  const url = process.env.R2_PUBLIC_URL;
-  if (!url) return null;
+  const url = getR2PublicUrl();
   try {
     const parsed = new URL(url);
     return parsed.hostname;
   } catch (error) {
     console.warn("Invalid R2_PUBLIC_URL configured:", url);
-    return null;
+    return "uleman.itstur.tech";
   }
 };
 
+const r2PublicUrl = getR2PublicUrl();
 const r2Hostname = getR2Hostname();
 
 const nextConfig: NextConfig = {
@@ -44,6 +51,14 @@ const nextConfig: NextConfig = {
           },
         ]
         : []),
+      ...(r2Hostname !== "uleman.itstur.tech"
+        ? [
+          {
+            protocol: "https" as const,
+            hostname: "uleman.itstur.tech",
+          },
+        ]
+        : []),
       {
         protocol: "https",
         hostname: "**.instagram.com",
@@ -65,7 +80,7 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/audio-proxy/:path*",
-        destination: "https://uleman.villapuncak.store/audio/:path*",
+        destination: `${r2PublicUrl}/audio/:path*`,
       },
     ];
   },

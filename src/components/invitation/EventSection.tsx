@@ -328,7 +328,7 @@ export const EventSection = React.memo(function EventSection({
   const bgImage =
     bgOverride ||
     settings.galleries?.[0]?.imageUrl ||
-    "https://uleman.villapuncak.store/images/1780503653663-5rxz5h.webp";
+    "https://uleman.itstur.tech/images/1780503653663-5rxz5h.webp";
   const eventDateObj = new Date(activeEvent.date);
   // Indonesian long date format: "28 April 2026"
   const eventDateFormatted = eventDateObj.toLocaleDateString("id-ID", {
